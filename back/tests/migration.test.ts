@@ -7,7 +7,6 @@
  * Ils utilisent PGlite : un vrai PostgreSQL compilé pour tourner dans Node, en mémoire.
  * Rien à installer, pas de Docker : `npm test` suffit, sur un poste comme dans la CI.
  */
-
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -38,42 +37,42 @@ describe('migration 001_initial.sql', () => {
     /** Insère un jeu de données minimal : un festival, une zone, un exposant, un compte, une réservation. */
     async function donneesDeBase() {
         await executer(`
-      INSERT INTO festival (nom, lieu, date_debut, date_fin, surface_totale_m2)
-        VALUES ('Festival 2027', 'Montpellier', '2027-03-12', '2027-03-14', 4000);
-      INSERT INTO zone_tarifaire (festival_id, nom, capacite, prix_table) VALUES (1, 'Premium', 100, 120);
-      INSERT INTO structure (nom, est_editeur, est_exposant) VALUES ('Editeur X', true, true);
-      INSERT INTO utilisateur (login, mot_de_passe_hash, niveau) VALUES ('commercial', 'hache', 4);
-      INSERT INTO reservation (festival_id, exposant_id, createur_id) VALUES (1, 1, 1);
-    `);
+            INSERT INTO festival (nom, lieu, date_debut, date_fin, surface_totale_m2)
+            VALUES ('Festival 2027', 'Montpellier', '2027-03-12', '2027-03-14', 4000);
+            INSERT INTO zone_tarifaire (festival_id, nom, capacite, prix_table) VALUES (1, 'Premium', 100, 120);
+            INSERT INTO structure (nom, est_editeur, est_exposant) VALUES ('Editeur X', true, true);
+            INSERT INTO utilisateur (login, mot_de_passe_hash, niveau) VALUES ('commercial', 'hache', 4);
+            INSERT INTO reservation (festival_id, exposant_id, createur_id) VALUES (1, 1, 1);
+        `);
     }
 
     /** Ajoute une facture émise, avec une ligne, à la réservation 1. */
     async function factureEmise() {
         await executer(`
-      INSERT INTO facture (reservation_id, numero, exposant_nom, montant_total, creee_par)
-        VALUES (1, 'F-2027-001', 'Editeur X', 360, 1);
-      INSERT INTO facture_ligne (facture_id, libelle, quantite, prix_unitaire, montant)
-        VALUES (1, 'Premium - 3 tables', 3, 120, 360);
-    `);
+            INSERT INTO facture (reservation_id, numero, exposant_nom, montant_total, creee_par)
+            VALUES (1, 'F-2027-001', 'Editeur X', 360, 1);
+            INSERT INTO facture_ligne (facture_id, libelle, quantite, prix_unitaire, montant)
+            VALUES (1, 'Premium - 3 tables', 3, 120, 360);
+        `);
     }
 
     // --- Structure générale -------------------------------------------------
 
-    it('crée les 15 tables du modèle de données', async () => {
+    it('crée les 16 tables du modèle de données', async () => {
         const lignes = await executer(
             `SELECT count(*)::int AS n FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
+             WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
         );
-        expect(lignes).toEqual([{ n: 15 }]);
+        expect(lignes).toEqual([{ n: 16 }]);
     });
 
     it('a un index sur chaque clé étrangère', async () => {
         const lignes = await executer(`
-      SELECT c.conrelid::regclass::text AS table_fk
-        FROM pg_constraint c
-       WHERE c.contype = 'f'
-         AND NOT EXISTS (SELECT 1 FROM pg_index i
-                          WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])`);
+            SELECT c.conrelid::regclass::text AS table_fk
+            FROM pg_constraint c
+            WHERE c.contype = 'f'
+              AND NOT EXISTS (SELECT 1 FROM pg_index i
+                              WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])`);
         expect(lignes).toEqual([]);
     });
 
@@ -83,14 +82,14 @@ describe('migration 001_initial.sql', () => {
         await donneesDeBase();
         await expect(
             executer(`INSERT INTO festival (nom, lieu, date_debut, date_fin, surface_totale_m2)
-                    VALUES ('Festival 2027', 'Nîmes', '2027-05-01', '2027-05-02', 1000)`),
+                      VALUES ('Festival 2027', 'Nîmes', '2027-05-01', '2027-05-02', 1000)`),
         ).rejects.toMatchObject({ code: '23505' }); // 23505 : violation d'unicité
     });
 
     it('refuse une date de fin avant la date de début (CHECK)', async () => {
         await expect(
             executer(`INSERT INTO festival (nom, lieu, date_debut, date_fin, surface_totale_m2)
-                    VALUES ('F', 'Nîmes', '2027-05-02', '2027-05-01', 1000)`),
+                      VALUES ('F', 'Nîmes', '2027-05-02', '2027-05-01', 1000)`),
         ).rejects.toMatchObject({ code: '23514' }); // 23514 : violation de CHECK
     });
 
@@ -126,10 +125,10 @@ describe('migration 001_initial.sql', () => {
 
     it('supprime les contacts avec leur structure (CASCADE)', async () => {
         await executer(`
-      INSERT INTO structure (nom) VALUES ('Sans réservation');
-      INSERT INTO contact (structure_id, nom) VALUES (1, 'Martin');
-      DELETE FROM structure WHERE id = 1;
-    `);
+            INSERT INTO structure (nom) VALUES ('Sans réservation');
+            INSERT INTO contact (structure_id, nom) VALUES (1, 'Martin');
+            DELETE FROM structure WHERE id = 1;
+        `);
         const lignes = await executer('SELECT count(*)::int AS n FROM contact');
         expect(lignes).toEqual([{ n: 0 }]);
     });
@@ -163,6 +162,45 @@ describe('migration 001_initial.sql', () => {
         await factureEmise();
         await expect(executer('UPDATE facture_ligne SET montant = 1')).rejects.toThrow(/ligne de facture/);
         await expect(executer('DELETE FROM facture_ligne')).rejects.toThrow(/ligne de facture/);
+    });
+
+    // --- Numérotation et avoirs (ADR-014) -------------------------------------
+
+    /** Prend le numéro suivant, comme le fera le service de facturation. */
+    const NUMERO_SUIVANT = 'UPDATE compteur_piece SET dernier_numero = dernier_numero + 1 RETURNING dernier_numero';
+
+    it('ne laisse pas de trou dans la numérotation si une création échoue', async () => {
+        await executer(`BEGIN; ${NUMERO_SUIVANT}; ROLLBACK;`); // création abandonnée
+        const lignes = await executer(NUMERO_SUIVANT);
+        expect(lignes).toEqual([{ dernier_numero: 1 }]);       // le numéro 1 n'a pas été perdu
+    });
+
+    it('accepte un avoir qui référence la facture qu’il annule, avec un montant négatif', async () => {
+        await donneesDeBase();
+        await factureEmise();
+        await executer(`
+      INSERT INTO facture (type, reservation_id, avoir_de_id, numero, exposant_nom, montant_total, creee_par)
+        VALUES ('avoir', 1, 1, 'A-000002', 'Editeur X', -360, 1);
+      UPDATE facture SET statut = 'annulee', annulee_le = now() WHERE id = 1;
+    `);
+        const lignes = await executer('SELECT type, montant_total FROM facture ORDER BY id');
+        expect(lignes).toEqual([
+            { type: 'facture', montant_total: '360.00' },
+            { type: 'avoir', montant_total: '-360.00' },
+        ]);
+    });
+
+    it('refuse un avoir sans facture d’origine, ou de montant positif', async () => {
+        await donneesDeBase();
+        await factureEmise();
+        await expect(
+            executer(`INSERT INTO facture (type, reservation_id, numero, exposant_nom, montant_total, creee_par)
+                VALUES ('avoir', 1, 'A-1', 'X', -10, 1)`),
+        ).rejects.toMatchObject({ code: '23514' });
+        await expect(
+            executer(`INSERT INTO facture (type, reservation_id, avoir_de_id, numero, exposant_nom, montant_total, creee_par)
+                VALUES ('avoir', 1, 1, 'A-2', 'X', 10, 1)`),
+        ).rejects.toMatchObject({ code: '23514' });
     });
 
     // --- Statut effectif (ADR-009) ---------------------------------------------
