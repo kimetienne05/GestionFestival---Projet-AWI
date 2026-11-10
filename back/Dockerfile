@@ -29,4 +29,4 @@ COPY --from=build /app/dist ./dist
 # volume "regles" (PDF des regles de jeux)
 RUN mkdir -p /app/regles && chown -R node:node /app
 USER node
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/src/serveur.js"]

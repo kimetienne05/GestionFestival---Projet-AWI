@@ -25,13 +25,12 @@ services:
       context: ./back
       target: dev
     restart: unless-stopped
+    # Variables lues par back/src/config.ts ; l'API refuse de démarrer s'il en manque une
     environment:
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: festival
-      DB_NAME: festival
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer}
+      PORT: 3000
+      DATABASE_URL: postgres://festival:${POSTGRES_PASSWORD:-postgres}@db:5432/festival
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-au-moins-32-caracteres}
+      COOKIE_SECURE: "false" # pas de HTTPS en développement : sinon le navigateur refuse le cookie
     volumes:
       - ./back:/app
       - /app/node_modules
