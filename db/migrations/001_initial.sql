@@ -237,7 +237,6 @@ CREATE TABLE facture (
                          CHECK ((type = 'avoir') = (avoir_de_id IS NOT NULL)),
                          CHECK ((type = 'facture' AND montant_total >= 0) OR (type = 'avoir' AND montant_total <= 0))
  );
-);
 
 -- Compteur unique des numeros de pieces (factures et avoirs), une seule ligne.
 
@@ -290,10 +289,10 @@ BEGIN
 END IF;
 
     IF (NEW.type, NEW.reservation_id, NEW.remplace_id, NEW.avoir_de_id, NEW.numero,
-      NEW.exposant_adresse, NEW.montant_total, NEW.creee_par, NEW.emise_le)
+        NEW.exposant_nom, NEW.exposant_adresse, NEW.montant_total, NEW.creee_par, NEW.emise_le)
      IS DISTINCT FROM
-      (OLD.type, OLD.reservation_id, OLD.remplace_id, OLD.avoir_de_id, OLD.numero,
-       OLD.exposant_adresse, OLD.montant_total, OLD.creee_par, OLD.emise_le) THEN
+       (OLD.type, OLD.reservation_id, OLD.remplace_id, OLD.avoir_de_id, OLD.numero,
+        OLD.exposant_nom, OLD.exposant_adresse, OLD.montant_total, OLD.creee_par, OLD.emise_le) THEN
     RAISE EXCEPTION 'Une facture emise ne se modifie pas';
 END IF;
 RETURN NEW;
