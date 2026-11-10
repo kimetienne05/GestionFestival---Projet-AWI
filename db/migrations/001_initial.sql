@@ -23,7 +23,7 @@ CREATE TABLE festival (
                           date_fin          DATE NOT NULL CHECK (date_fin >= date_debut),
                           surface_totale_m2 INT NOT NULL CHECK (surface_totale_m2 > 0),
                           taille_table_m2   NUMERIC(4,2) NOT NULL DEFAULT 4.0 CHECK (taille_table_m2 > 0),  -- Q23
-                          prix_repas        NUMERIC(8,2) NOT NULL DEFAULT 0 CHECK (prix_repas >= 0),       -- a confirmer
+                          prix_repas        NUMERIC(8,2) NOT NULL DEFAULT 0 CHECK (prix_repas >= 0),       -- propre au festival
                           cree_le           TIMESTAMPTZ NOT NULL DEFAULT now()  -- festival courant par defaut : le dernier cree
 );
 
@@ -220,19 +220,34 @@ CREATE INDEX contact_suivi_auteur_idx ON contact_suivi (auteur_id);
 
 CREATE TABLE facture (
                          id               SERIAL PRIMARY KEY,
+                         type             VARCHAR(7) NOT NULL DEFAULT 'facture' CHECK (type IN ('facture','avoir')),
                          reservation_id   INT NOT NULL REFERENCES reservation(id) ON DELETE RESTRICT,
                          remplace_id      INT REFERENCES facture(id) ON DELETE RESTRICT,  -- facture annulee qu'elle remplace
+                         avoir_de_id      INT UNIQUE REFERENCES facture(id) ON DELETE RESTRICT,  -- facture annulee par cet avoir
                          numero           VARCHAR(30) NOT NULL UNIQUE,
-                         exposant_nom     VARCHAR(120) NOT NULL,                          -- coordonnees figees
+                         exposant_nom     VARCHAR(120) NOT NULL,  -- coordonnees figees
                          exposant_adresse VARCHAR(255),
-                         montant_total    NUMERIC(10,2) NOT NULL CHECK (montant_total >= 0),
+                         montant_total    NUMERIC(10,2) NOT NULL,
                          creee_par        INT NOT NULL REFERENCES utilisateur(id) ON DELETE RESTRICT,
                          emise_le         TIMESTAMPTZ NOT NULL DEFAULT now(),
                          statut           VARCHAR(15) NOT NULL DEFAULT 'emise'
                              CHECK (statut IN ('emise','annulee','a_rembourser','remboursee')),
                          annulee_le       TIMESTAMPTZ,
-                         remboursee_le    TIMESTAMPTZ
+                         remboursee_le    TIMESTAMPTZ,
+                         CHECK ((type = 'avoir') = (avoir_de_id IS NOT NULL)),
+                         CHECK ((type = 'facture' AND montant_total >= 0) OR (type = 'avoir' AND montant_total <= 0))
+ );
 );
+
+-- Compteur unique des numeros de pieces (factures et avoirs), une seule ligne.
+
+CREATE TABLE compteur_piece (
+    id             SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    dernier_numero INT NOT NULL DEFAULT 0 CHECK (dernier_numero >= 0)
+);
+
+INSERT INTO compteur_piece DEFAULT VALUES;
+
 CREATE INDEX facture_reservation_idx ON facture (reservation_id);
 CREATE INDEX facture_remplace_idx ON facture (remplace_id);
 CREATE INDEX facture_creee_par_idx ON facture (creee_par);
@@ -244,7 +259,7 @@ CREATE TABLE facture_ligne (
                                facture_id    INT NOT NULL REFERENCES facture(id) ON DELETE RESTRICT,
                                libelle       VARCHAR(200) NOT NULL,     -- "Zone premium - 3 tables"
                                quantite      NUMERIC(8,2) NOT NULL CHECK (quantite > 0),
-                               prix_unitaire NUMERIC(10,2) NOT NULL,    -- negatif pour une remise
+                               prix_unitaire NUMERIC(10,2) NOT NULL,    -- negatif pour une remise ou un avoir
                                montant       NUMERIC(10,2) NOT NULL
 );
 CREATE INDEX facture_ligne_facture_idx ON facture_ligne (facture_id);
@@ -264,19 +279,21 @@ CREATE TABLE paiement (
 CREATE INDEX paiement_facture_idx ON paiement (facture_id);
 CREATE INDEX paiement_enregistre_par_idx ON paiement (enregistre_par);
 
--- Une facture emise ne se modifie pas et ne se supprime pas.
+-- une piece emise (facture ou avoir) ne se modifie pas et ne se supprime pas.
 -- Seuls son statut et les dates de statut peuvent changer (annulation, remboursement).
 
 CREATE FUNCTION facture_immuable() RETURNS trigger AS $$
+
 BEGIN
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'Une facture ne se supprime pas, elle s''annule';
 END IF;
-  IF (NEW.reservation_id, NEW.remplace_id, NEW.numero, NEW.exposant_nom,
+
+    IF (NEW.type, NEW.reservation_id, NEW.remplace_id, NEW.avoir_de_id, NEW.numero,
       NEW.exposant_adresse, NEW.montant_total, NEW.creee_par, NEW.emise_le)
      IS DISTINCT FROM
-     (OLD.reservation_id, OLD.remplace_id, OLD.numero, OLD.exposant_nom,
-      OLD.exposant_adresse, OLD.montant_total, OLD.creee_par, OLD.emise_le) THEN
+      (OLD.type, OLD.reservation_id, OLD.remplace_id, OLD.avoir_de_id, OLD.numero,
+       OLD.exposant_adresse, OLD.montant_total, OLD.creee_par, OLD.emise_le) THEN
     RAISE EXCEPTION 'Une facture emise ne se modifie pas';
 END IF;
 RETURN NEW;
