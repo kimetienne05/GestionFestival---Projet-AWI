@@ -1,3 +1,23 @@
-backend/node_modules
+# Fichiers que Docker ne copie pas dans l'image de l'API.
+# Les chemins partent du dossier back/ (contexte de build).
+
+# Dépendances : réinstallées dans l'image par npm ci (celles du poste peuvent être incompatibles avec Alpine)
+node_modules
+
+# Compilation et rapports de tests : regénérés dans l'image
 dist
+coverage
+
+# PDF des règles déposés en développement : ils vivent dans le volume « regles », pas dans l'image
+regles
+
+# Secrets : jamais dans une image
 .env
+.env.*
+
+# Fichiers Docker, journaux et éditeurs
+Dockerfile
+.dockerignore
+*.log
+.vscode
+.idea
