@@ -36,7 +36,7 @@ Exigences non fonctionnelles : ergonomie, robustesse (aucune surréservation, fa
 | Couche | Technologie |
 |---|---|
 | Front-end | Angular 22 (composants standalone, signaux, `inject()`, `@if` / `@for`), servi par nginx |
-| Back-end | Node.js 24, TypeScript, Express 5 ; validation avec `zod`, PDF avec PDFKit |
+| Back-end | Node.js 24, TypeScript, Express 5 ; validation des requêtes écrite à la main (ADR-014), PDF avec PDFKit |
 | Base de données | PostgreSQL 18, avec le pilote `pg`, sans ORM : requêtes SQL écrites à la main et paramétrées |
 | Environnement | Docker et Docker Compose (seuls outils à installer) |
 | CI/CD | GitLab CI/CD, déploiement sur la VM du groupe |

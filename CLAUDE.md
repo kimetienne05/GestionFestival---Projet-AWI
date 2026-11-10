@@ -53,7 +53,7 @@ CONTRIBUTING.md  nommage, branches, commits, revues
 cp .env.example .env                    # une fois
 docker compose up --build               # lance base, API (3000) et front (4200)
 docker compose run --rm api npm test    # tests de l'API
-docker compose run --rm api npm run lint
+docker compose run --rm api npm run lint  # quand l'issue #85 (ESLint) aura ajouté le script
 docker compose logs -f api              # journaux
 docker compose down                     # arrêt (-v efface aussi la base)
 ```

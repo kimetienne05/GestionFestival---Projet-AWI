@@ -5,7 +5,7 @@ paths:
 
 # Back-end (API Node.js, Express, TypeScript)
 
-Références : DAT section 4.2 et 4.3, annexe C (droits), annexe G (endpoints), ADR-002, ADR-005, ADR-006, ADR-008, ADR-009.
+Références : DAT section 4.2 et 4.3, annexe C (droits), annexe G (endpoints), ADR-002, ADR-005, ADR-006, ADR-008, ADR-009, ADR-014 (à rédiger : validation sans zod).
 
 ## Couches (ADR-005)
 
@@ -14,11 +14,17 @@ Chaque couche n'appelle que celle du dessous. Un fichier par ressource et par co
 | Couche | Dossier | Rôle | Interdit |
 |---|---|---|---|
 | Routes | `back/src/routes` | URL, méthode, intergiciels de droits (`exigerNiveau(n)`, `exigerRole('tresorier')`) | logique métier, SQL |
-| Contrôleurs | `back/src/controleurs` | lire la requête, la valider avec `zod`, appeler le service, choisir le code HTTP | SQL, règles métier |
+| Contrôleurs | `back/src/controleurs` | lire et valider la requête avec une fonction `lire…`, appeler le service, choisir le code HTTP | SQL, règles métier |
 | Services | `back/src/services` | règles métier (prix, remises, capacité, workflow, masquage) | `req`, `res`, tout ce qui touche à HTTP, SQL |
 | Dépôts | `back/src/depots` | **seul** endroit qui contient du SQL | règles métier |
 
-Types partagés : `back/src/types/<ressource>.types.ts`. Erreurs métier : classes `Erreur<Nature>` (`ErreurConflit`, `ErreurDroits`, `ErreurIntrouvable`), traduites en JSON par un intergiciel unique.
+Types partagés : `back/src/types/<ressource>.types.ts`. Erreurs métier : `ErreurMetier(statut, code, message, details)` et ses sous-classes (`ErreurConflit`, `ErreurDroits`, `ErreurIntrouvable`, `ErreurNonAuthentifie`) dans `back/src/erreurs.ts`, traduites en JSON par un intergiciel unique.
+
+## Validation des requêtes (ADR-014)
+
+- Écrite à la main, **sans bibliothèque de validation** (ni zod, ni joi, ni class-validator) : ne pas en ajouter.
+- Une fonction `lire<Objet>(corps: unknown)` par requête, dans le contrôleur (exemple : `lireConnexion` dans `auth.controleur.ts`). Elle vérifie chaque champ (présence, type, bornes), renvoie un objet typé, et lève `ErreurMetier(400, 'DONNEES_INVALIDES', message)` au premier champ invalide.
+- Le service reçoit des données déjà validées ; il ne revérifie que les règles métier (capacité, droits, workflow).
 
 ## SQL
 
@@ -53,4 +59,4 @@ Types partagés : `back/src/types/<ressource>.types.ts`. Erreurs métier : class
 
 - Tout code de service ou de route s'accompagne de tests : `docker compose run --rm api npm test`.
 - Tests à ne jamais supprimer ni affaiblir : matrice des droits rôle × route ; non-fuite des informations commerciales ; capacité en accès concurrents ; immuabilité des factures.
-- Le code passe `npm run lint` et `tsc --noEmit` sans erreur.
+- Le code passe `tsc --noEmit` sans erreur, et `npm run lint` dès que ce script existe (ajouté par l'issue #85, ESLint).
