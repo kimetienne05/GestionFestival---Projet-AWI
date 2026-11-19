@@ -36,7 +36,7 @@ Exigences non fonctionnelles : ergonomie, robustesse (aucune surréservation, fa
 | Couche | Technologie |
 |---|---|
 | Front-end | Angular 22 (composants standalone, signaux, `inject()`, `@if` / `@for`), servi par nginx |
-| Back-end | Node.js 24, TypeScript, Express 5 ; validation des requêtes écrite à la main (ADR-014), PDF avec PDFKit |
+| Back-end | Node.js 24, TypeScript, Express 5 ; validation des requêtes écrite à la main (ADR-005, note du 10/11/2026), PDF avec PDFKit |
 | Base de données | PostgreSQL 18, avec le pilote `pg`, sans ORM : requêtes SQL écrites à la main et paramétrées |
 | Environnement | Docker et Docker Compose (seuls outils à installer) |
 | CI/CD | GitLab CI/CD, déploiement sur la VM du groupe |
@@ -146,7 +146,7 @@ Chaque membre code dans toutes les couches (front-end, API, base de données).
 
 - La branche `main` est protégée : aucun push direct. Le développement se fait sur des branches de fonctionnalité.
 - Chaque tâche a une issue GitLab. Chaque changement passe par une merge request, relue et approuvée par un autre membre que son auteur.
-- Les branches et les messages de commit suivent [`CONTRIBUTING.md`](CONTRIBUTING.md) (par exemple `feat(reservations): calcule le prix avec la remise`). Après le clonage, chaque membre active la vérification des messages : `git config core.hooksPath .githooks` et `git config commit.template .gitmessage`.
+- Les branches et les messages de commit suivent [`CONTRIBUTING.md`](CONTRIBUTING.md) et s'écrivent en anglais (par exemple `feat(reservations): compute the price with the discount`). Après le clonage, chaque membre active la vérification des messages : `git config core.hooksPath .githooks` et `git config commit.template .gitmessage`.
 - Le pipeline lance le lint et les tests sur chaque branche et chaque merge request ; un échec bloque la fusion. Seule la branche `main` déclenche la construction des images et le déploiement.
 
 ## Utilisation de l'IA

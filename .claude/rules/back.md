@@ -5,7 +5,7 @@ paths:
 
 # Back-end (API Node.js, Express, TypeScript)
 
-Références : DAT section 4.2 et 4.3, annexe C (droits), annexe G (endpoints), ADR-002, ADR-005, ADR-006, ADR-008, ADR-009, ADR-014 (à rédiger : validation sans zod).
+Références : DAT section 4.2 et 4.3, annexe C (droits), annexe G (endpoints), ADR-002, ADR-005 (et sa note du 10/11/2026 : validation sans zod), ADR-006, ADR-008, ADR-009.
 
 ## Couches (ADR-005)
 
@@ -20,7 +20,7 @@ Chaque couche n'appelle que celle du dessous. Un fichier par ressource et par co
 
 Types partagés : `back/src/types/<ressource>.types.ts`. Erreurs métier : `ErreurMetier(statut, code, message, details)` et ses sous-classes (`ErreurConflit`, `ErreurDroits`, `ErreurIntrouvable`, `ErreurNonAuthentifie`) dans `back/src/erreurs.ts`, traduites en JSON par un intergiciel unique.
 
-## Validation des requêtes (ADR-014)
+## Validation des requêtes (ADR-005, note du 10/11/2026)
 
 - Écrite à la main, **sans bibliothèque de validation** (ni zod, ni joi, ni class-validator) : ne pas en ajouter.
 - Une fonction `lire<Objet>(corps: unknown)` par requête, dans le contrôleur (exemple : `lireConnexion` dans `auth.controleur.ts`). Elle vérifie chaque champ (présence, type, bornes), renvoie un objet typé, et lève `ErreurMetier(400, 'DONNEES_INVALIDES', message)` au premier champ invalide.
