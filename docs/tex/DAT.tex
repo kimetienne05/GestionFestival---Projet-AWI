@@ -4,7 +4,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small DAT - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.4}}
+\fancyhead[R]{\small \texttt{dat-v1.5}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -31,7 +31,7 @@
 {\color{accent}\rule{\textwidth}{1.2pt}}
 \vspace{1.2cm}
 
-\logo{logos/logo-asso}{4cm}{Logo de l'association}\\[0.3em]
+\logo{logos/logo-festivals}{1.7cm}{Logo de l'application}\\[0.6em]
 {\small Client : association « Festival de jeux de société »\par}
 \vspace{1.2cm}
 
@@ -39,8 +39,8 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Version :} & initiale (cible), \texttt{dat-v1.4}\\
-  \textbf{Date :} & 10/11/2026\\
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.5}\\
+  \textbf{Date :} & 19/11/2026\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} &
@@ -175,7 +175,7 @@ La \figref{fig:briques} ouvre la boîte du système. Le \textbf{serveur web} liv
 \personne{int}{(-2.6,6.4)}{Membres de l'association}{les six rôles de la \figref{fig:contexte}}
 \personne{vis}{(2.8,6.4)}{Visiteur}{Public du festival, sans compte}
 \node[app] (web) at (-5.5,2.4) {\textbf{Serveur web}\\ {\footnotesize[Brique : nginx 1.27]}\\[2pt] Livre l'application au navigateur};
-\node[app] (spa) at (0,2.4) {\textbf{Application monopage}\\ \textbf{(SPA)}\footnotemark\\ {\footnotesize[Brique : Angular 22, TypeScript]}\\[2pt] Écrans de chaque rôle};
+\node[app] (spa) at (0,2.4) {\textbf{Application monopage}\\ \textbf{(SPA)}\footnotemark\\ {\footnotesize[Brique : Angular 22, Tailwind CSS 4]}\\[2pt] Écrans de chaque rôle};
 \node[app] (api) at (0,-2.0) {\textbf{API REST}\\ {\footnotesize[Brique : Node.js 24, Express 5]}\\[2pt] Règles métier, droits, PDF};
 \node[store] (bd) at (5.5,-2.0) {\textbf{Base de données}\\ {\footnotesize[Stockage : PostgreSQL 18]}\\[2pt] Festivals, réservations, factures};
 \node[store] (fic) at (-5.5,-2.0) {\textbf{Fichiers des règles}\\ {\footnotesize[Stockage : fichiers]}\\[2pt] Règles des jeux en PDF};
@@ -202,6 +202,7 @@ La \figref{fig:briques} ouvre la boîte du système. Le \textbf{serveur web} liv
   \item \textbf{Organisation du code} : composants \emph{standalone}, un dossier par fonctionnalité (\texttt{festivals}, \texttt{structures}, \texttt{jeux}, \texttt{suivi}, \texttt{reservations}, \texttt{facturation}, \texttt{comptes}) ; \texttt{core/} (authentification, intercepteurs, gardes) et \texttt{shared/} (composants réutilisables, par exemple \texttt{carte-festival} ou \texttt{carte-facturation}).
   \item \textbf{Routage} : fonctionnalités chargées à la demande (\texttt{loadChildren}) ; gardes \texttt{canMatch} selon le niveau du compte, pour l'ergonomie seulement : la sécurité est dans l'API.
   \item \textbf{Gestion de l'état} : chaque service expose l'état de sa ressource par des signaux en lecture seule, et par des \texttt{computed} pour les valeurs dérivées (tables restantes, reste à payer\dots) ; les composants les obtiennent par \texttt{inject()}. Exemples : \texttt{SessionService} (compte connecté), \texttt{FestivalCourantService} (par défaut le dernier festival créé). Pas de NgRx : l'état partagé est réduit.
+  \item \textbf{Styles et identité visuelle} (ADR-015) : Tailwind CSS 4, branché par PostCSS ; les couleurs et les polices sont déclarées une seule fois comme jetons (\texttt{@theme}) et utilisées en classes (\texttt{bg-nuit-900}). Charte « Plateau » adoptée par l'équipe : logo en tuiles de jeu formant un F, Bricolage Grotesque (titres) et Atkinson Hyperlegible Next (texte), palette nuit, papier, tomate, moutarde, menthe et lagon, contrastes d'au moins 4,5:1 pour le texte.
   \item \textbf{Communication avec l'API} : \texttt{HttpClient} avec \texttt{withCredentials}, un service par ressource ; un intercepteur (fonction appelée automatiquement sur chaque requête et chaque réponse HTTP) redirige sur 401 et affiche les messages 403 et 409\notecodes{401,403,409}.
 \end{itemize}
 
@@ -521,6 +522,7 @@ ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & A
 ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Proposée & 24/10/2026 \\
 ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
 ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
+ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -815,7 +817,9 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \texttt{dat-v1.4} & 10/11/2026 & Validation des requêtes sans \texttt{zod} (note à l'ADR-005) ; bibliothèque \texttt{bcryptjs} & Charge de travail : un outil de moins à maîtriser & décidée \\
 \addlinespace
 \texttt{dat-v1.4} & 10/11/2026 & Retour de l'enseignant (Q27 à Q30) : ADR-006 révisé (session de 2~h, ré-authentification pour les opérations sensibles) ; ADR-014 (numérotation continue, avoirs) ; administrateur trésorier (matrice, note à l'ADR-003) ; prix des repas par festival ; règle de copie limitée au paramétrage ; port HTTPS 8443 ; copie des sauvegardes hors de la VM & Entrevue du 10/11/2026 & décidée \\
+\addlinespace
+\texttt{dat-v1.5} & 19/11/2026 & Nouvelle charte graphique « Plateau » (logo en tuiles, polices, couleurs) adoptée par l'équipe ; Tailwind CSS pour les styles du front (ADR-015) ; nouveau logo sur la page de titre & Accord de l'équipe : charte d'origine peu lisible (texte crème sur rose), styles à partager & décidée \\
 \end{xltabular}}
-Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}). Aucun écart subi à ce stade. Chaque écart sera décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}). Aucun écart subi à ce stade. Chaque écart sera décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
 
 \end{document}

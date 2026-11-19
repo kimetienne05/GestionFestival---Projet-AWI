@@ -3,7 +3,7 @@
 
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small ADR - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.3}}
+\fancyhead[R]{\small \texttt{dat-v1.5}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -29,16 +29,16 @@
 {\color{accent}\rule{\textwidth}{1.2pt}}
 \vspace{1.2cm}
 
-\logo{logos/logo-asso}{3.5cm}{Logo de l'association}\par
+\logo{logos/logo-festivals}{1.6cm}{Logo de l'application}\par
 \vspace{1.2cm}
 
 {\large\bfseries Équipe projet (groupe 11)}\\[0.8em]
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.3}\\
-  \textbf{Décisions couvertes :} & ADR-001 à ADR-013\\
-  \textbf{Date :} & 24/10/2026\\
+  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.5}\\
+  \textbf{Décisions couvertes :} & ADR-001 à ADR-015\\
+  \textbf{Date :} & 19/11/2026\\
   \textbf{Dépôt Git :} & {\scriptsize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} & document vivant, complété à chaque nouvelle décision\\
 \end{tabular}
@@ -54,7 +54,7 @@
 \subsection{Objectif du document}
 Ce registre rassemble les \emph{Architecture Decision Records} (ADR) du projet. Un ADR consigne une décision d'architecture coûteuse à défaire : le contexte qui l'a rendue nécessaire, les critères fixés avant la comparaison, les options réellement envisagées, la décision retenue et ses conséquences, positives et négatives. Là où le DAT explique \emph{comment} le système fonctionne, les ADR expliquent \emph{pourquoi} il est ainsi.
 
-Ce registre complète le DAT (\texttt{dat-v1.3}), dont il reprend les fiches en annexe A ; les deux documents sont produits à partir du même fichier \texttt{adr-fiches.tex}, pour ne jamais diverger. Les ADR sont aussi versionnés un par un dans le dépôt, dans \texttt{docs/adr/}.
+Ce registre complète le DAT (\texttt{dat-v1.5}), dont il reprend les fiches en annexe A ; les deux documents sont produits à partir du même fichier \texttt{adr-fiches.tex}, pour ne jamais diverger. Les ADR sont aussi versionnés un par un dans le dépôt, dans \texttt{docs/adr/}.
 
 \subsection{Format et règles}
 \begin{description}[nosep,leftmargin=3.6cm,style=nextline]
@@ -87,7 +87,7 @@ Ce registre complète le DAT (\texttt{dat-v1.3}), dont il reprend les fiches en 
 \midrule
 ADR-001 & Rôles hiérarchiques à niveaux et rôle trésorier parallèle & Acceptée & 14/10/2026 \\
 ADR-002 & Validation de la réservation et masquage en liste blanche & Acceptée & 14/10/2026 \\
-ADR-003 & Facturation réservée au trésorier, facture immuable (note du 23/10) & Acceptée & 14/10/2026 \\
+ADR-003 & Facturation réservée au trésorier, facture immuable (notes du 23/10 et du 10/11) & Acceptée & 14/10/2026 \\
 ADR-004 & Numéro retiré : correction d'erreur tracée dans le journal & Retiré & 23/10/2026 \\
 ADR-005 & Back-end en quatre couches (routes, contrôleurs, services, dépôts SQL) & Acceptée & 24/10/2026 \\
 ADR-006 & Authentification par JWT dans un cookie HttpOnly & Acceptée & 23/10/2026 \\
@@ -98,6 +98,8 @@ ADR-010 & Déploiement par images versionnées, Docker rootless sur la VM & Acce
 ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
 ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
 ADR-013 & Niveau hiérarchique stocké dans le compte (\texttt{niveau}, \texttt{est\_tresorier}) & Acceptée & 24/10/2026 \\
+ADR-014 & Numérotation continue des factures et annulation par avoir & Proposée & 10/11/2026 \\
+ADR-015 & Styles du front : Tailwind CSS et jetons de la charte « Plateau » & Acceptée & 19/11/2026 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -119,11 +121,12 @@ Les décisions les plus coûteuses à défaire sont l'ADR-005 (organisation de t
   \item \textbf{ADR-009} : quels statuts passent automatiquement à « considéré absent » ?
   \item \textbf{ADR-012} : faut-il conserver le fichier PDF exact de chaque facture envoyée ?
   \item \textbf{ADR-011} : sens exact de « distributeur » ; un prestataire anime-t-il seulement pour des éditeurs déclarés ?
+  \item \textbf{ADR-014} : la numérotation repart-elle de zéro chaque année ? Faut-il des avoirs partiels ?
 \end{itemize}
 
 \subsection*{Sur la VM ou auprès de l'administrateur des VM}
 \begin{itemize}[nosep]
-  \item \textbf{ADR-010} : les ports 80 et 443 sont-ils publiables en Docker rootless, ou faut-il des ports hauts ?
+  \item \textbf{ADR-010} : port haut 8443 retenu ; à rouvrir seulement si l'administrateur autorise les ports 80 et 443 en rootless.
   \item \textbf{ADR-010} : le \emph{linger} est-il autorisé pour le compte qui héberge l'application ?
   \item \textbf{ADR-010} : le runner GitLab peut-il joindre la VM en SSH ?
   \item \textbf{ADR-006} : quel certificat HTTPS utiliser (certificat de l'école ou auto-signé), puisque Let's Encrypt n'est pas possible ?
