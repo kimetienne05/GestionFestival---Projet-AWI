@@ -103,9 +103,8 @@ Le détail est dans les sections 7 et 8 du DAT.
 ├── .gitmessage             # modèle de message de commit
 ├── .gitlab/merge_request_templates/Default.md   # liste de vérification des revues
 ├── docs/
-│   ├── dat.pdf             # Document d'Architecture Technique
-│   ├── adr/adr.pdf         # registre des décisions d'architecture (DAT, section 9)
-│   └── besoins.pdf         # document de besoin, qui fait référence
+│   ├── pdf/                # DAT.pdf, ADR.pdf (registre des décisions), BESOIN.pdf (fait référence)
+│   └── tex/                # sources LaTeX des trois documents
 ├── front/                  # application Angular
 ├── back/                   # API Node.js, TypeScript, Express
 ├── db/
@@ -122,12 +121,12 @@ Les fichiers de l'application (`front/`, `back/`, `db/migrations/`, compose et p
 
 | Document | Contenu |
 |---|---|
-| [`docs/besoins.pdf`](docs/besoins.pdf) | Besoin du client : notes d'entrevues, besoins, règles de gestion, questions ouvertes. Il fait référence en cas de désaccord avec le client. |
-| [`docs/dat.pdf`](docs/dat.pdf) | Architecture : contraintes, diagrammes C4, modèle de données, sécurité, déploiement, CI/CD, ADR, journal des évolutions |
-| [`docs/adr/adr.pdf`](docs/adr/adr.pdf) | Toutes les décisions d'architecture, avec leurs critères, leurs options et leurs conséquences |
+| [`docs/pdf/BESOIN.pdf`](docs/pdf/BESOIN.pdf) | Besoin du client : notes d'entrevues, besoins, règles de gestion, questions ouvertes. Il fait référence en cas de désaccord avec le client. |
+| [`docs/pdf/DAT.pdf`](docs/pdf/DAT.pdf) | Architecture : contraintes, diagrammes C4, modèle de données, sécurité, déploiement, CI/CD, ADR, journal des évolutions |
+| [`docs/pdf/ADR.pdf`](docs/pdf/ADR.pdf) | Toutes les décisions d'architecture, avec leurs critères, leurs options et leurs conséquences |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Conventions de l'équipe : nommage, branches, commits, merge requests, outils à installer |
 
-Les documents sont rédigés en LaTeX, avec l'accord de l'enseignant ; le dépôt contient les PDF compilés.
+Les documents sont rédigés en LaTeX, avec l'accord de l'enseignant ; les PDF compilés sont dans `docs/pdf/` et les sources dans `docs/tex/`.
 
 Le DAT est versionné par des tags Git : `dat-v1` pour la version initiale, puis un tag par version suivante (`dat-v1.1`…). Chaque changement est noté dans le journal des évolutions du DAT, en distinguant les évolutions décidées des écarts subis.
 

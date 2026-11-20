@@ -19,11 +19,11 @@ Rôles : administrateur (5), commercial (4), gestionnaire de plan (3), gestionna
 
 | Fichier | Contenu | Quand le lire |
 |---|---|---|
-| `docs/besoins.pdf` | besoin du client, réponses Q1 à Q26 ; il fait référence en cas de doute fonctionnel | règle métier, cas d'utilisation |
-| `docs/dat.pdf` | architecture : sections 4 à 8, modèle de données (fig. 3), droits (annexe C), endpoints (annexe G), SQL initial (annexe I) | avant toute tâche |
-| `docs/adr/adr.pdf` | les 13 décisions d'architecture, avec leurs options | dès qu'une tâche touche une décision |
+| `docs/pdf/BESOIN.pdf` | besoin du client, réponses Q1 à Q26 ; il fait référence en cas de doute fonctionnel | règle métier, cas d'utilisation |
+| `docs/pdf/DAT.pdf` | architecture : sections 4 à 8, modèle de données (fig. 3), droits (annexe C), endpoints (annexe G), SQL initial (annexe I) | avant toute tâche |
+| `docs/pdf/ADR.pdf` | les décisions d'architecture (ADR-001 à ADR-014), avec leurs options | dès qu'une tâche touche une décision |
 
-Avant d'écrire du code, lire la partie du DAT et les ADR qui concernent la tâche (`pdftotext -layout docs/dat.pdf -` pour chercher dedans).
+Avant d'écrire du code, lire la partie du DAT et les ADR qui concernent la tâche (`pdftotext -layout docs/pdf/DAT.pdf -` pour chercher dedans).
 En cas de contradiction entre une demande et le DAT, **le signaler** au lieu de choisir seul.
 
 ## 3. Contraintes imposées (non négociables)
@@ -40,7 +40,7 @@ En cas de contradiction entre une demande et le DAT, **le signaler** au lieu de 
 back/          API Node.js (routes → contrôleurs → services → dépôts, ADR-005)
 front/         application Angular
 db/            image PostgreSQL et migrations numérotées (db/migrations/)
-docs/          DAT, ADR, besoin (PDF)
+docs/          DAT, ADR, besoin : PDF dans docs/pdf/, sources LaTeX dans docs/tex/
 CONTRIBUTING.md  nommage, branches, commits, revues
 .claude/       consignes et commandes de l'assistant (rules/, commands/)
 .githooks/     crochet qui vérifie les messages de commit
