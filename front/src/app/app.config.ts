@@ -18,9 +18,9 @@ import { simulationInterceptor } from './core/simulation/simulation.interceptor'
 registerLocaleData(localeFr);
 
 // En configuration « simulation », l'intercepteur simulé répond à la place de l'API (il doit être le dernier).
-const intercepteurs = environment.simulation ? [apiInterceptor, simulationInterceptor] : [apiInterceptor];
-
-
+const intercepteurs = environment.simulation
+  ? [apiInterceptor, simulationInterceptor]
+  : [apiInterceptor];
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -35,6 +35,5 @@ export const appConfig: ApplicationConfig = {
 
     // Au démarrage : retrouver la session si le cookie est encore valable (GET /auth/moi).
     provideAppInitializer(() => inject(SessionService).restaurer()),
-
   ],
 };

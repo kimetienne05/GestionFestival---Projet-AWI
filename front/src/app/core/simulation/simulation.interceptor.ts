@@ -18,8 +18,12 @@ const COMPTES: (Profil & { motDePasse: string })[] = [
 
 const FESTIVALS: Festival[] = [
   {
-    id: 3, nom: 'Festival du Jeu 2027', lieu: 'Montpellier, Corum',
-    dateDebut: '2027-03-12', dateFin: '2027-03-14', creeLe: '2026-11-02T10:00:00Z',
+    id: 3,
+    nom: 'Festival du Jeu 2027',
+    lieu: 'Montpellier, Corum',
+    dateDebut: '2027-03-12',
+    dateFin: '2027-03-14',
+    creeLe: '2026-11-02T10:00:00Z',
     zones: [
       { id: 7, nom: 'Grand hall', capacite: 120, tablesRestantes: 64 },
       { id: 8, nom: 'Mezzanine', capacite: 40, tablesRestantes: 3 },
@@ -27,13 +31,21 @@ const FESTIVALS: Festival[] = [
     ],
   },
   {
-    id: 2, nom: 'Nuit du Jeu d’automne 2026', lieu: 'Montpellier, Salle Pagézy',
-    dateDebut: '2026-10-17', dateFin: '2026-10-17', creeLe: '2026-05-20T09:00:00Z',
+    id: 2,
+    nom: 'Nuit du Jeu d’automne 2026',
+    lieu: 'Montpellier, Salle Pagézy',
+    dateDebut: '2026-10-17',
+    dateFin: '2026-10-17',
+    creeLe: '2026-05-20T09:00:00Z',
     zones: [{ id: 5, nom: 'Salle principale', capacite: 50, tablesRestantes: 0 }],
   },
   {
-    id: 1, nom: 'Festival du Jeu 2026', lieu: 'Montpellier, Corum',
-    dateDebut: '2026-03-13', dateFin: '2026-03-15', creeLe: '2025-10-08T14:30:00Z',
+    id: 1,
+    nom: 'Festival du Jeu 2026',
+    lieu: 'Montpellier, Corum',
+    dateDebut: '2026-03-13',
+    dateFin: '2026-03-15',
+    creeLe: '2025-10-08T14:30:00Z',
     zones: [
       { id: 1, nom: 'Grand hall', capacite: 110, tablesRestantes: 0 },
       { id: 2, nom: 'Mezzanine', capacite: 40, tablesRestantes: 0 },
@@ -45,7 +57,11 @@ const FESTIVALS: Festival[] = [
 const DETAILS = new Map<number, { prixTable: string; prixM2: string; nbReservations: number }>();
 for (const f of FESTIVALS) {
   for (const z of f.zones) {
-    DETAILS.set(z.id, { prixTable: '120.00', prixM2: '26.67', nbReservations: z.capacite - z.tablesRestantes > 0 ? 1 : 0 });
+    DETAILS.set(z.id, {
+      prixTable: '120.00',
+      prixM2: '26.67',
+      nbReservations: z.capacite - z.tablesRestantes > 0 ? 1 : 0,
+    });
   }
 }
 
@@ -60,7 +76,9 @@ function ok<T>(corps: T, statut = 200): Observable<HttpResponse<T>> {
 }
 
 function erreur(statut: number, code: string, message: string): Observable<never> {
-  return throwError(() => new HttpErrorResponse({ status: statut, error: { code, message } })).pipe(delay(350)) as Observable<never>;
+  return throwError(() => new HttpErrorResponse({ status: statut, error: { code, message } })).pipe(
+    delay(350),
+  ) as Observable<never>;
 }
 
 export const simulationInterceptor: HttpInterceptorFn = (requete) => {
@@ -68,7 +86,9 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   const corps = (requete.body ?? {}) as Record<string, unknown>;
 
   if (method === 'POST' && url === '/api/v1/auth/connexion') {
-    const compte = COMPTES.find((c) => c.login === corps['login'] && c.motDePasse === corps['motDePasse']);
+    const compte = COMPTES.find(
+      (c) => c.login === corps['login'] && c.motDePasse === corps['motDePasse'],
+    );
     if (!compte) return erreur(401, 'IDENTIFIANTS_INVALIDES', 'Login ou mot de passe incorrect');
     const { motDePasse: _m, ...profil } = compte;
     connecte = profil;
@@ -118,7 +138,11 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     const saisies = (corps['zones'] ?? []) as { prixTable?: string; prixM2?: string }[];
     festival.zones.forEach((z, i) => {
       const prixTable = saisies[i]?.prixTable ?? '120.00';
-      DETAILS.set(z.id, { prixTable, prixM2: saisies[i]?.prixM2 ?? prixM2Defaut(prixTable), nbReservations: 0 });
+      DETAILS.set(z.id, {
+        prixTable,
+        prixM2: saisies[i]?.prixM2 ?? prixM2Defaut(prixTable),
+        nbReservations: 0,
+      });
     });
     return ok(festival, 201);
   }
@@ -145,7 +169,11 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
 
     if (method === 'POST' && zoneId === null) {
       if (festival.zones.some((z) => z.nom === corps['nom'])) {
-        return erreur(409, 'NOM_DEJA_UTILISE', `Une zone tarifaire s'appelle déjà « ${String(corps['nom'])} »`);
+        return erreur(
+          409,
+          'NOM_DEJA_UTILISE',
+          `Une zone tarifaire s'appelle déjà « ${String(corps['nom'])} »`,
+        );
       }
       const id = Math.max(0, ...FESTIVALS.flatMap((f) => f.zones.map((z) => z.id))) + 1;
       const prixTable = String(corps['prixTable']);
@@ -154,8 +182,15 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       festival.zones.push({ id, nom: String(corps['nom']), capacite, tablesRestantes: capacite });
       DETAILS.set(id, { prixTable, prixM2, nbReservations: 0 });
       const zone: ZoneTarifaire = {
-        id, nom: String(corps['nom']), capacite, tablesRestantes: capacite, prixTable, prixM2,
-        remisePrecommandePct: 0, dateLimiteRemise: null, nbReservations: 0,
+        id,
+        nom: String(corps['nom']),
+        capacite,
+        tablesRestantes: capacite,
+        prixTable,
+        prixM2,
+        remisePrecommandePct: 0,
+        dateLimiteRemise: null,
+        nbReservations: 0,
       };
       return ok(zone, 201);
     }
@@ -165,7 +200,8 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       if ((DETAILS.get(zoneId)?.nbReservations ?? 0) > 0) {
         return erreur(409, 'ZONE_RESERVEE', 'Des réservations ont des tables dans cette zone');
       }
-      if (festival.zones.length <= 1) return erreur(409, 'DERNIERE_ZONE', 'Un festival a au moins une zone tarifaire');
+      if (festival.zones.length <= 1)
+        return erreur(409, 'DERNIERE_ZONE', 'Un festival a au moins une zone tarifaire');
       festival.zones.splice(rang, 1);
       return ok(null, 204);
     }

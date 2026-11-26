@@ -65,18 +65,21 @@ describe('NouveauFestivalPage', () => {
   it('envoie le festival et ses zones au format de l’API, puis en fait le festival courant', async () => {
     const { page, http, formulaire } = await creerPage();
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    formulaire.patchValue({ ...INFOS, surfaceTotaleM2: 3600, tailleTableM2: 4, proposeRepas: true });
+    formulaire.patchValue({
+      ...INFOS,
+      surfaceTotaleM2: 3600,
+      tailleTableM2: 4,
+      proposeRepas: true,
+    });
     formulaire.controls.prixRepas.setValue('14');
     page.ajouterZone();
-    formulaire.controls.zones
-      .at(0)
-      .patchValue({
-        nom: 'Grand hall',
-        capacite: 130,
-        prixTable: '125,5',
-        remisePrecommandePct: 10,
-        dateLimiteRemise: '2027-12-31',
-      });
+    formulaire.controls.zones.at(0).patchValue({
+      nom: 'Grand hall',
+      capacite: 130,
+      prixTable: '125,5',
+      remisePrecommandePct: 10,
+      dateLimiteRemise: '2027-12-31',
+    });
     formulaire.controls.zones
       .at(1)
       .patchValue({ nom: 'Mezzanine', capacite: 40, prixTable: '150' });

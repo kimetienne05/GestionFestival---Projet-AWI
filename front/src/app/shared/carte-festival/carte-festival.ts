@@ -22,10 +22,18 @@ export class CarteFestival {
     () => ['bg-tomate-500', 'bg-moutarde-400', 'bg-menthe-500', 'bg-lagon-500'][this.couleur() % 4],
   );
 
-  protected readonly capaciteTotale = computed(() => this.festival().zones.reduce((s, z) => s + z.capacite, 0));
-  protected readonly tablesRestantes = computed(() => this.festival().zones.reduce((s, z) => s + z.tablesRestantes, 0));
-  protected readonly complet = computed(() => this.capaciteTotale() > 0 && this.tablesRestantes() === 0);
-  protected readonly unSeulJour = computed(() => this.festival().dateDebut === this.festival().dateFin);
+  protected readonly capaciteTotale = computed(() =>
+    this.festival().zones.reduce((s, z) => s + z.capacite, 0),
+  );
+  protected readonly tablesRestantes = computed(() =>
+    this.festival().zones.reduce((s, z) => s + z.tablesRestantes, 0),
+  );
+  protected readonly complet = computed(
+    () => this.capaciteTotale() > 0 && this.tablesRestantes() === 0,
+  );
+  protected readonly unSeulJour = computed(
+    () => this.festival().dateDebut === this.festival().dateFin,
+  );
 
   /** Part occupée, en pourcentage, pour la barre de remplissage. */
   protected occupation(capacite: number, restantes: number): number {

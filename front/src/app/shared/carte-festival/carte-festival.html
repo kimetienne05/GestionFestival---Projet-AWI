@@ -1,18 +1,32 @@
 <!-- Carte cliquable : le bouton du bas s'étend sur toute la carte (after:inset-0), un seul élément interactif -->
-<article data-test="carte"
-         class="relative flex h-full flex-col gap-4 rounded-2xl border bg-white p-6 transition"
-         [class]="courant() ? 'border-menthe-500 outline-3 outline-menthe-500'
-                  : choisissable() ? 'border-trait hover:-translate-y-0.5 hover:border-nuit-600 hover:shadow-md focus-within:outline-3 focus-within:outline-lagon-700'
-                  : 'border-trait'"
-         [attr.aria-current]="courant() ? 'true' : null">
+<article
+  data-test="carte"
+  class="relative flex h-full flex-col gap-4 rounded-2xl border bg-white p-6 transition"
+  [class]="
+    courant()
+      ? 'border-menthe-500 outline-3 outline-menthe-500'
+      : choisissable()
+        ? 'border-trait hover:-translate-y-0.5 hover:border-nuit-600 hover:shadow-md focus-within:outline-3 focus-within:outline-lagon-700'
+        : 'border-trait'
+  "
+  [attr.aria-current]="courant() ? 'true' : null"
+>
   <header class="flex items-start gap-3">
     <!-- Tuile de couleur : repère visuel, comme le pion d'un joueur -->
     <span aria-hidden="true" class="mt-1 size-5 flex-none rounded-md" [class]="tuile()"></span>
-    <h2 class="flex-1 font-titre text-[22px] leading-tight font-bold tracking-tight">{{ festival().nom }}</h2>
+    <h2 class="flex-1 font-titre text-[22px] leading-tight font-bold tracking-tight">
+      {{ festival().nom }}
+    </h2>
     @if (courant()) {
-      <span class="flex-none rounded-lg bg-menthe-500 px-2.5 py-1 text-sm font-bold text-nuit-900">En cours de gestion</span>
+      <span class="flex-none rounded-lg bg-menthe-500 px-2.5 py-1 text-sm font-bold text-nuit-900"
+        >En cours de gestion</span
+      >
     } @else if (complet()) {
-      <span data-test="complet" class="flex-none rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700">Complet</span>
+      <span
+        data-test="complet"
+        class="flex-none rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700"
+        >Complet</span
+      >
     }
   </header>
 
@@ -27,29 +41,37 @@
 
   <p data-test="total">
     <strong class="mr-1 font-titre text-3xl font-extrabold">{{ tablesRestantes() }}</strong>
-    {{ tablesRestantes() > 1 ? 'tables disponibles' : 'table disponible' }} sur {{ capaciteTotale() }}
+    {{ tablesRestantes() > 1 ? 'tables disponibles' : 'table disponible' }} sur
+    {{ capaciteTotale() }}
   </p>
 
   <ul class="grid list-none gap-3 p-0" aria-label="Tables disponibles par zone">
     @for (zone of festival().zones; track zone.id) {
       <li data-test="zone" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
         <span>{{ zone.nom }}</span>
-        <span class="text-nuit-600 tabular-nums">{{ zone.tablesRestantes }} / {{ zone.capacite }}</span>
+        <span class="text-nuit-600 tabular-nums"
+          >{{ zone.tablesRestantes }} / {{ zone.capacite }}</span
+        >
         <!-- Jauge : part déjà réservée ; une zone pleine passe en tomate -->
         <span class="col-span-2 h-2 overflow-hidden rounded-full bg-trait" role="presentation">
-          <span class="block h-full rounded-full"
-                [class]="zone.tablesRestantes === 0 ? 'bg-tomate-700' : 'bg-menthe-700'"
-                [style.width.%]="occupation(zone.capacite, zone.tablesRestantes)"></span>
+          <span
+            class="block h-full rounded-full"
+            [class]="zone.tablesRestantes === 0 ? 'bg-tomate-700' : 'bg-menthe-700'"
+            [style.width.%]="occupation(zone.capacite, zone.tablesRestantes)"
+          ></span>
         </span>
       </li>
     }
   </ul>
 
   @if (choisissable() && !courant()) {
-    <button type="button" data-test="choisir" (click)="choisir.emit(festival().id)"
-            [attr.aria-label]="'Gérer le festival ' + festival().nom"
-            class="bouton-secondaire mt-auto self-start focus-visible:outline-none
-                   after:absolute after:inset-0 after:rounded-2xl">
+    <button
+      type="button"
+      data-test="choisir"
+      (click)="choisir.emit(festival().id)"
+      [attr.aria-label]="'Gérer le festival ' + festival().nom"
+      class="bouton-secondaire mt-auto self-start focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl"
+    >
       Gérer ce festival
     </button>
   }

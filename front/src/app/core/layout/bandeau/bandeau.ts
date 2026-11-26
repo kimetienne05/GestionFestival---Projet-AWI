@@ -1,4 +1,12 @@
-import { Component, ElementRef, computed, effect, inject, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { NOMS_NIVEAUX } from '../../models/api.types';
 import { entreesVisibles } from '../../navigation/navigation';
@@ -24,7 +32,9 @@ export class Bandeau {
 
   protected readonly nomsNiveaux = NOMS_NIVEAUX;
   protected readonly entrees = computed(() => entreesVisibles(this.session.profil()));
-  protected readonly initiale = computed(() => (this.session.profil()?.login ?? '?').charAt(0).toUpperCase());
+  protected readonly initiale = computed(() =>
+    (this.session.profil()?.login ?? '?').charAt(0).toUpperCase(),
+  );
 
   private readonly menuCompte = viewChild<ElementRef<HTMLElement>>('menuCompte');
 

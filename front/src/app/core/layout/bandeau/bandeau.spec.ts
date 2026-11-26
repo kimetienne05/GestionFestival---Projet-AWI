@@ -22,8 +22,17 @@ async function afficher(profil: Profil | null) {
   await fixture.whenStable();
   if (profil) {
     http.expectOne('/api/v1/festivals').flush({
-      elements: [{ id: 3, nom: 'Festival du Jeu 2027', lieu: 'M', dateDebut: '2027-03-12', dateFin: '2027-03-14',
-                   creeLe: '2026-11-02T10:00:00Z', zones: [] }],
+      elements: [
+        {
+          id: 3,
+          nom: 'Festival du Jeu 2027',
+          lieu: 'M',
+          dateDebut: '2027-03-12',
+          dateFin: '2027-03-14',
+          creeLe: '2026-11-02T10:00:00Z',
+          zones: [],
+        },
+      ],
       total: 1,
     });
     await fixture.whenStable();

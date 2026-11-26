@@ -135,7 +135,8 @@ export class ZonesTarifairesPage {
       case 'NOM_DEJA_UTILISE':
         return 'Une zone de ce festival porte déjà ce nom.';
     }
-    if (reponse.status === 0) return 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.';
+    if (reponse.status === 0)
+      return 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.';
     if (reponse.status === 403) return 'Seul un administrateur peut modifier les zones.';
     if (reponse.status === 400 && corps?.message) return corps.message;
     return 'L’opération a échoué. Réessayez dans quelques instants.';

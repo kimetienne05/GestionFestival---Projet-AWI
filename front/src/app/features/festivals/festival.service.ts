@@ -1,7 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
-import { Festival, Liste, NouveauFestival, NouvelleZone, ZoneTarifaire } from '../../core/models/api.types';
+import {
+  Festival,
+  Liste,
+  NouveauFestival,
+  NouvelleZone,
+  ZoneTarifaire,
+} from '../../core/models/api.types';
 
 /** État des festivals : signaux en lecture seule, chargés depuis GET /api/v1/festivals. */
 

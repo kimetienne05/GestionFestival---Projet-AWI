@@ -45,7 +45,7 @@ export interface Festival {
   lieu: string;
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
-  creeLe: string;    // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
+  creeLe: string; // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
   zones: ZoneDisponibilite[];
 }
 

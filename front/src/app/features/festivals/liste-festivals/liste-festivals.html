@@ -4,8 +4,8 @@
       <h1 class="font-titre text-5xl font-extrabold tracking-tight sm:text-6xl">Festivals</h1>
       <p class="mt-3 text-lg text-nuit-600">
         @if (session.estConnecte()) {
-          Cliquez sur un festival pour en faire le festival en cours de gestion.
-          Les tables disponibles tiennent compte de toutes les réservations actives.
+          Cliquez sur un festival pour en faire le festival en cours de gestion. Les tables
+          disponibles tiennent compte de toutes les réservations actives.
         } @else {
           Les festivals organisés par l’association et les tables encore disponibles.
         }
@@ -13,7 +13,9 @@
     </div>
     <div class="flex flex-wrap items-center gap-3">
       @if (session.estConnecte() && courant.festivalCourant(); as f) {
-        <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire">Zones tarifaires du festival courant</a>
+        <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire"
+          >Zones tarifaires du festival courant</a
+        >
       }
       @if (session.niveau() >= 5) {
         <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
@@ -22,11 +24,20 @@
   </header>
 
   @if (service.chargement() && service.festivals().length === 0) {
-    <p role="status" class="rounded-2xl border border-trait bg-white p-6">Chargement des festivals…</p>
+    <p role="status" class="rounded-2xl border border-trait bg-white p-6">
+      Chargement des festivals…
+    </p>
   } @else if (service.erreur(); as message) {
     <div class="flex flex-col items-start gap-4 rounded-2xl border border-trait bg-white p-6">
-      <div role="alert" class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
-        <span aria-hidden="true" class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white">!</span>
+      <div
+        role="alert"
+        class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+      >
+        <span
+          aria-hidden="true"
+          class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+          >!</span
+        >
         <p>{{ message }}</p>
       </div>
       <button type="button" class="bouton" (click)="service.charger()">Réessayer</button>
@@ -34,8 +45,10 @@
   } @else if (service.festivals().length === 0) {
     <p class="rounded-2xl border border-trait bg-white p-6">Aucun festival pour le moment.</p>
   } @else {
-    <ul class="grid list-none gap-6 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]"
-        aria-label="Liste des festivals">
+    <ul
+      class="grid list-none gap-6 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]"
+      aria-label="Liste des festivals"
+    >
       @for (festival of service.festivals(); track festival.id; let i = $index) {
         <li>
           <app-carte-festival
@@ -43,7 +56,8 @@
             [couleur]="festival.id"
             [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
             [choisissable]="session.estConnecte()"
-            (choisir)="courant.choisir($event)" />
+            (choisir)="courant.choisir($event)"
+          />
         </li>
       }
     </ul>

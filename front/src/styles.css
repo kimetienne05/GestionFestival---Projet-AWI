@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /*
  * Identité « Festivals & society games », version « Plateau » :
@@ -7,17 +7,17 @@
  * Les couleurs sont des jetons Tailwind : bg-nuit-900, text-tomate-700, border-trait…
  */
 @theme {
-  --font-titre: "Bricolage Grotesque", "Arial Rounded MT Bold", system-ui, sans-serif;
-  --font-texte: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-titre: 'Bricolage Grotesque', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-texte: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
 
   /* Nuit : texte, bandeau, bouton principal */
-  --color-nuit-900: #1d2540;   /* 14,1:1 sur papier-50 */
-  --color-nuit-600: #4a5272;   /* texte secondaire, 7,2:1 sur papier-50 */
+  --color-nuit-900: #1d2540; /* 14,1:1 sur papier-50 */
+  --color-nuit-600: #4a5272; /* texte secondaire, 7,2:1 sur papier-50 */
 
   /* Papier : fonds */
-  --color-papier-50: #fbf7ee;  /* fond de page */
+  --color-papier-50: #fbf7ee; /* fond de page */
   --color-papier-100: #f4ecdb; /* panneau d'accueil de la connexion */
-  --color-trait: #e3dbc8;      /* contours, piste des jauges (décoratif) */
+  --color-trait: #e3dbc8; /* contours, piste des jauges (décoratif) */
   --color-bord-champ: #8b8574; /* bord des champs, 3,7:1 sur blanc */
 
   /* Couleurs des pions : aplats, logo, badges */
@@ -32,17 +32,23 @@
   --color-menthe-800: #17705a; /* texte de réussite */
   --color-lagon-500: #3c7fe1;
   --color-lagon-100: #e0ebfb;
-  --color-lagon-700: #2457b0;  /* liens, anneau de focus, 6,4:1 sur papier-50 */
+  --color-lagon-700: #2457b0; /* liens, anneau de focus, 6,4:1 sur papier-50 */
 }
 
 @layer base {
-  html { scroll-padding-top: 5rem; }
+  html {
+    scroll-padding-top: 5rem;
+  }
   body {
     @apply bg-papier-50 font-texte text-[17px] leading-relaxed text-nuit-900 antialiased;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  :focus-visible { @apply outline-3 outline-offset-3 outline-lagon-700; }
-  a { @apply text-lagon-700; }
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-lagon-700;
+  }
+  a {
+    @apply text-lagon-700;
+  }
 }
 
 @layer components {
@@ -60,7 +66,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 /* Champ de formulaire : bord lisible (3,7:1), focus lagon, erreur tomate */
