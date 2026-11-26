@@ -1,5 +1,9 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
+import { creerFestivalControleur } from './controleurs/festival.controleur.js';
+import { creerFestivalDepot } from './depots/festival.depot.js';
+import { creerFestivalRoutes } from './routes/festival.routes.js';
+import { creerFestivalService } from './services/festival.service.js';
 
 import helmet from 'helmet';
 
@@ -67,8 +71,11 @@ export function creerApp({ db, secretJwt, cookieSecurise, authService }: Dependa
   app.use('/api/v1/sante', creerSanteRoutes(db));
   app.use('/api/v1/auth', creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier));
 
-  // Les autres ressources s'ajouteront ici
-
+  // Festivals : liste publique, avec les tables disponibles (BF12, annexe G).
+  app.use(
+      '/api/v1/festivals',
+      creerFestivalRoutes(creerFestivalControleur(creerFestivalService(creerFestivalDepot(db)))),
+  );
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 
   app.use((_req, res) => {

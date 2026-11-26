@@ -3,37 +3,7 @@
   Aller au contenu
 </a>
 
-<!-- Bandeau nuit : texte papier (14:1). Il ne touche jamais une autre surface de même couleur. -->
-<header class="sticky top-0 z-10 bg-nuit-900 pt-[env(safe-area-inset-top)] text-papier-50">
-  <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-3 sm:px-8">
-    <a routerLink="/festivals" class="flex items-center gap-3 text-papier-50 no-underline"
-       aria-label="Festivals and society games, accueil">
-      <img src="logo/logo-tuiles-clair.svg" alt="" class="h-11 w-11" />
-      <span class="flex flex-col leading-none">
-        <span class="font-titre text-[26px] font-extrabold tracking-tight">Festivals</span>
-        <span class="mt-1 text-sm font-semibold text-moutarde-400">&amp; society games</span>
-      </span>
-    </a>
-
-    <nav class="flex flex-wrap items-center gap-x-6 gap-y-2 font-bold" aria-label="Navigation principale">
-      <a routerLink="/festivals" routerLinkActive="!border-moutarde-400" ariaCurrentWhenActive="page"
-         class="border-b-3 border-transparent py-1 text-papier-50 no-underline hover:border-papier-50">Festivals</a>
-      @if (session.profil(); as profil) {
-        <span class="flex flex-col rounded-xl bg-papier-50/10 px-3 py-1 text-sm leading-tight">
-          {{ profil.login }}
-          <span class="font-normal text-papier-100">{{ nomsNiveaux[profil.niveau] }}@if (profil.tresorier) {, trésorier}</span>
-        </span>
-        <button type="button" (click)="deconnecter()"
-                class="cursor-pointer border-b-3 border-transparent py-1 font-bold text-papier-50 hover:border-papier-50">
-          Se déconnecter
-        </button>
-      } @else {
-        <a routerLink="/connexion" routerLinkActive="!border-moutarde-400" ariaCurrentWhenActive="page"
-           class="border-b-3 border-transparent py-1 text-papier-50 no-underline hover:border-papier-50">Connexion</a>
-      }
-    </nav>
-  </div>
-</header>
+<app-bandeau />
 
 <main id="contenu" tabindex="-1" class="outline-none">
   <router-outlet />

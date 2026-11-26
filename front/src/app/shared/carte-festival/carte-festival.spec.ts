@@ -40,6 +40,20 @@ describe('CarteFestival', () => {
     expect(element.querySelector('[data-test="complet"]')?.textContent).toContain('Complet');
   });
 
+  it('un clic sur la carte la choisit comme festival courant (#64)', async () => {
+    TestBed.configureTestingModule({ imports: [CarteFestival], providers: [{ provide: LOCALE_ID, useValue: 'fr' }] });
+    const fixture = TestBed.createComponent(CarteFestival);
+    fixture.componentRef.setInput('festival', FESTIVAL);
+    fixture.componentRef.setInput('choisissable', true);
+    const choix: number[] = [];
+    fixture.componentInstance.choisir.subscribe((id) => choix.push(id));
+    await fixture.whenStable();
+    const bouton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-test="choisir"]');
+    expect(bouton?.getAttribute('aria-label')).toBe('Gérer le festival Festival du Jeu 2027');
+    bouton?.click();
+    expect(choix).toEqual([3]);
+  });
+
   it('ne propose de gérer le festival qu’à un compte connecté', async () => {
     expect((await afficher(FESTIVAL, false)).querySelector('button')).toBeNull();
     TestBed.resetTestingModule();

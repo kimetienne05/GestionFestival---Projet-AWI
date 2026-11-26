@@ -1,0 +1,67 @@
+<!-- Bandeau nuit : texte papier (14:1). Il ne touche jamais une autre surface de même couleur. -->
+<header class="sticky top-0 z-10 bg-nuit-900 pt-[env(safe-area-inset-top)] text-papier-50">
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
+    <a routerLink="/festivals" (click)="festivals.charger()" class="flex items-center gap-3 text-papier-50 no-underline"
+       aria-label="Festivals and society games, accueil">
+      <img src="logo/logo-tuiles-clair.svg" alt="" class="h-11 w-11" />
+      <span class="flex flex-col leading-none">
+        <span class="font-titre text-[26px] font-extrabold tracking-tight">Festivals</span>
+        <span class="mt-1 text-sm font-semibold text-moutarde-400">&amp; society games</span>
+      </span>
+    </a>
+
+    @if (session.profil(); as profil) {
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Festival courant (#64) : rappel permanent, un clic ramène à la liste pour en changer -->
+        @if (courant.festivalCourant(); as festival) {
+          <a routerLink="/festivals" title="Changer de festival"
+             class="flex items-center gap-2 rounded-xl bg-papier-50/10 px-3 py-1.5 text-sm text-papier-50 no-underline hover:bg-papier-50/20">
+            <span aria-hidden="true" class="size-2.5 rounded-sm bg-menthe-500"></span>
+            <span class="font-normal text-papier-100">Festival :</span>
+            <span class="max-w-[22ch] truncate font-bold">{{ festival.nom }}</span>
+          </a>
+        }
+
+        <!-- Menu du compte : bulle native (popover), fermée par Échap ou un clic à côté -->
+        <button type="button" popovertarget="menu-compte" aria-haspopup="menu"
+                class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 font-bold text-papier-50 hover:bg-papier-50/10">
+          <span aria-hidden="true" class="grid size-8 place-items-center rounded-lg bg-moutarde-400 text-nuit-900">{{ initiale() }}</span>
+          <span class="hidden sm:inline">{{ profil.login }}</span>
+          <span aria-hidden="true" class="text-xs">▾</span>
+        </button>
+        <div #menuCompte id="menu-compte" popover
+             class="fixed inset-auto top-[4.25rem] right-4 m-0 w-64 rounded-2xl border border-trait bg-white p-2 text-nuit-900 shadow-lg">
+          <div class="px-3 py-2">
+            <p class="font-bold">{{ profil.login }}</p>
+            <p class="text-sm text-nuit-600">{{ nomsNiveaux[profil.niveau] }}@if (profil.tresorier) {, trésorier}</p>
+          </div>
+          <hr class="my-1 border-trait" />
+          <button type="button" (click)="deconnecter()"
+                  class="w-full cursor-pointer rounded-xl px-3 py-2 text-left font-bold hover:bg-tomate-100 hover:text-tomate-700">
+            Se déconnecter
+          </button>
+        </div>
+      </div>
+    } @else {
+      <a routerLink="/connexion" routerLinkActive="!border-moutarde-400" ariaCurrentWhenActive="page"
+         class="border-b-3 border-transparent py-1 font-bold text-papier-50 no-underline hover:border-papier-50">Connexion</a>
+    }
+  </div>
+
+  <!-- Rubriques : seulement pour un compte connecté ; défilent horizontalement sur un petit écran -->
+  @if (session.estConnecte()) {
+    <nav aria-label="Navigation principale" class="border-t border-papier-50/10">
+      <ul class="flex list-none gap-1 overflow-x-auto px-2 sm:px-6">
+        @for (entree of entrees(); track entree.chemin) {
+          <li class="flex-none">
+            <a [routerLink]="entree.chemin" routerLinkActive="!border-moutarde-400 !text-papier-50"
+               ariaCurrentWhenActive="page"
+               class="block border-b-3 border-transparent px-3 py-2.5 text-[15px] font-bold whitespace-nowrap text-papier-100 no-underline hover:text-papier-50">
+              {{ entree.libelle }}
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+  }
+</header>
