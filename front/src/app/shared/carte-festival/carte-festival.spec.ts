@@ -1,0 +1,48 @@
+import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Festival } from '../../core/models/api.types';
+import { CarteFestival } from './carte-festival';
+
+registerLocaleData(localeFr);
+
+const FESTIVAL: Festival = {
+  id: 3, nom: 'Festival du Jeu 2027', lieu: 'Montpellier', dateDebut: '2027-03-12', dateFin: '2027-03-14',
+  creeLe: '2026-11-02T10:00:00Z',
+  zones: [
+    { id: 7, nom: 'Grand hall', capacite: 120, tablesRestantes: 64 },
+    { id: 8, nom: 'Mezzanine', capacite: 40, tablesRestantes: 0 },
+  ],
+};
+
+async function afficher(festival: Festival, choisissable = false) {
+  TestBed.configureTestingModule({ imports: [CarteFestival], providers: [{ provide: LOCALE_ID, useValue: 'fr' }] });
+  const fixture = TestBed.createComponent(CarteFestival);
+  fixture.componentRef.setInput('festival', festival);
+  fixture.componentRef.setInput('choisissable', choisissable);
+  await fixture.whenStable();
+  return fixture.nativeElement as HTMLElement;
+}
+
+describe('CarteFestival', () => {
+  it('affiche les tables disponibles au total et par zone', async () => {
+    const element = await afficher(FESTIVAL);
+    expect(element.querySelector('[data-test="total"]')?.textContent).toContain('64');
+    expect(element.querySelector('[data-test="total"]')?.textContent).toContain('sur 160');
+    expect(element.querySelectorAll('[data-test="zone"]').length).toBe(2);
+    expect(element.textContent).toContain('Du 12 mars au 14 mars 2027');
+  });
+
+  it('indique « Complet » quand aucune table ne reste', async () => {
+    const complet = { ...FESTIVAL, zones: FESTIVAL.zones.map((z) => ({ ...z, tablesRestantes: 0 })) };
+    const element = await afficher(complet);
+    expect(element.querySelector('[data-test="complet"]')?.textContent).toContain('Complet');
+  });
+
+  it('ne propose de gérer le festival qu’à un compte connecté', async () => {
+    expect((await afficher(FESTIVAL, false)).querySelector('button')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await afficher(FESTIVAL, true)).querySelector('button')?.textContent).toContain('Gérer ce festival');
+  });
+});
