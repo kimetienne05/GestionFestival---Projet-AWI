@@ -1,0 +1,96 @@
+<section class="mx-auto max-w-5xl px-4 pt-12 pb-20 sm:px-8">
+  <a routerLink="/festivals" class="text-[15px] font-bold">← Festivals</a>
+  <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Zones tarifaires</h1>
+  @if (festival(); as f) {
+    <p class="mt-3 text-lg text-nuit-600">{{ f.nom }}</p>
+  }
+
+  @if (erreur(); as message) {
+    <div role="alert" class="mt-6 flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+      <span aria-hidden="true" class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white">!</span>
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  @if (chargement()) {
+    <p role="status" class="mt-8 rounded-2xl border border-trait bg-white p-6">Chargement des zones…</p>
+  } @else {
+    <div class="mt-8 overflow-x-auto rounded-2xl border border-trait bg-white">
+      <table class="w-full text-left text-[15px]">
+        <thead class="border-b border-trait bg-papier-50">
+          <tr>
+            <th scope="col" class="px-4 py-3">Zone</th>
+            <th scope="col" class="px-4 py-3 text-right">Tables restantes</th>
+            <th scope="col" class="px-4 py-3 text-right">Prix d’une table</th>
+            <th scope="col" class="px-4 py-3 text-right">Prix au m²</th>
+            <th scope="col" class="px-4 py-3 text-right">Réservations</th>
+            @if (admin()) { <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of zones(); track zone.id) {
+            <tr class="border-b border-trait last:border-0">
+              <th scope="row" class="px-4 py-3 font-bold">{{ zone.nom }}</th>
+              <td class="px-4 py-3 text-right tabular-nums">{{ zone.tablesRestantes }} / {{ zone.capacite }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ euros(zone.prixTable) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ euros(zone.prixM2) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ zone.nbReservations }}</td>
+              @if (admin()) {
+                <td class="px-4 py-3 text-right">
+                  @if (zone.nbReservations === 0 && zones().length > 1) {
+                    <button type="button" (click)="supprimer(zone)"
+                            class="cursor-pointer rounded-lg px-2 py-1 text-sm font-bold text-tomate-700 hover:bg-tomate-100"
+                            [attr.aria-label]="'Supprimer la zone ' + zone.nom">
+                      Supprimer
+                    </button>
+                  } @else {
+                    <span class="text-sm text-nuit-600"
+                          [title]="zone.nbReservations > 0 ? 'Zone réservée' : 'Dernière zone du festival'">
+                      {{ zone.nbReservations > 0 ? 'Réservée' : 'Dernière zone' }}
+                    </span>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="px-4 py-6">Aucune zone tarifaire.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (admin()) {
+      <form [formGroup]="formulaire" (ngSubmit)="ajouter()" novalidate
+            class="mt-8 rounded-2xl border border-trait bg-white p-6">
+        <h2 class="font-titre text-xl font-bold">Ajouter une zone</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-4">
+          <div class="flex flex-col gap-2">
+            <label for="ajout-nom" class="etiquette">Nom</label>
+            <input id="ajout-nom" formControlName="nom" class="champ-saisie" placeholder="Terrasse"
+                   [attr.aria-invalid]="invalide('nom')" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="ajout-capacite" class="etiquette">Capacité (tables)</label>
+            <input id="ajout-capacite" type="number" min="1" step="1" inputmode="numeric" formControlName="capacite"
+                   class="champ-saisie" [attr.aria-invalid]="invalide('capacite')" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="ajout-prix" class="etiquette">Prix d’une table (€)</label>
+            <input id="ajout-prix" inputmode="decimal" formControlName="prixTable" class="champ-saisie" placeholder="120"
+                   [attr.aria-invalid]="invalide('prixTable')" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="ajout-prix-m2" class="etiquette">Prix au m² (€)</label>
+            <input id="ajout-prix-m2" inputmode="decimal" formControlName="prixM2" class="champ-saisie" placeholder="26,67"
+                   [attr.aria-invalid]="invalide('prixM2')" />
+          </div>
+        </div>
+        @if (formulaire.invalid && formulaire.touched) {
+          <p class="message-champ mt-3">Renseignez le nom, une capacité entière positive, un prix de table et un prix au m² comme 120 ou 120,50.</p>
+        }
+        <p class="mt-3 text-[15px] text-nuit-600">Le prix au m² est proposé à partir du prix de la table (÷ 4,5).</p>
+        <button type="submit" class="bouton mt-4" [disabled]="envoi()">{{ envoi() ? 'Ajout…' : 'Ajouter la zone' }}</button>
+      </form>
+    }
+  }
+</section>

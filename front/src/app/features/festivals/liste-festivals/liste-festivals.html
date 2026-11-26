@@ -11,9 +11,14 @@
         }
       </p>
     </div>
-    @if (session.niveau() >= 5) {
-      <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
-    }
+    <div class="flex flex-wrap items-center gap-3">
+      @if (session.estConnecte() && courant.festivalCourant(); as f) {
+        <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire">Zones tarifaires du festival courant</a>
+      }
+      @if (session.niveau() >= 5) {
+        <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
+      }
+    </div>
   </header>
 
   @if (service.chargement() && service.festivals().length === 0) {
@@ -35,7 +40,7 @@
         <li>
           <app-carte-festival
             [festival]="festival"
-            [couleur]="i"
+            [couleur]="festival.id"
             [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
             [choisissable]="session.estConnecte()"
             (choisir)="courant.choisir($event)" />

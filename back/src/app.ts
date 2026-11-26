@@ -4,6 +4,8 @@ import { creerFestivalControleur } from './controleurs/festival.controleur.js';
 import { creerFestivalDepot } from './depots/festival.depot.js';
 import { creerFestivalRoutes } from './routes/festival.routes.js';
 import { creerFestivalService } from './services/festival.service.js';
+import type pg from 'pg';
+import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
 import helmet from 'helmet';
 
@@ -15,7 +17,7 @@ import helmet from 'helmet';
 import { creerAuthControleur } from './controleurs/auth.controleur.js';
 import type { Executeur } from './db/pool.js';
 import { creerUtilisateurDepot } from './depots/utilisateur.depot.js';
-import { creerAuthentifier } from './middlewares/authentifier.js';
+import { creerAuthentifier, creerAuthentifierSiPossible } from './middlewares/authentifier.js';
 import { gestionErreurs } from './middlewares/gestion-erreurs.js';
 import { creerAuthRoutes } from './routes/auth.routes.js';
 import { creerSanteRoutes } from './routes/sante.routes.js';
@@ -28,6 +30,7 @@ export interface DependancesApp {
   secretJwt: string;        // clé de signature des jetons (variable JWT_SECRET)
   cookieSecurise: boolean;  // cookie envoyé seulement en HTTPS (vrai en production)
   authService?: AuthService; // facultatif : les tests fournissent un faux service, sans base
+  transaction?: Transactionneur; // facultatif : par défaut, une transaction sur le pool (les tests en fournissent une)
 }
 
 /**
@@ -38,7 +41,7 @@ export interface DependancesApp {
  * d'utiliser l'application sans ouvrir de port.
  */
 
-export function creerApp({ db, secretJwt, cookieSecurise, authService }: DependancesApp): Express {
+export function creerApp({ db, secretJwt, cookieSecurise, authService, transaction }: DependancesApp): Express {
 
   const app = express();
 
@@ -71,10 +74,20 @@ export function creerApp({ db, secretJwt, cookieSecurise, authService }: Dependa
   app.use('/api/v1/sante', creerSanteRoutes(db));
   app.use('/api/v1/auth', creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier));
 
-  // Festivals : liste publique, avec les tables disponibles (BF12, annexe G).
+  // Transaction utilisée par les services qui écrivent dans plusieurs tables (ADR-008).
+
+  const transactionParDefaut: Transactionneur =
+      transaction ?? ((travail) => avecTransaction(db as pg.Pool, travail));
+
+  // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
+
   app.use(
       '/api/v1/festivals',
-      creerFestivalRoutes(creerFestivalControleur(creerFestivalService(creerFestivalDepot(db)))),
+      creerFestivalRoutes(
+          creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
+          authentifier,
+          creerAuthentifierSiPossible(service),
+      ),
   );
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

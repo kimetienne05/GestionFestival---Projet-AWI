@@ -1,0 +1,210 @@
+<section class="mx-auto max-w-4xl px-4 pt-12 pb-20 sm:px-8">
+  <a routerLink="/festivals" class="text-[15px] font-bold">← Festivals</a>
+  <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Nouveau festival</h1>
+  <p class="mt-3 text-lg text-nuit-600">Le nouveau festival deviendra le festival en cours de gestion.</p>
+
+  <form [formGroup]="formulaire" (ngSubmit)="creer()" novalidate class="mt-10 flex flex-col gap-8">
+
+    <!-- 1. Point de départ -->
+    <fieldset class="rounded-2xl border border-trait bg-white p-6">
+      <legend class="px-2 font-titre text-xl font-bold">Point de départ</legend>
+      <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-trait p-4 has-checked:border-nuit-900 has-checked:bg-papier-50">
+          <input type="radio" formControlName="depart" value="vide" class="mt-1 size-4 accent-nuit-900" />
+          <span><span class="font-bold">Partir de zéro</span><br />
+            <span class="text-[15px] text-nuit-600">Vous saisissez la surface et les zones tarifaires.</span></span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-trait p-4 has-checked:border-nuit-900 has-checked:bg-papier-50">
+          <input type="radio" formControlName="depart" value="copie" class="mt-1 size-4 accent-nuit-900" />
+          <span><span class="font-bold">Reprendre un festival précédent</span><br />
+            <span class="text-[15px] text-nuit-600">Son paramétrage et ses exposants sont recopiés.</span></span>
+        </label>
+      </div>
+
+      @if (copie()) {
+        <div class="mt-5 flex flex-col gap-2">
+          <label for="copie-de" class="etiquette">Festival à reprendre</label>
+          <select id="copie-de" formControlName="copieDe" class="champ-saisie"
+                  [attr.aria-invalid]="invalide('copieDe')" aria-describedby="copie-de-aide">
+            <option [ngValue]="null" disabled>Choisissez un festival</option>
+            @for (f of festivals.festivals(); track f.id) {
+              <option [ngValue]="f.id">{{ f.nom }}</option>
+            }
+          </select>
+          @if (invalide('copieDe')) { <p class="message-champ">Choisissez le festival à reprendre.</p> }
+          <p id="copie-de-aide" class="text-[15px] text-nuit-600">
+            Seront repris : la surface, la taille de table, le prix du repas (ou l’absence de repas) et les zones tarifaires
+            avec leur prix au m²
+            (la date limite de remise sera à ressaisir), et un dossier « pas contacté » pour chaque exposant.
+            Les notes, tables réservées, remises, jeux et factures ne sont pas recopiés.
+          </p>
+        </div>
+      }
+    </fieldset>
+
+    <!-- 2. Informations -->
+    <fieldset class="rounded-2xl border border-trait bg-white p-6">
+      <legend class="px-2 font-titre text-xl font-bold">Informations</legend>
+      <div class="mt-2 grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-2 sm:col-span-2">
+          <label for="nom" class="etiquette">Nom du festival</label>
+          <input id="nom" formControlName="nom" class="champ-saisie" [attr.aria-invalid]="invalide('nom')"
+                 placeholder="Festival du Jeu 2028" />
+          @if (invalide('nom')) { <p class="message-champ">Saisissez un nom (120 caractères au plus).</p> }
+        </div>
+        <div class="flex flex-col gap-2 sm:col-span-2">
+          <label for="lieu" class="etiquette">Lieu</label>
+          <input id="lieu" formControlName="lieu" class="champ-saisie" [attr.aria-invalid]="invalide('lieu')"
+                 placeholder="Montpellier, Corum" />
+          @if (invalide('lieu')) { <p class="message-champ">Saisissez le lieu.</p> }
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="date-debut" class="etiquette">Premier jour</label>
+          <input id="date-debut" type="date" formControlName="dateDebut" class="champ-saisie"
+                 [attr.aria-invalid]="invalide('dateDebut')" />
+          @if (invalide('dateDebut')) { <p class="message-champ">Choisissez la date de début.</p> }
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="date-fin" class="etiquette">Dernier jour</label>
+          <input id="date-fin" type="date" formControlName="dateFin" class="champ-saisie"
+                 [attr.aria-invalid]="invalide('dateFin') || formulaire.hasError('datesInversees')" />
+          @if (invalide('dateFin')) { <p class="message-champ">Choisissez la date de fin.</p> }
+          @if (formulaire.hasError('datesInversees')) {
+            <p class="message-champ">Le dernier jour ne peut pas précéder le premier.</p>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    @if (!copie()) {
+      <!-- 3. Paramètres -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Paramètres</legend>
+        <div class="mt-2 grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-2">
+            <label for="surface" class="etiquette">Surface totale (m²)</label>
+            <input id="surface" type="number" min="1" step="1" inputmode="numeric" formControlName="surfaceTotaleM2"
+                   class="champ-saisie" [attr.aria-invalid]="invalide('surfaceTotaleM2')" />
+            @if (invalide('surfaceTotaleM2')) { <p class="message-champ">Saisissez une surface positive.</p> }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="taille" class="etiquette">Taille d’une table (m²)</label>
+            <input id="taille" type="number" min="0.5" max="99" step="0.5" inputmode="decimal" formControlName="tailleTableM2"
+                   class="champ-saisie" [attr.aria-invalid]="invalide('tailleTableM2')" />
+            @if (invalide('tailleTableM2')) { <p class="message-champ">Entre 0,5 et 99 m².</p> }
+          </div>
+        </div>
+
+        <!-- Repas : tous les festivals n'en proposent pas -->
+        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 self-end py-2">
+            <input type="checkbox" formControlName="proposeRepas" class="size-5 accent-nuit-900" />
+            <span class="font-bold">Ce festival propose des repas aux exposants</span>
+          </label>
+          @if (repas()) {
+            <div class="flex flex-col gap-2">
+              <label for="prix-repas" class="etiquette">Prix d’un repas (€)</label>
+              <input id="prix-repas" inputmode="decimal" formControlName="prixRepas" class="champ-saisie"
+                     placeholder="14" [attr.aria-invalid]="invalide('prixRepas')" />
+              @if (invalide('prixRepas')) { <p class="message-champ">Un montant comme 12,50.</p> }
+            </div>
+          }
+        </div>
+        @if (tablesSelonSurface(); as max) {
+          <p class="mt-4 text-[15px] text-nuit-600">
+            Cette surface correspond à <strong class="text-nuit-900">{{ max }} tables</strong> au plus
+            (surface ÷ taille d’une table).
+          </p>
+        }
+      </fieldset>
+
+      <!-- 4. Zones tarifaires -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Zones tarifaires</legend>
+        <p class="text-[15px] text-nuit-600">
+          Au moins une zone. La capacité se compte en tables. Le prix au m² est proposé à partir du prix
+          de la table (÷ 4,5) ; vous pouvez le modifier.
+        </p>
+
+        <div class="mt-4 flex max-w-xs flex-col gap-2">
+          <label for="nombre-zones" class="etiquette">Nombre de zones tarifaires</label>
+          <input id="nombre-zones" type="number" min="1" [max]="zonesMax" step="1" inputmode="numeric"
+                 formControlName="nombreZones" class="champ-saisie" aria-describedby="nombre-zones-aide"
+                 [attr.aria-invalid]="invalide('nombreZones')" />
+          <p id="nombre-zones-aide" class="text-[15px] text-nuit-600">Les zones à remplir s’affichent en dessous.</p>
+          @if (invalide('nombreZones')) { <p class="message-champ">Entre 1 et {{ zonesMax }} zones.</p> }
+        </div>
+
+        <ol formArrayName="zones" class="mt-4 flex list-none flex-col gap-4 p-0">
+          @for (zone of zones.controls; track zone; let i = $index) {
+            <li [formGroupName]="i" class="rounded-xl border border-trait bg-papier-50 p-4">
+              <div class="mb-3 flex items-center justify-between gap-3">
+                <p class="font-bold">Zone {{ i + 1 }}</p>
+                @if (zones.length > 1) {
+                  <button type="button" (click)="retirerZone(i)"
+                          class="cursor-pointer rounded-lg px-2 py-1 text-sm font-bold text-tomate-700 hover:bg-tomate-100">
+                    Retirer la zone {{ i + 1 }}
+                  </button>
+                }
+              </div>
+              <div class="grid gap-4 sm:grid-cols-6">
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-nom-' + i" class="etiquette">Nom</label>
+                  <input [id]="'zone-nom-' + i" formControlName="nom" class="champ-saisie" placeholder="Grand hall"
+                         [attr.aria-invalid]="invalide('nom', zone)" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-capacite-' + i" class="etiquette">Capacité (tables)</label>
+                  <input [id]="'zone-capacite-' + i" type="number" min="1" step="1" inputmode="numeric"
+                         formControlName="capacite" class="champ-saisie" [attr.aria-invalid]="invalide('capacite', zone)" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-prix-' + i" class="etiquette">Prix d’une table (€)</label>
+                  <input [id]="'zone-prix-' + i" inputmode="decimal" formControlName="prixTable" class="champ-saisie"
+                         placeholder="120" [attr.aria-invalid]="invalide('prixTable', zone)" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-prix-m2-' + i" class="etiquette">Prix au m² (€)</label>
+                  <input [id]="'zone-prix-m2-' + i" inputmode="decimal" formControlName="prixM2" class="champ-saisie"
+                         placeholder="26,67" [attr.aria-invalid]="invalide('prixM2', zone)" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-remise-' + i" class="etiquette">Remise de précommande (%)</label>
+                  <input [id]="'zone-remise-' + i" type="number" min="0" max="100" step="1" formControlName="remisePrecommandePct"
+                         class="champ-saisie" [attr.aria-invalid]="invalide('remisePrecommandePct', zone)" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-3">
+                  <label [for]="'zone-limite-' + i" class="etiquette">Date limite de la remise</label>
+                  <input [id]="'zone-limite-' + i" type="date" formControlName="dateLimiteRemise" class="champ-saisie" />
+                </div>
+              </div>
+              @if (zone.invalid && zone.touched) {
+                <p class="message-champ mt-3">Renseignez le nom, une capacité entière positive, un prix de table et un prix au m² comme 120 ou 120,50.</p>
+              }
+            </li>
+          }
+        </ol>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" class="bouton-secondaire" (click)="ajouterZone()"
+                  [disabled]="zones.length >= zonesMax">Ajouter une zone</button>
+          <p class="text-[15px]">Capacité totale : <strong>{{ capaciteTotale() }} tables</strong></p>
+        </div>
+      </fieldset>
+    }
+
+    @if (erreur(); as message) {
+      <div role="alert" class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+        <span aria-hidden="true" class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white">!</span>
+        <p>{{ message }}</p>
+      </div>
+    }
+
+    <div class="flex flex-wrap items-center gap-4">
+      <button type="submit" class="bouton" [disabled]="envoi()">
+        {{ envoi() ? 'Création…' : 'Créer le festival' }}
+      </button>
+      <a routerLink="/festivals" class="font-bold">Annuler</a>
+    </div>
+  </form>
+</section>
