@@ -9,7 +9,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { creerApp } from '../src/app.js';
 import type { Executeur } from '../src/db/pool.js';
-import { tablesPourSurface } from '../../../../Téléchargements/issue-26-liste-festivals/back/src/services/festival.service.js';
+import { tablesPourSurface } from '../src/services/festival.service.js';
 
 const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
 
@@ -20,6 +20,8 @@ describe('GET /api/v1/festivals', () => {
 
   beforeAll(async () => {
     await base.exec(lire('../../db/migrations/001_initial.sql'));
+    await base.exec(lire('../../db/migrations/002_prix_m2_repas_facultatif.sql'));
+    await base.exec(lire('../../db/migrations/003_festival_archive.sql'));
     await base.exec(lire('../../db/seed/festivals-demo.sql'));
   });
 
@@ -47,6 +49,7 @@ describe('GET /api/v1/festivals', () => {
       dateDebut: '2027-03-12',
       dateFin: '2027-03-14',
       creeLe: '2026-11-02T10:00:00Z',
+      estArchive: false,
       zones: [
         // Grand hall : 120 - (30 présent + 20 en discussion + 6 association) ; annulée et absente ne comptent pas
         { id: expect.any(Number), nom: 'Grand hall', capacite: 120, tablesRestantes: 64 },

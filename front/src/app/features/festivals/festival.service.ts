@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, finalize, tap } from 'rxjs';
 import {
   Festival,
+  FestivalDetaille,
+  FestivalModifie,
   Liste,
   NouveauFestival,
   NouvelleZone,
@@ -43,6 +45,25 @@ export class FestivalService {
     return this.http.post<Festival>('/api/v1/festivals', donnees).pipe(tap(() => this.charger()));
   }
 
+  /** Détail d'un festival, avec ses paramètres (compte connecté). */
+  detail(id: number): Observable<FestivalDetaille> {
+    return this.http.get<FestivalDetaille>(`/api/v1/festivals/${id}`);
+  }
+
+  /** Modifie un festival (administrateur), puis recharge la liste pour mettre sa carte à jour. */
+  modifier(id: number, donnees: FestivalModifie): Observable<FestivalDetaille> {
+    return this.http
+      .put<FestivalDetaille>(`/api/v1/festivals/${id}`, donnees)
+      .pipe(tap(() => this.charger()));
+  }
+
+  /** Archive ou désarchive un festival (administrateur), puis recharge la liste. */
+  changerArchivage(id: number, estArchive: boolean): Observable<FestivalDetaille> {
+    return this.http
+      .patch<FestivalDetaille>(`/api/v1/festivals/${id}/archivage`, { estArchive })
+      .pipe(tap(() => this.charger()));
+  }
+
   /** Zones tarifaires d'un festival, avec prix (compte connecté). */
   zones(festivalId: number): Observable<ZoneTarifaire[]> {
     return this.http.get<ZoneTarifaire[]>(`/api/v1/festivals/${festivalId}/zones-tarifaires`);
@@ -52,6 +73,13 @@ export class FestivalService {
   ajouterZone(festivalId: number, zone: NouvelleZone): Observable<ZoneTarifaire> {
     return this.http
       .post<ZoneTarifaire>(`/api/v1/festivals/${festivalId}/zones-tarifaires`, zone)
+      .pipe(tap(() => this.charger()));
+  }
+
+  /** Modifie une zone (administrateur) ; la liste des cartes est rechargée. */
+  modifierZone(festivalId: number, zoneId: number, zone: NouvelleZone): Observable<ZoneTarifaire> {
+    return this.http
+      .put<ZoneTarifaire>(`/api/v1/festivals/${festivalId}/zones-tarifaires/${zoneId}`, zone)
       .pipe(tap(() => this.charger()));
   }
 

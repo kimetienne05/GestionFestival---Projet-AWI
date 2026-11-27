@@ -46,6 +46,7 @@ export interface Festival {
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
   creeLe: string; // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
+  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
   zones: ZoneDisponibilite[];
 }
 
@@ -85,6 +86,26 @@ export interface NouveauFestival {
   prixRepas?: string | null; // null : pas de repas pour ce festival
   zones?: NouvelleZone[];
   copieDe?: number;
+}
+
+/** Festival détaillé (GET /festivals/:id avec un compte connecté, réponse de PUT /festivals/:id). */
+
+export interface FestivalDetaille extends Festival {
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null; // null : pas de repas pour ce festival
+}
+
+/** Festival modifié (PUT /festivals/:id, administrateur) : tous les champs, sans les zones. */
+
+export interface FestivalModifie {
+  nom: string;
+  lieu: string;
+  dateDebut: string;
+  dateFin: string;
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null;
 }
 
 /** Réponse paginée de l'API. */

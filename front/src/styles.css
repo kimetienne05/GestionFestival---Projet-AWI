@@ -58,6 +58,17 @@
            font-texte text-[15px] font-bold text-papier-50 no-underline transition
            hover:bg-[#2b3558] disabled:cursor-progress disabled:opacity-65;
   }
+  /* Retour à la page parente : flèche qui glisse au survol, zone cliquable confortable */
+  .lien-retour {
+    @apply -ml-3 inline-flex items-center gap-2 rounded-xl px-3 py-2 font-texte text-[15px] font-bold
+           text-nuit-900 no-underline transition hover:bg-moutarde-100;
+  }
+  .lien-retour svg {
+    @apply size-4 flex-none transition-transform;
+  }
+  .lien-retour:hover svg {
+    @apply -translate-x-1;
+  }
   .bouton-secondaire {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3
            font-texte text-[15px] font-bold text-nuit-900 no-underline ring-2 ring-nuit-900 ring-inset

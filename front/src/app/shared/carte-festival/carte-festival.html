@@ -11,22 +11,45 @@
   "
   [attr.aria-current]="courant() ? 'true' : null"
 >
-  <header class="flex items-start gap-3">
-    <!-- Tuile de couleur : repère visuel, comme le pion d'un joueur -->
-    <span aria-hidden="true" class="mt-1 size-5 flex-none rounded-md" [class]="tuile()"></span>
-    <h2 class="flex-1 font-titre text-[22px] leading-tight font-bold tracking-tight">
-      {{ festival().nom }}
-    </h2>
-    @if (courant()) {
-      <span class="flex-none rounded-lg bg-menthe-500 px-2.5 py-1 text-sm font-bold text-nuit-900"
-        >En cours de gestion</span
+  <header class="flex flex-col gap-3">
+    <div class="flex items-start gap-3">
+      <!-- Tuile de couleur : repère visuel, comme le pion d'un joueur -->
+      <span aria-hidden="true" class="mt-1 size-5 flex-none rounded-md" [class]="tuile()"></span>
+      <h2
+        class="min-w-0 flex-1 font-titre text-[22px] leading-tight font-bold tracking-tight break-words"
       >
-    } @else if (complet()) {
-      <span
-        data-test="complet"
-        class="flex-none rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700"
-        >Complet</span
-      >
+        {{ festival().nom }}
+      </h2>
+    </div>
+
+    <!-- Étiquettes sur leur propre ligne : elles passent à la ligne au lieu de déborder de la carte -->
+    @if (courant() || complet() || festival().estArchive) {
+      <ul class="flex list-none flex-wrap gap-2 p-0" aria-label="État du festival">
+        @if (courant()) {
+          <li
+            data-test="courant"
+            class="rounded-lg bg-menthe-500 px-2.5 py-1 text-sm font-bold text-nuit-900"
+          >
+            En cours de gestion
+          </li>
+        }
+        @if (complet()) {
+          <li
+            data-test="complet"
+            class="rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700"
+          >
+            Complet
+          </li>
+        }
+        @if (festival().estArchive) {
+          <li
+            data-test="archive"
+            class="rounded-lg border border-nuit-600 px-2.5 py-1 text-sm font-bold text-nuit-600"
+          >
+            Archivé
+          </li>
+        }
+      </ul>
     }
   </header>
 

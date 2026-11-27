@@ -3,12 +3,15 @@ import {
   creerFestivalDepot,
   type FestivalDepot,
   type LigneFestival,
+  type LigneFestivalDetaille,
   type LigneZoneDetaillee,
   type LigneZoneOccupee,
   type ZoneAInserer,
 } from '../depots/festival.depot.js';
 import { ErreurConflit, ErreurIntrouvable, ErreurMetier } from '../erreurs.js';
 import type {
+  FestivalDetaille,
+  FestivalModifie,
   FestivalPublic,
   Liste,
   NouveauFestival,
@@ -48,7 +51,18 @@ function versFestivalPublic(f: LigneFestival, zones: ZonePublique[]): FestivalPu
     dateDebut: f.date_debut,
     dateFin: f.date_fin,
     creeLe: f.cree_le,
+    estArchive: f.est_archive,
     zones,
+  };
+}
+
+/** Ajoute à la forme publique les paramètres du festival (compte connecté seulement). */
+function versFestivalDetaille(f: LigneFestivalDetaille, zones: ZonePublique[]): FestivalDetaille {
+  return {
+    ...versFestivalPublic(f, zones),
+    surfaceTotaleM2: f.surface_totale_m2,
+    tailleTableM2: f.taille_table_m2,
+    prixRepas: f.prix_repas,
   };
 }
 
@@ -172,6 +186,74 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
     },
 
     /**
+     * Détail d'un festival et ses disponibilités (annexe G, public). Le visiteur n'en voit que
+     * la forme publique (ADR-002) ; un compte connecté voit aussi surface, taille de table et prix du repas.
+     */
+    async trouver(id: number, connecte: boolean): Promise<FestivalPublic | FestivalDetaille> {
+      const festival = await depot.trouverParId(id);
+      if (!festival) throw new ErreurIntrouvable('Festival introuvable');
+      const zones = (await depot.listerZonesOccupees([id])).map(versZonePublique);
+      return connecte ? versFestivalDetaille(festival, zones) : versFestivalPublic(festival, zones);
+    },
+
+    /**
+     * Archive ou désarchive un festival (administrateur). Simple étiquette, décidée par l'équipe :
+     * le festival reste visible dans la liste et modifiable. [ADR et DAT à mettre à jour par l'équipe]
+     */
+    async changerArchivage(id: number, estArchive: boolean): Promise<FestivalDetaille> {
+      if (!(await depot.changerArchivage(id, estArchive))) throw new ErreurIntrouvable('Festival introuvable');
+      const festival = await depot.trouverParId(id);
+      if (!festival) throw new ErreurIntrouvable('Festival introuvable');
+      const zones = (await depot.listerZonesOccupees([id])).map(versZonePublique);
+      return versFestivalDetaille(festival, zones);
+    },
+
+    /**
+     * Modifie les informations et paramètres d'un festival (BF1, administrateur).
+     * Garde-fous (règle « Limite de commande ») :
+     * - la surface ne descend pas sous l'espace déjà réservé (tables prises × taille d'une table) ;
+     * - la taille d'une table ne change plus dès que des réservations actives ont des tables :
+     *   leurs demandes en m² ont été converties en tables avec l'ancienne taille.
+     * Le festival est verrouillé pendant la vérification (ADR-008) : aucune réservation ne s'ajoute entre-temps.
+     * [à confirmer : somme des capacités des zones = surface / taille de table, question ouverte n° 2 (Q25)]
+     */
+    async modifier(id: number, donnees: FestivalModifie): Promise<FestivalDetaille> {
+      if (donnees.dateFin < donnees.dateDebut) {
+        throw donneesInvalides('La date de fin doit être postérieure ou égale à la date de début');
+      }
+      return transaction(async (client) => {
+        const ecriture = creerFestivalDepot(client);
+        if (!(await ecriture.verrouillerFestival(id))) throw new ErreurIntrouvable('Festival introuvable');
+        const actuel = await ecriture.trouverParId(id);
+        if (!actuel) throw new ErreurIntrouvable('Festival introuvable');
+        const tablesPrises = (await ecriture.listerZonesOccupees([id])).reduce((n, z) => n + z.tables_prises, 0);
+
+        if (tablesPrises > 0) {
+          if (donnees.tailleTableM2 !== actuel.taille_table_m2) {
+            throw new ErreurConflit(
+              'TAILLE_TABLE_VERROUILLEE',
+              'Des réservations ont déjà des tables : la taille d’une table ne peut plus changer',
+              { tablesReservees: tablesPrises, tailleTableM2: actuel.taille_table_m2 },
+            );
+          }
+          const surfaceMinimaleM2 = Math.ceil(tablesPrises * actuel.taille_table_m2 - 1e-9);
+          if (donnees.surfaceTotaleM2 < surfaceMinimaleM2) {
+            throw new ErreurConflit(
+              'SURFACE_INSUFFISANTE',
+              `Les réservations occupent déjà ${surfaceMinimaleM2} m² : la surface ne peut pas être plus petite`,
+              { surfaceMinimaleM2, tablesReservees: tablesPrises },
+            );
+          }
+        }
+
+        const festival = await ecriture.modifier(id, donnees);
+        if (!festival) throw new ErreurIntrouvable('Festival introuvable');
+        const zones = (await ecriture.listerZonesOccupees([id])).map(versZonePublique);
+        return versFestivalDetaille(festival, zones);
+      });
+    },
+
+    /**
      * Zones tarifaires d'un festival. Le visiteur n'en voit que la forme publique (ADR-002) ;
      * un compte connecté voit aussi les prix et la remise (annexe G).
      */
@@ -200,6 +282,32 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
         dateLimiteRemise: aInserer.dateLimiteRemise,
         nbReservations: 0,
       };
+    },
+
+    /**
+     * Modifie une zone tarifaire (administrateur ; annexe G). Sa capacité ne descend pas sous
+     * les tables déjà prises par des réservations actives (règle « Tables restantes »).
+     * Les factures déjà émises ne changent pas : leurs lignes sont figées (ADR-003).
+     * Verrous : festival puis zone (ADR-008), pour qu'une réservation ne s'ajoute pas pendant la vérification.
+     */
+    async modifierZone(festivalId: number, zoneId: number, zone: NouvelleZone): Promise<ZoneTarifaire> {
+      return transaction(async (client) => {
+        const ecriture = creerFestivalDepot(client);
+        if (!(await ecriture.verrouillerFestival(festivalId))) throw new ErreurIntrouvable('Festival introuvable');
+        if (!(await ecriture.verrouillerZone(festivalId, zoneId))) throw new ErreurIntrouvable('Zone tarifaire introuvable');
+
+        const avant = (await ecriture.listerZonesDetaillees(festivalId)).find((z) => z.id === zoneId)!;
+        if (zone.capacite < avant.tables_prises) {
+          throw new ErreurConflit(
+            'CAPACITE_INSUFFISANTE',
+            `Des réservations ont déjà ${avant.tables_prises} tables dans cette zone : la capacité ne peut pas être plus petite`,
+            { tablesReservees: avant.tables_prises },
+          );
+        }
+        await ecriture.modifierZone(zoneId, avecPrixM2(zone));
+        const apres = (await ecriture.listerZonesDetaillees(festivalId)).find((z) => z.id === zoneId)!;
+        return versZoneTarifaire(apres);
+      });
     },
 
     /**

@@ -11,6 +11,7 @@ export interface LigneFestival {
   date_debut: string;
   date_fin: string;
   cree_le: string;
+  est_archive: boolean;
 }
 
 /** Une zone tarifaire et le nombre de tables qui y sont prises par des réservations actives. */
@@ -64,9 +65,25 @@ export interface FestivalAInserer {
   prixRepas: string | null;
 }
 
+/** Ligne d'un festival avec ses paramètres (détail, modification). */
+
+export interface LigneFestivalDetaille extends LigneFestival {
+  surface_totale_m2: number;
+  taille_table_m2: number;
+  prix_repas: string | null;
+}
+
 /** Code PostgreSQL d'une violation d'unicité. */
 
 const VIOLATION_UNICITE = '23505';
+
+/** Colonnes d'un festival détaillé ; dates converties en texte dans la requête (pas de décalage de fuseau). */
+
+const COLONNES_DETAIL = `id, nom, lieu,
+       to_char(date_debut, 'YYYY-MM-DD') AS date_debut,
+       to_char(date_fin, 'YYYY-MM-DD') AS date_fin,
+       to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le,
+       est_archive, surface_totale_m2, taille_table_m2::float8 AS taille_table_m2, prix_repas::text AS prix_repas`;
 
 /** Seule couche qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 export function creerFestivalDepot(db: Executeur) {
@@ -83,7 +100,8 @@ export function creerFestivalDepot(db: Executeur) {
         `SELECT id, nom, lieu,
                 to_char(date_debut, 'YYYY-MM-DD') AS date_debut,
                 to_char(date_fin, 'YYYY-MM-DD') AS date_fin,
-                to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le
+                to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le,
+                est_archive
            FROM festival
           ORDER BY cree_le DESC, id DESC
           LIMIT $1 OFFSET $2`,
@@ -145,7 +163,8 @@ export function creerFestivalDepot(db: Executeur) {
            RETURNING id, nom, lieu,
                      to_char(date_debut, 'YYYY-MM-DD') AS date_debut,
                      to_char(date_fin, 'YYYY-MM-DD') AS date_fin,
-                     to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le`,
+                     to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le,
+                     est_archive`,
                   [f.nom, f.lieu, f.dateDebut, f.dateFin, f.surfaceTotaleM2, f.tailleTableM2, f.prixRepas],
               );
               return res.rows[0]!;
@@ -207,6 +226,44 @@ export function creerFestivalDepot(db: Executeur) {
           return (res.rowCount ?? 0) > 0;
       },
 
+      /** Festival et ses paramètres, ou null s'il n'existe pas. */
+      async trouverParId(id: number): Promise<LigneFestivalDetaille | null> {
+          const res = await db.query<LigneFestivalDetaille>(
+              `SELECT ${COLONNES_DETAIL} FROM festival WHERE id = $1`,
+              [id],
+          );
+          return res.rows[0] ?? null;
+      },
+
+      /**
+       * Remplace les informations et paramètres d'un festival ; null s'il n'existe pas.
+       * Un nom déjà pris par un autre festival devient un conflit 409 (contrainte UNIQUE).
+       */
+      async modifier(id: number, f: FestivalAInserer): Promise<LigneFestivalDetaille | null> {
+          try {
+              const res = await db.query<LigneFestivalDetaille>(
+                  `UPDATE festival
+                      SET nom = $2, lieu = $3, date_debut = $4, date_fin = $5,
+                          surface_totale_m2 = $6, taille_table_m2 = $7, prix_repas = $8
+                    WHERE id = $1
+                RETURNING ${COLONNES_DETAIL}`,
+                  [id, f.nom, f.lieu, f.dateDebut, f.dateFin, f.surfaceTotaleM2, f.tailleTableM2, f.prixRepas],
+              );
+              return res.rows[0] ?? null;
+          } catch (erreur) {
+              if ((erreur as { code?: string }).code === VIOLATION_UNICITE) {
+                  throw new ErreurConflit('NOM_DEJA_UTILISE', `Un festival s'appelle déjà « ${f.nom} »`);
+              }
+              throw erreur;
+          }
+      },
+
+      /** Archive ou désarchive un festival ; faux s'il n'existe pas. */
+      async changerArchivage(id: number, estArchive: boolean): Promise<boolean> {
+          const res = await db.query('UPDATE festival SET est_archive = $2 WHERE id = $1', [id, estArchive]);
+          return (res.rowCount ?? 0) > 0;
+      },
+
       async festivalExiste(id: number): Promise<boolean> {
           const res = await db.query('SELECT 1 FROM festival WHERE id = $1', [id]);
           return (res.rowCount ?? 0) > 0;
@@ -232,6 +289,24 @@ export function creerFestivalDepot(db: Executeur) {
               [zoneId, festivalId],
           );
           return res.rows[0]!;
+      },
+
+      /** Remplace une zone tarifaire ; un nom déjà pris dans le festival devient un conflit 409. */
+      async modifierZone(zoneId: number, z: ZoneAInserer): Promise<void> {
+          try {
+              await db.query(
+                  `UPDATE zone_tarifaire
+                      SET nom = $2, capacite = $3, prix_table = $4, prix_m2 = $5,
+                          remise_precommande_pct = $6, date_limite_remise = $7
+                    WHERE id = $1`,
+                  [zoneId, z.nom, z.capacite, z.prixTable, z.prixM2, z.remisePrecommandePct, z.dateLimiteRemise],
+              );
+          } catch (erreur) {
+              if ((erreur as { code?: string }).code === VIOLATION_UNICITE) {
+                  throw new ErreurConflit('NOM_DEJA_UTILISE', `Une zone tarifaire s'appelle déjà « ${z.nom} »`);
+              }
+              throw erreur;
+          }
       },
 
       async supprimerZone(zoneId: number): Promise<void> {

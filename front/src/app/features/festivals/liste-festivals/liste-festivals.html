@@ -16,6 +16,11 @@
         <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire"
           >Zones tarifaires du festival courant</a
         >
+        @if (session.niveau() >= 5) {
+          <a [routerLink]="['/festivals', f.id, 'modifier']" class="bouton-secondaire"
+            >Modifier le festival courant</a
+          >
+        }
       }
       @if (session.niveau() >= 5) {
         <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
@@ -45,21 +50,82 @@
   } @else if (service.festivals().length === 0) {
     <p class="rounded-2xl border border-trait bg-white p-6">Aucun festival pour le moment.</p>
   } @else {
-    <ul
-      class="grid list-none gap-6 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]"
-      aria-label="Liste des festivals"
+    <!-- Filtres : recherche sur le nom et le lieu, étiquette « Archivé » -->
+    <div
+      role="search"
+      aria-label="Filtrer les festivals"
+      class="mb-8 flex flex-wrap items-end gap-4 rounded-2xl border border-trait bg-white p-4 sm:p-5"
     >
-      @for (festival of service.festivals(); track festival.id; let i = $index) {
-        <li>
-          <app-carte-festival
-            [festival]="festival"
-            [couleur]="festival.id"
-            [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
-            [choisissable]="session.estConnecte()"
-            (choisir)="courant.choisir($event)"
-          />
-        </li>
+      <div class="flex min-w-60 flex-1 flex-col gap-2">
+        <label for="recherche-festival" class="etiquette">Rechercher</label>
+        <input
+          id="recherche-festival"
+          type="search"
+          class="champ-saisie"
+          placeholder="Nom ou lieu du festival"
+          autocomplete="off"
+          [value]="recherche()"
+          (input)="rechercher($event)"
+        />
+      </div>
+      <fieldset class="flex flex-col gap-2">
+        <legend class="etiquette mb-2">Archivage</legend>
+        <div class="inline-flex rounded-xl bg-papier-100 p-1">
+          @for (option of filtresArchive; track option.valeur) {
+            <label
+              class="cursor-pointer rounded-lg px-3.5 py-2 text-[15px] font-bold text-nuit-600 transition has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-lagon-700"
+            >
+              <input
+                type="radio"
+                name="filtre-archive"
+                class="sr-only"
+                [value]="option.valeur"
+                [checked]="filtreArchive() === option.valeur"
+                (change)="filtreArchive.set(option.valeur)"
+              />
+              {{ option.libelle }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <p role="status" class="mb-4 text-[15px] text-nuit-600">
+      {{ festivalsAffiches().length }}
+      {{ festivalsAffiches().length > 1 ? 'festivals' : 'festival' }}
+      @if (filtreActif()) {
+        sur {{ service.festivals().length }}
+        <button
+          type="button"
+          class="ml-2 cursor-pointer font-bold text-lagon-700 underline"
+          (click)="reinitialiser()"
+        >
+          Effacer les filtres
+        </button>
       }
-    </ul>
+    </p>
+
+    @if (festivalsAffiches().length === 0) {
+      <p class="rounded-2xl border border-trait bg-white p-6">
+        Aucun festival ne correspond à ces filtres.
+      </p>
+    } @else {
+      <ul
+        class="grid list-none gap-6 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]"
+        aria-label="Liste des festivals"
+      >
+        @for (festival of festivalsAffiches(); track festival.id) {
+          <li>
+            <app-carte-festival
+              [festival]="festival"
+              [couleur]="festival.id"
+              [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
+              [choisissable]="session.estConnecte()"
+              (choisir)="courant.choisir($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
   }
 </section>
