@@ -1,0 +1,135 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambule}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small ADR - Application de gestion de festival}
+\fancyhead[R]{\small \texttt{dat-v1.5}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{-0.5cm}
+\noindent\logo{logos/logo-polytech}{2cm}{Logo Polytech Montpellier}\hfill\logo{logos/logo-um}{2cm}{Logo Université de Montpellier}\par
+\vspace{1.5cm}
+{\large \textsc{Polytech Montpellier}}\\[0.3em]
+{\normalsize Université de Montpellier -- Année universitaire 2026--2027}
+\vspace{2cm}
+
+{\color{accent}\rule{\textwidth}{1.2pt}}\\[1.2em]
+{\Huge\bfseries Registre des décisions d'architecture\par}
+\vspace{0.6em}
+{\Large (ADR)\par}
+\vspace{0.8em}
+{\LARGE Application de gestion de festival\par}
+\vspace{1em}
+{\color{accent}\rule{\textwidth}{1.2pt}}
+\vspace{1.2cm}
+
+\logo{logos/logo-festivals}{1.6cm}{Logo de l'application}\par
+\vspace{1.2cm}
+
+{\large\bfseries Équipe projet (groupe 11)}\\[0.8em]
+{\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
+\vfill
+\begin{tabular}{rl}
+  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.5}\\
+  \textbf{Décisions couvertes :} & ADR-001 à ADR-015\\
+  \textbf{Date :} & 19/11/2026\\
+  \textbf{Dépôt Git :} & {\scriptsize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
+  \textbf{Statut :} & document vivant, complété à chaque nouvelle décision\\
+\end{tabular}
+\end{titlepage}
+
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+
+\subsection{Objectif du document}
+Ce registre rassemble les \emph{Architecture Decision Records} (ADR) du projet. Un ADR consigne une décision d'architecture coûteuse à défaire : le contexte qui l'a rendue nécessaire, les critères fixés avant la comparaison, les options réellement envisagées, la décision retenue et ses conséquences, positives et négatives. Là où le DAT explique \emph{comment} le système fonctionne, les ADR expliquent \emph{pourquoi} il est ainsi.
+
+Ce registre complète le DAT (\texttt{dat-v1.5}), dont il reprend les fiches en annexe A ; les deux documents sont produits à partir du même fichier \texttt{adr-fiches.tex}, pour ne jamais diverger. Les ADR sont aussi versionnés un par un dans le dépôt, dans \texttt{docs/adr/}.
+
+\subsection{Format et règles}
+\begin{description}[nosep,leftmargin=3.6cm,style=nextline]
+  \item[Identifiant] \texttt{ADR-NNN}, dans l'ordre chronologique ; un numéro n'est jamais réutilisé.
+  \item[Statut] \emph{Proposée} (à valider par l'équipe), \emph{Acceptée}, \emph{Rejetée}, \emph{Remplacée par ADR-n}.
+  \item[Contexte] le problème à résoudre et les contraintes, de façon factuelle.
+  \item[Critères] ce qui compte pour ce choix, fixé \emph{avant} de comparer les options.
+  \item[Options] au moins deux options réelles, évaluées au regard des critères.
+  \item[Décision] l'option retenue et la raison principale.
+  \item[Conséquences] positives \emph{et} négatives.
+\end{description}
+
+\noindent Règles suivies :
+\begin{itemize}[nosep]
+  \item un ADR accepté n'est jamais réécrit : un changement d'avis donne un nouvel ADR qui le remplace, et une information nouvelle qui confirme la décision est ajoutée sous forme de \emph{note datée} ;
+  \item une correction d'erreur (diagramme, faute) n'est pas un ADR : elle est tracée dans le journal des évolutions du DAT ;
+  \item les choix imposés par l'énoncé (Angular, Node.js et TypeScript, PostgreSQL sans ORM, Docker Compose, GitLab CI/CD, VM fournie) sont des contraintes et ne donnent pas lieu à un ADR ;
+  \item les hypothèses à valider par le client sont signalées par la mention \hypo{\dots}.
+\end{itemize}
+
+% ============================================================
+\section{Registre}
+
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Registre des décisions d'architecture}\label{tab:registre}
+\begin{tabularx}{\textwidth}{l Y l l}
+\toprule
+\textbf{ADR} & \textbf{Décision} & \textbf{Statut} & \textbf{Date} \\
+\midrule
+ADR-001 & Rôles hiérarchiques à niveaux et rôle trésorier parallèle & Acceptée & 14/10/2026 \\
+ADR-002 & Validation de la réservation et masquage en liste blanche & Acceptée & 14/10/2026 \\
+ADR-003 & Facturation réservée au trésorier, facture immuable (notes du 23/10 et du 10/11) & Acceptée & 14/10/2026 \\
+ADR-004 & Numéro retiré : correction d'erreur tracée dans le journal & Retiré & 23/10/2026 \\
+ADR-005 & Back-end en quatre couches (routes, contrôleurs, services, dépôts SQL) & Acceptée & 24/10/2026 \\
+ADR-006 & Authentification par JWT dans un cookie HttpOnly & Acceptée & 23/10/2026 \\
+ADR-007 & Facture : instantané des lignes, immuabilité garantie en base & Acceptée & 23/10/2026 \\
+ADR-008 & Contrôle de capacité par verrouillage transactionnel & Acceptée & 23/10/2026 \\
+ADR-009 & Statut « considéré absent » calculé à la lecture & Acceptée & 24/10/2026 \\
+ADR-010 & Déploiement par images versionnées, Docker rootless sur la VM & Acceptée & 24/10/2026 \\
+ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
+ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
+ADR-013 & Niveau hiérarchique stocké dans le compte (\texttt{niveau}, \texttt{est\_tresorier}) & Acceptée & 24/10/2026 \\
+ADR-014 & Numérotation continue des factures et annulation par avoir & Proposée & 10/11/2026 \\
+ADR-015 & Styles du front : Tailwind CSS et jetons de la charte « Plateau » & Acceptée & 19/11/2026 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+Les décisions les plus coûteuses à défaire sont l'ADR-005 (organisation de tout le code), l'ADR-007 (schéma de facturation, critique pour l'intégrité) et l'ADR-011 (modèle des structures, sur lequel reposent réservations, jeux et suivi). Les ADR \emph{Proposées} doivent être relues et acceptées par l'équipe avant le développement du code concerné.
+
+% ============================================================
+\section{Décisions}
+\input{adr-fiches}
+
+% ============================================================
+\section{Points restant à confirmer}
+
+\subsection*{Auprès du client}
+\begin{itemize}[nosep]
+  \item \textbf{ADR-002} : que se passe-t-il si une réservation validée est modifiée ? Faut-il la dé-valider, et que deviennent les jeux déjà placés ?
+  \item \textbf{ADR-003} : un paiement partiel sur une facture annulée est-il reporté sur la nouvelle facture ?
+  \item \textbf{ADR-009} : quels statuts passent automatiquement à « considéré absent » ?
+  \item \textbf{ADR-012} : faut-il conserver le fichier PDF exact de chaque facture envoyée ?
+  \item \textbf{ADR-011} : sens exact de « distributeur » ; un prestataire anime-t-il seulement pour des éditeurs déclarés ?
+  \item \textbf{ADR-014} : la numérotation repart-elle de zéro chaque année ? Faut-il des avoirs partiels ?
+\end{itemize}
+
+\subsection*{Sur la VM ou auprès de l'administrateur des VM}
+\begin{itemize}[nosep]
+  \item \textbf{ADR-010} : port haut 8443 retenu ; à rouvrir seulement si l'administrateur autorise les ports 80 et 443 en rootless.
+  \item \textbf{ADR-010} : le \emph{linger} est-il autorisé pour le compte qui héberge l'application ?
+  \item \textbf{ADR-010} : le runner GitLab peut-il joindre la VM en SSH ?
+  \item \textbf{ADR-006} : quel certificat HTTPS utiliser (certificat de l'école ou auto-signé), puisque Let's Encrypt n'est pas possible ?
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,42 @@
+<section class="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-8">
+  <header class="mb-10 max-w-2xl">
+    <h1 class="font-titre text-5xl font-extrabold tracking-tight sm:text-6xl">Festivals</h1>
+    <p class="mt-3 text-lg text-nuit-600">
+
+      @if (session.estConnecte()) {
+        Choisissez le festival à gérer. Les tables disponibles sont mises à jour à chaque réservation.
+      } @else {
+        Les festivals organisés par l’association et les tables encore disponibles.
+      }
+
+    </p>
+  </header>
+
+  @if (service.chargement() && service.festivals().length === 0) {
+    <p role="status" class="rounded-2xl border border-trait bg-white p-6">Chargement des festivals…</p>
+  } @else if (service.erreur(); as message) {
+    <div class="flex flex-col items-start gap-4 rounded-2xl border border-trait bg-white p-6">
+      <div role="alert" class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+        <span aria-hidden="true" class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white">!</span>
+        <p>{{ message }}</p>
+      </div>
+      <button type="button" class="bouton" (click)="service.charger()">Réessayer</button>
+    </div>
+  } @else if (service.festivals().length === 0) {
+    <p class="rounded-2xl border border-trait bg-white p-6">Aucun festival pour le moment.</p>
+  } @else {
+    <ul class="grid list-none gap-6 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))]"
+        aria-label="Liste des festivals">
+      @for (festival of service.festivals(); track festival.id; let i = $index) {
+        <li>
+          <app-carte-festival
+            [festival]="festival"
+            [couleur]="i"
+            [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
+            [choisissable]="session.estConnecte()"
+            (choisir)="courant.choisir($event)" />
+        </li>
+      }
+    </ul>
+  }
+</section>

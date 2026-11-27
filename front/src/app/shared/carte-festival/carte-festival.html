@@ -1,0 +1,50 @@
+<article data-test="carte"
+         class="flex h-full flex-col gap-4 rounded-2xl border bg-white p-6"
+         [class]="courant() ? 'border-menthe-500 outline-3 outline-menthe-500' : 'border-trait'"
+         [attr.aria-current]="courant() ? 'true' : null">
+  <header class="flex items-start gap-3">
+    <!-- Tuile de couleur : repère visuel, comme le pion d'un joueur -->
+    <span aria-hidden="true" class="mt-1 size-5 flex-none rounded-md" [class]="tuile()"></span>
+    <h2 class="flex-1 font-titre text-[22px] leading-tight font-bold tracking-tight">{{ festival().nom }}</h2>
+    @if (courant()) {
+      <span class="flex-none rounded-lg bg-menthe-500 px-2.5 py-1 text-sm font-bold text-nuit-900">En cours de gestion</span>
+    } @else if (complet()) {
+      <span data-test="complet" class="flex-none rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700">Complet</span>
+    }
+  </header>
+
+  <p class="text-[15px] text-nuit-600">
+    {{ festival().lieu }}<br />
+    @if (unSeulJour()) {
+      Le {{ festival().dateDebut | date: 'd MMMM y' }}
+    } @else {
+      Du {{ festival().dateDebut | date: 'd MMMM' }} au {{ festival().dateFin | date: 'd MMMM y' }}
+    }
+  </p>
+
+  <p data-test="total">
+    <strong class="mr-1 font-titre text-3xl font-extrabold">{{ tablesRestantes() }}</strong>
+    {{ tablesRestantes() > 1 ? 'tables disponibles' : 'table disponible' }} sur {{ capaciteTotale() }}
+  </p>
+
+  <ul class="grid list-none gap-3 p-0" aria-label="Tables disponibles par zone">
+    @for (zone of festival().zones; track zone.id) {
+      <li data-test="zone" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
+        <span>{{ zone.nom }}</span>
+        <span class="text-nuit-600 tabular-nums">{{ zone.tablesRestantes }} / {{ zone.capacite }}</span>
+        <!-- Jauge : part déjà réservée ; une zone pleine passe en tomate -->
+        <span class="col-span-2 h-2 overflow-hidden rounded-full bg-trait" role="presentation">
+          <span class="block h-full rounded-full"
+                [class]="zone.tablesRestantes === 0 ? 'bg-tomate-700' : 'bg-menthe-700'"
+                [style.width.%]="occupation(zone.capacite, zone.tablesRestantes)"></span>
+        </span>
+      </li>
+    }
+  </ul>
+
+  @if (choisissable() && !courant()) {
+    <button type="button" class="bouton-secondaire mt-auto self-start" (click)="choisir.emit(festival().id)">
+      Gérer ce festival
+    </button>
+  }
+</article>
