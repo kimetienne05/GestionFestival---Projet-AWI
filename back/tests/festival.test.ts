@@ -9,7 +9,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { creerApp } from '../src/app.js';
 import type { Executeur } from '../src/db/pool.js';
-import { tablesPourSurface } from '../../../../Téléchargements/issue-26-liste-festivals/back/src/services/festival.service.js';
+import { tablesPourSurface } from '../src/services/festival.service.js';
 
 const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
 
