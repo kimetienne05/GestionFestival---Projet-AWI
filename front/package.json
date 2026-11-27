@@ -9,7 +9,9 @@
     "test": "ng test --watch=false",
     "start:simulation": "ng serve --configuration simulation",
     "format": "prettier --write src",
-    "format:check": "prettier --check src"
+    "format:check": "prettier --check src",
+    "lint": "ng lint",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -27,12 +29,17 @@
     "@angular/build": "^22.2.6",
     "@angular/cli": "^22.2.6",
     "@angular/compiler-cli": "^22.2.0",
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "eslint-config-prettier": "^10.1.9",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.33",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
+    "typescript-eslint": "8.72.2",
     "vitest": "^5.1.0"
   }
 }
