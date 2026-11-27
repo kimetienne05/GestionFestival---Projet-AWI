@@ -1,31 +1,32 @@
-<section class="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-8">
-  <header class="mb-10 flex flex-wrap items-end justify-between gap-6">
-    <div class="max-w-2xl">
+<section class="mx-auto max-w-7xl px-4 pt-12 pb-20 sm:px-8">
+  <header class="mb-8 flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-6">
       <h1 class="font-titre text-5xl font-extrabold tracking-tight sm:text-6xl">Festivals</h1>
-      <p class="mt-3 text-lg text-nuit-600">
-        @if (session.estConnecte()) {
-          Cliquez sur un festival pour en faire le festival en cours de gestion. Les tables
-          disponibles tiennent compte de toutes les réservations actives.
-        } @else {
-          Les festivals organisés par l’association et les tables encore disponibles.
-        }
-      </p>
-    </div>
-    <div class="flex flex-wrap items-center gap-3">
-      @if (session.estConnecte() && courant.festivalCourant(); as f) {
-        <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire"
-          >Zones tarifaires du festival courant</a
-        >
-        @if (session.niveau() >= 5) {
-          <a [routerLink]="['/festivals', f.id, 'modifier']" class="bouton-secondaire"
-            >Modifier le festival courant</a
+      <div class="flex flex-wrap items-center gap-3">
+        @if (session.estConnecte() && courant.festivalCourant(); as f) {
+          <a [routerLink]="['/festivals', f.id, 'zones']" class="bouton-secondaire"
+            >Zones tarifaires du festival courant</a
           >
+          @if (session.niveau() >= 5) {
+            <a [routerLink]="['/festivals', f.id, 'modifier']" class="bouton-secondaire"
+              >Modifier le festival courant</a
+            >
+          }
         }
-      }
-      @if (session.niveau() >= 5) {
-        <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
-      }
+        @if (session.niveau() >= 5) {
+          <a routerLink="/festivals/nouveau" class="bouton">Nouveau festival</a>
+        }
+      </div>
     </div>
+    <!-- Une seule ligne sur grand écran : toute la largeur, sous le titre et les boutons -->
+    <p class="text-base text-nuit-600">
+      @if (session.estConnecte()) {
+        Cliquez sur un festival pour en faire le festival en cours de gestion. Les tables
+        disponibles tiennent compte de toutes les réservations actives.
+      } @else {
+        Les festivals organisés par l’association et les tables encore disponibles.
+      }
+    </p>
   </header>
 
   @if (service.chargement() && service.festivals().length === 0) {
@@ -54,26 +55,59 @@
     <div
       role="search"
       aria-label="Filtrer les festivals"
-      class="mb-8 flex flex-wrap items-end gap-4 rounded-2xl border border-trait bg-white p-4 sm:p-5"
+      class="flex flex-col gap-3 rounded-2xl border-2 border-nuit-900 bg-white p-2 shadow-sm sm:flex-row sm:items-center"
     >
-      <div class="flex min-w-60 flex-1 flex-col gap-2">
-        <label for="recherche-festival" class="etiquette">Rechercher</label>
+      <div class="relative flex-1">
+        <label for="recherche-festival" class="sr-only">Rechercher un festival</label>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-nuit-600"
+        >
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <path d="m13 13 4 4" stroke-linecap="round" />
+        </svg>
         <input
           id="recherche-festival"
           type="search"
-          class="champ-saisie"
-          placeholder="Nom ou lieu du festival"
+          placeholder="Rechercher par nom ou par lieu…"
           autocomplete="off"
+          enterkeyhint="search"
+          class="w-full appearance-none rounded-xl border-2 border-transparent bg-papier-50 py-3 pr-12 pl-12 text-[17px] text-nuit-900 transition placeholder:text-nuit-600 hover:border-nuit-900 focus:border-nuit-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           [value]="recherche()"
           (input)="rechercher($event)"
+          (keydown.escape)="recherche.set('')"
         />
+        @if (recherche()) {
+          <button
+            type="button"
+            aria-label="Effacer la recherche"
+            class="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-nuit-600 hover:bg-trait hover:text-nuit-900"
+            (click)="recherche.set('')"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              class="size-4"
+            >
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+          </button>
+        }
       </div>
-      <fieldset class="flex flex-col gap-2">
-        <legend class="etiquette mb-2">Archivage</legend>
-        <div class="inline-flex rounded-xl bg-papier-100 p-1">
+
+      <fieldset class="flex-none">
+        <legend class="sr-only">Archivage</legend>
+        <div class="flex rounded-xl bg-nuit-900 p-1">
           @for (option of filtresArchive; track option.valeur) {
             <label
-              class="cursor-pointer rounded-lg px-3.5 py-2 text-[15px] font-bold text-nuit-600 transition has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-lagon-700"
+              class="flex-1 cursor-pointer rounded-lg px-4 py-2 text-center text-[15px] font-bold whitespace-nowrap text-papier-100 transition hover:text-white has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-white"
             >
               <input
                 type="radio"
@@ -90,20 +124,26 @@
       </fieldset>
     </div>
 
-    <p role="status" class="mb-4 text-[15px] text-nuit-600">
-      {{ festivalsAffiches().length }}
-      {{ festivalsAffiches().length > 1 ? 'festivals' : 'festival' }}
+    <div
+      class="mt-3 mb-6 flex min-h-8 flex-wrap items-center gap-x-3 px-1 text-[15px] text-nuit-600"
+    >
+      <p role="status">
+        <strong class="text-nuit-900">{{ festivalsAffiches().length }}</strong>
+        {{ festivalsAffiches().length > 1 ? 'festivals' : 'festival' }}
+        @if (filtreActif()) {
+          sur {{ service.festivals().length }}
+        }
+      </p>
       @if (filtreActif()) {
-        sur {{ service.festivals().length }}
         <button
           type="button"
-          class="ml-2 cursor-pointer font-bold text-lagon-700 underline"
+          class="cursor-pointer rounded-lg px-2 py-1 font-bold text-nuit-900 underline-offset-4 hover:bg-moutarde-100 hover:underline"
           (click)="reinitialiser()"
         >
           Effacer les filtres
         </button>
       }
-    </p>
+    </div>
 
     @if (festivalsAffiches().length === 0) {
       <p class="rounded-2xl border border-trait bg-white p-6">

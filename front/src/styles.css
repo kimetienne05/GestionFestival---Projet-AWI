@@ -74,6 +74,12 @@
            font-texte text-[15px] font-bold text-nuit-900 no-underline ring-2 ring-nuit-900 ring-inset
            transition hover:bg-moutarde-100;
   }
+  /* Annuler : rouge tomate de la charte ; tomate-700 pour le texte (5,4:1 sur blanc), fond tomate-100 au survol */
+  .bouton-annuler {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3
+           font-texte text-[15px] font-bold text-tomate-700 no-underline ring-2 ring-tomate-700 ring-inset
+           transition hover:bg-tomate-100;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

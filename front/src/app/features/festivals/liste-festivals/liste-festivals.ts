@@ -17,7 +17,11 @@ export const FILTRES_ARCHIVE: { valeur: FiltreArchive; libelle: string }[] = [
 
 /** Texte comparable : minuscules, sans accents (« Pagézy » se trouve en tapant « pagezy »). */
 function normaliser(texte: string): string {
-  return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').trim();
+  return texte
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('fr')
+    .trim();
 }
 
 /**

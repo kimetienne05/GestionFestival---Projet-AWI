@@ -198,9 +198,7 @@
           <button type="submit" class="bouton" [disabled]="envoi()">
             {{ envoi() ? 'Enregistrement…' : 'Enregistrer la zone' }}
           </button>
-          <button type="button" class="cursor-pointer font-bold" (click)="annulerEdition()">
-            Annuler
-          </button>
+          <button type="button" class="bouton-annuler" (click)="annulerEdition()">Annuler</button>
         </div>
       </form>
     }
