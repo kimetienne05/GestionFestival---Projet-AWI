@@ -26,9 +26,9 @@ import { creerAuthService, type AuthService } from './services/auth.service.js';
 /** Ce dont l'application a besoin pour être construite (fourni par serveur.ts, ou par les tests). */
 
 export interface DependancesApp {
-  db: Executeur;            // connexion à PostgreSQL
-  secretJwt: string;        // clé de signature des jetons (variable JWT_SECRET)
-  cookieSecurise: boolean;  // cookie envoyé seulement en HTTPS (vrai en production)
+  db: Executeur; // connexion à PostgreSQL
+  secretJwt: string; // clé de signature des jetons (variable JWT_SECRET)
+  cookieSecurise: boolean; // cookie envoyé seulement en HTTPS (vrai en production)
   authService?: AuthService; // facultatif : les tests fournissent un faux service, sans base
   transaction?: Transactionneur; // facultatif : par défaut, une transaction sur le pool (les tests en fournissent une)
 }
@@ -41,8 +41,13 @@ export interface DependancesApp {
  * d'utiliser l'application sans ouvrir de port.
  */
 
-export function creerApp({ db, secretJwt, cookieSecurise, authService, transaction }: DependancesApp): Express {
-
+export function creerApp({
+  db,
+  secretJwt,
+  cookieSecurise,
+  authService,
+  transaction,
+}: DependancesApp): Express {
   const app = express();
 
   // Derrière nginx : lire la vraie adresse IP du client (utile à la limitation des connexions à 10).
@@ -72,22 +77,25 @@ export function creerApp({ db, secretJwt, cookieSecurise, authService, transacti
   /** Les routes */
 
   app.use('/api/v1/sante', creerSanteRoutes(db));
-  app.use('/api/v1/auth', creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier));
+  app.use(
+    '/api/v1/auth',
+    creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier),
+  );
 
   // Transaction utilisée par les services qui écrivent dans plusieurs tables (ADR-008).
 
   const transactionParDefaut: Transactionneur =
-      transaction ?? ((travail) => avecTransaction(db as pg.Pool, travail));
+    transaction ?? ((travail) => avecTransaction(db as pg.Pool, travail));
 
   // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
 
   app.use(
-      '/api/v1/festivals',
-      creerFestivalRoutes(
-          creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
-          authentifier,
-          creerAuthentifierSiPossible(service),
-      ),
+    '/api/v1/festivals',
+    creerFestivalRoutes(
+      creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
+      authentifier,
+      creerAuthentifierSiPossible(service),
+    ),
   );
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

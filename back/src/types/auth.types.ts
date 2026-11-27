@@ -1,4 +1,3 @@
-
 /** Niveaux hiérarchiques. Les noms ne sont que dans le code. */
 
 export const NIVEAUX = {
@@ -26,4 +25,3 @@ export interface CompteAuthentification extends UtilisateurConnecte {
   motDePasseHash: string;
   actif: boolean;
 }
-

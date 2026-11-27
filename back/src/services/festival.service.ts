@@ -96,7 +96,10 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
   return {
     /** Liste publique des festivals avec les tables disponibles, au total et par zone (BF12, UC2). */
     async listerPublic({ page, taille }: Pagination): Promise<Liste<FestivalPublic>> {
-      const [total, festivals] = await Promise.all([depot.compter(), depot.lister(taille, (page - 1) * taille)]);
+      const [total, festivals] = await Promise.all([
+        depot.compter(),
+        depot.lister(taille, (page - 1) * taille),
+      ]);
       const zones = await depot.listerZonesOccupees(festivals.map((f) => f.id));
 
       const zonesParFestival = new Map<number, ZonePublique[]>();
@@ -138,7 +141,8 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
         zones = donnees.zones ?? [];
       }
 
-      if (surfaceTotaleM2 === undefined) throw donneesInvalides('La surface totale est obligatoire');
+      if (surfaceTotaleM2 === undefined)
+        throw donneesInvalides('La surface totale est obligatoire');
       if (zones.length === 0) throw donneesInvalides('Un festival a au moins une zone tarifaire');
       const noms = zones.map((z) => z.nom.toLocaleLowerCase('fr'));
       if (new Set(noms).size !== noms.length) {
@@ -162,7 +166,12 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
         for (const zone of zones) {
           const id = await ecriture.insererZone(festival.id, avecPrixM2(zone));
           // Festival neuf : aucune table réservée.
-          zonesCreees.push({ id, nom: zone.nom, capacite: zone.capacite, tablesRestantes: zone.capacite });
+          zonesCreees.push({
+            id,
+            nom: zone.nom,
+            capacite: zone.capacite,
+            tablesRestantes: zone.capacite,
+          });
         }
         if (donnees.copieDe !== undefined) {
           await ecriture.copierExposants(donnees.copieDe, festival.id, createurId);
@@ -175,8 +184,12 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
      * Zones tarifaires d'un festival. Le visiteur n'en voit que la forme publique (ADR-002) ;
      * un compte connecté voit aussi les prix et la remise (annexe G).
      */
-    async listerZones(festivalId: number, connecte: boolean): Promise<ZonePublique[] | ZoneTarifaire[]> {
-      if (!(await depot.festivalExiste(festivalId))) throw new ErreurIntrouvable('Festival introuvable');
+    async listerZones(
+      festivalId: number,
+      connecte: boolean,
+    ): Promise<ZonePublique[] | ZoneTarifaire[]> {
+      if (!(await depot.festivalExiste(festivalId)))
+        throw new ErreurIntrouvable('Festival introuvable');
       const zones = await depot.listerZonesDetaillees(festivalId);
       return connecte ? zones.map(versZoneTarifaire) : zones.map(versZonePublique);
     },
@@ -186,7 +199,8 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
       const aInserer = avecPrixM2(zone);
       const id = await transaction(async (client) => {
         const ecriture = creerFestivalDepot(client);
-        if (!(await ecriture.verrouillerFestival(festivalId))) throw new ErreurIntrouvable('Festival introuvable');
+        if (!(await ecriture.verrouillerFestival(festivalId)))
+          throw new ErreurIntrouvable('Festival introuvable');
         return ecriture.insererZone(festivalId, aInserer);
       });
       return {
@@ -211,14 +225,21 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
     async supprimerZone(festivalId: number, zoneId: number): Promise<void> {
       await transaction(async (client) => {
         const ecriture = creerFestivalDepot(client);
-        if (!(await ecriture.verrouillerFestival(festivalId))) throw new ErreurIntrouvable('Festival introuvable');
+        if (!(await ecriture.verrouillerFestival(festivalId)))
+          throw new ErreurIntrouvable('Festival introuvable');
         const usage = await ecriture.verrouillerZone(festivalId, zoneId);
         if (!usage) throw new ErreurIntrouvable('Zone tarifaire introuvable');
         if (usage.nb_reservations > 0) {
-          throw new ErreurConflit('ZONE_RESERVEE', 'Des réservations ont des tables dans cette zone : elle ne peut pas être supprimée');
+          throw new ErreurConflit(
+            'ZONE_RESERVEE',
+            'Des réservations ont des tables dans cette zone : elle ne peut pas être supprimée',
+          );
         }
         if (usage.nb_zones_plan > 0) {
-          throw new ErreurConflit('ZONE_UTILISEE_PAR_LE_PLAN', 'Une zone du plan est rattachée à cette zone : changez-la d’abord');
+          throw new ErreurConflit(
+            'ZONE_UTILISEE_PAR_LE_PLAN',
+            'Une zone du plan est rattachée à cette zone : changez-la d’abord',
+          );
         }
         if (usage.nb_zones_festival <= 1) {
           throw new ErreurConflit('DERNIERE_ZONE', 'Un festival a au moins une zone tarifaire');

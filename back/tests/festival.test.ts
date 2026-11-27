@@ -16,7 +16,11 @@ const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 
 describe('GET /api/v1/festivals', () => {
   const base = new PGlite();
   // PGlite offre la même méthode query(texte, paramètres) que le pool pg.
-  const app = creerApp({ db: base as unknown as Executeur, secretJwt: 'x'.repeat(32), cookieSecurise: false });
+  const app = creerApp({
+    db: base as unknown as Executeur,
+    secretJwt: 'x'.repeat(32),
+    cookieSecurise: false,
+  });
 
   beforeAll(async () => {
     await base.exec(lire('../../db/migrations/001_initial.sql'));
@@ -82,11 +86,14 @@ describe('GET /api/v1/festivals', () => {
     expect(res.body.elements[0].nom).toBe("Nuit du Jeu d'automne 2026");
   });
 
-  it.each(['page=0', 'taille=500', 'page=abc', 'taille=-1'])('refuse une pagination invalide (%s)', async (q) => {
-    const res = await request(app).get(`/api/v1/festivals?${q}`);
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe('DONNEES_INVALIDES');
-  });
+  it.each(['page=0', 'taille=500', 'page=abc', 'taille=-1'])(
+    'refuse une pagination invalide (%s)',
+    async (q) => {
+      const res = await request(app).get(`/api/v1/festivals?${q}`);
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('DONNEES_INVALIDES');
+    },
+  );
 });
 
 describe('tablesPourSurface', () => {

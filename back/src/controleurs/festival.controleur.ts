@@ -11,7 +11,11 @@ function lireEntier(valeur: unknown, nom: string, defaut: number, max: number): 
   if (valeur === undefined) return defaut;
   const n = typeof valeur === 'string' && /^\d+$/.test(valeur) ? Number(valeur) : NaN;
   if (!Number.isInteger(n) || n < 1 || n > max) {
-    throw new ErreurMetier(400, 'DONNEES_INVALIDES', `Le paramètre « ${nom} » doit être un entier entre 1 et ${max}`);
+    throw new ErreurMetier(
+      400,
+      'DONNEES_INVALIDES',
+      `Le paramètre « ${nom} » doit être un entier entre 1 et ${max}`,
+    );
   }
   return n;
 }
@@ -81,13 +85,16 @@ export function lireZone(valeur: unknown, libelle: string): NouvelleZone {
     capacite: lireEntierPositif(z['capacite'], `${libelle}.capacite`, 10_000),
     prixTable: lireMontant(z['prixTable'], `${libelle}.prixTable`),
     remisePrecommandePct:
-        z['remisePrecommandePct'] === undefined ? 0 : lireNombre(z['remisePrecommandePct'], `${libelle}.remisePrecommandePct`, 0, 100),
+      z['remisePrecommandePct'] === undefined
+        ? 0
+        : lireNombre(z['remisePrecommandePct'], `${libelle}.remisePrecommandePct`, 0, 100),
     dateLimiteRemise:
-        z['dateLimiteRemise'] === undefined || z['dateLimiteRemise'] === null
-            ? null
-            : lireDate(z['dateLimiteRemise'], `${libelle}.dateLimiteRemise`),
+      z['dateLimiteRemise'] === undefined || z['dateLimiteRemise'] === null
+        ? null
+        : lireDate(z['dateLimiteRemise'], `${libelle}.dateLimiteRemise`),
   };
-  if (z['prixM2'] !== undefined && z['prixM2'] !== null) zone.prixM2 = lireMontant(z['prixM2'], `${libelle}.prixM2`);
+  if (z['prixM2'] !== undefined && z['prixM2'] !== null)
+    zone.prixM2 = lireMontant(z['prixM2'], `${libelle}.prixM2`);
   return zone;
 }
 
@@ -107,16 +114,21 @@ export function lireNouveauFestival(corps: unknown): NouveauFestival {
     dateDebut: lireDate(c['dateDebut'], 'dateDebut'),
     dateFin: lireDate(c['dateFin'], 'dateFin'),
   };
-  if (c['surfaceTotaleM2'] !== undefined) festival.surfaceTotaleM2 = lireEntierPositif(c['surfaceTotaleM2'], 'surfaceTotaleM2');
-  if (c['tailleTableM2'] !== undefined) festival.tailleTableM2 = lireNombre(c['tailleTableM2'], 'tailleTableM2', 0.5, 99);
+  if (c['surfaceTotaleM2'] !== undefined)
+    festival.surfaceTotaleM2 = lireEntierPositif(c['surfaceTotaleM2'], 'surfaceTotaleM2');
+  if (c['tailleTableM2'] !== undefined)
+    festival.tailleTableM2 = lireNombre(c['tailleTableM2'], 'tailleTableM2', 0.5, 99);
   // null : le festival ne propose pas de repas aux exposants.
   if (c['prixRepas'] === null) festival.prixRepas = null;
-  else if (c['prixRepas'] !== undefined) festival.prixRepas = lireMontant(c['prixRepas'], 'prixRepas');
+  else if (c['prixRepas'] !== undefined)
+    festival.prixRepas = lireMontant(c['prixRepas'], 'prixRepas');
 
   if (c['copieDe'] !== undefined) {
     festival.copieDe = lireEntierPositif(c['copieDe'], 'copieDe', Number.MAX_SAFE_INTEGER);
     if (c['zones'] !== undefined) {
-      throw invalide('Avec « copieDe », les zones sont reprises du festival source : ne pas envoyer « zones »');
+      throw invalide(
+        'Avec « copieDe », les zones sont reprises du festival source : ne pas envoyer « zones »',
+      );
     }
   } else {
     if (!Array.isArray(c['zones']) || c['zones'].length === 0 || c['zones'].length > 50) {
@@ -142,14 +154,20 @@ export function creerFestivalControleur(service: FestivalService) {
 
     /** GET /festivals/:id/zones-tarifaires : forme publique pour le visiteur, prix pour un compte connecté. */
     async listerZones(req: Request, res: Response): Promise<void> {
-      const zones = await service.listerZones(lireId(req.params['id']), req.utilisateur !== undefined);
+      const zones = await service.listerZones(
+        lireId(req.params['id']),
+        req.utilisateur !== undefined,
+      );
       res.status(200).json(zones);
     },
 
     async ajouterZone(req: Request, res: Response): Promise<void> {
       const festivalId = lireId(req.params['id']);
       const zone = await service.ajouterZone(festivalId, lireZone(req.body, 'zone'));
-      res.status(201).location(`/api/v1/festivals/${festivalId}/zones-tarifaires/${zone.id}`).json(zone);
+      res
+        .status(201)
+        .location(`/api/v1/festivals/${festivalId}/zones-tarifaires/${zone.id}`)
+        .json(zone);
     },
 
     async supprimerZone(req: Request, res: Response): Promise<void> {

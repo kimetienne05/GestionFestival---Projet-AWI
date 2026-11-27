@@ -13,7 +13,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
     rules: {
       // Une variable inutilisée est une erreur, sauf si son nom commence par _ (paramètre imposé par Express, par exemple).
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
     },
   },
   // Désactive les règles ESLint qui entreraient en conflit avec Prettier (à garder en dernier).

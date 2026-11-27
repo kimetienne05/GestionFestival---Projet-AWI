@@ -16,9 +16,7 @@ import type { AuthService } from '../services/auth.service.js';
  */
 
 export function creerAuthentifier(authService: AuthService): RequestHandler {
-
   return (req, _res, next) => {
-
     const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
 
     if (typeof jeton !== 'string' || jeton === '') {
@@ -31,7 +29,6 @@ export function creerAuthentifier(authService: AuthService): RequestHandler {
   };
 }
 
-
 /**
  * Variante pour les routes publiques dont la réponse s'enrichit pour un compte connecté
  * (GET /festivals/:id/zones-tarifaires : prix dès le niveau membre, annexe G).
@@ -41,7 +38,8 @@ export function creerAuthentifier(authService: AuthService): RequestHandler {
 export function creerAuthentifierSiPossible(authService: AuthService): RequestHandler {
   return (req, _res, next) => {
     const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
-    if (typeof jeton === 'string' && jeton !== '') req.utilisateur = authService.verifierJeton(jeton);
+    if (typeof jeton === 'string' && jeton !== '')
+      req.utilisateur = authService.verifierJeton(jeton);
     next();
   };
 }
