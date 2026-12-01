@@ -1,0 +1,35 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { SessionService } from '../services/session.service';
+
+/** Routes où un 401 est une réponse attendue, pas une session expirée. */
+
+const ROUTES_SANS_REDIRECTION = ['/api/v1/auth/connexion', '/api/v1/auth/moi'];
+
+/**
+ * Intercepteur appelé automatiquement sur chaque requête HTTP (DAT, section 4.1) :
+ * - joint le cookie de session aux appels à l'API (withCredentials) ;
+ * - sur un 401, oublie le profil et renvoie vers la page de connexion, en gardant la page demandée.
+ */
+
+export const apiInterceptor: HttpInterceptorFn = (requete, suivant) => {
+
+  const session = inject(SessionService);
+  const routeur = inject(Router);
+
+  const avecCookie = requete.url.startsWith('/api/') ? requete.clone({ withCredentials: true }) : requete;
+
+  return suivant(avecCookie).pipe(
+
+    catchError((erreur: unknown) => {
+      const urlAttendue = ROUTES_SANS_REDIRECTION.some((r) => requete.url.startsWith(r));
+      if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !urlAttendue) {
+        session.oublier();
+        void routeur.navigate(['/connexion'], { queryParams: { retour: routeur.url } });
+      }
+      return throwError(() => erreur);
+    }),
+  );
+};

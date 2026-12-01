@@ -1,0 +1,825 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambule}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small DAT - Application de gestion de festival}
+\fancyhead[R]{\small \texttt{dat-v1.5}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\titrebesoin}[1]{\subsubsection*{#1}}
+\begin{document}
+
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{-0.5cm}
+\noindent\logo{logos/logo-polytech}{2cm}{Logo Polytech Montpellier}\hfill\logo{logos/logo-um}{2cm}{Logo Université de Montpellier}\par
+\vspace{1.5cm}
+{\large \textsc{Polytech Montpellier}}\\[0.3em]
+{\normalsize Université de Montpellier -- Année universitaire 2026--2027}
+\vspace{1.8cm}
+
+{\color{accent}\rule{\textwidth}{1.2pt}}\\[1.2em]
+{\Huge\bfseries Document d'Architecture Technique\par}
+\vspace{0.8em}
+{\LARGE Application de gestion de festival\par}
+\vspace{0.4em}
+{\large Festival de jeux de société\par}
+\vspace{1em}
+{\color{accent}\rule{\textwidth}{1.2pt}}
+\vspace{1.2cm}
+
+\logo{logos/logo-festivals}{1.7cm}{Logo de l'application}\\[0.6em]
+{\small Client : association « Festival de jeux de société »\par}
+\vspace{1.2cm}
+
+{\large\bfseries Équipe projet (groupe 11)}\\[0.8em]
+{\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
+\vfill
+\begin{tabular}{rl}
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.5}\\
+  \textbf{Date :} & 19/11/2026\\
+  \textbf{Dépôt Git :} &
+  {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
+  \textbf{Statut :} &
+  document vivant (journal des évolutions en \annexeref{sec:journal})\\
+\end{tabular}
+\vspace{1cm}
+\end{titlepage}
+
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Contexte et objectifs}
+
+\paragraph{Finalité.} L'association « Festival de jeux de société » loue des tables et des espaces à des exposants (éditeurs, prestataires, l'association elle-même). L'application remplace les suivis manuels : outil de CRM\footnote{CRM (\emph{Customer Relationship Management}) : gestion de la relation client.} (contacts avec les exposants, festival par festival) et outil de réservation, de placement sur le plan et de facturation, pour plusieurs festivals.
+
+\paragraph{Utilisateurs et rôles.} Rôles hiérarchiques, chacun incluant les droits des rôles inférieurs (ADR-001\footnote{ADR (\emph{Architecture Decision Record}) : fiche qui consigne une décision d'architecture, ses options et ses conséquences (section~9).}) : \emph{administrateur} (5), \emph{commercial} (4), \emph{gestionnaire de plan} (3), \emph{gestionnaire de jeux} (2), \emph{membre de l'organisation} (1) ; \emph{trésorier} en rôle parallèle cumulable ; \emph{visiteur} sans compte. Droits détaillés au tableau~\ref{tab:droits} de l'\annexeref{sec:droits}.
+
+\paragraph{Fonctionnalités principales.} Festivals et zones (tarifaires, du plan), copie d'un festival ; structures et contacts ; catalogue de jeux ; suivi des exposants (workflow) ; réservations, prix et remises ; placement des jeux ; factures PDF et paiements. Détail des besoins (BF1 à BF20), règles et cas d'utilisation : \annexeref{sec:besoins} et dans le document de besoin (\texttt{docs/besoin.tex}), qui fait référence ; réponses du client : \tabref{tab:entrevues}.
+
+\paragraph{Hors périmètre.} Bénévoles (environ 300, sans compte), staff de présentation des jeux, nombre de personnes par table, compensation des absents, envoi des factures par courriel (le trésorier envoie lui-même le PDF).
+
+\paragraph{Équipe.} Trois membres pour quatre rôles : la relation client est portée par toute l'équipe (\tabref{tab:equipe}) ; chacun code dans toutes les couches.
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Responsables des rôles de l'équipe}\label{tab:equipe}
+\begin{tabular}{ll}
+\toprule
+\textbf{Rôle} & \textbf{Responsable} \\
+\midrule
+Relation client et besoin & toute l'équipe \\
+Architecture (garant du DAT) & Ines Mazgar \\
+Déploiement (Docker, CI/CD, VM) & Mathieu Marty \\
+Qualité (tests, revues, conventions) & Kim Etienne \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+% ============================================================
+\section{Contraintes et exigences non fonctionnelles}
+
+{\small
+\begin{xltabular}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} Y Y}
+\caption{Contraintes et exigences non fonctionnelles, et leur conséquence sur l'architecture}\label{tab:enf}\\
+\toprule
+\textbf{Exigence} & \textbf{Description} & \textbf{Conséquence sur l'architecture} \\
+\midrule
+\endfirsthead
+\caption[]{Contraintes et exigences non fonctionnelles (suite)}\\
+\toprule
+\textbf{Exigence} & \textbf{Description} & \textbf{Conséquence sur l'architecture} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Contraintes imposées & Angular $\geq$ 22 en syntaxe moderne (composants \emph{standalone}, signaux, \texttt{inject()}, \texttt{@if} / \texttt{@for}) ; API Node.js et TypeScript (Express, sans framework applicatif) ; PostgreSQL via \texttt{pg}, sans ORM, requêtes paramétrées ; Docker Compose seul prérequis ; déploiement sur la VM par un pipeline GitLab CI/CD ; 10 semaines. & Trois briques (front, API, base) ; SQL dans une couche dédiée (ADR-005), couche d'accès aux données écrite à la main ; mêmes images en développement et en production (ADR-010). \\
+\addlinespace
+Sécurité & Données commerciales et comptables sensibles ; six rôles ; factures immuables ; l'espace public n'expose aucune donnée financière ou personnelle (contacts\dots). & Droits vérifiés dans l'API (ADR-001, ADR-002) ; mots de passe hachés ; cookie HttpOnly (ADR-006) ; immuabilité en base (ADR-007). \\
+\addlinespace
+Intégrité des données & Pas de surréservation ; facture jamais modifiée ni supprimée ; actions datées (Q20). & Transactions et verrous (ADR-008) ; contraintes et déclencheurs ; \texttt{timestamptz}\footnote{TIMESTAMPTZ (\emph{timestamp with time zone}) : type PostgreSQL qui stocke une date et une heure avec leur fuseau horaire.}. \\
+\addlinespace
+Performance / volumétrie & Environ 1\,000 visiteurs en lecture \hypo{chiffre repris de la première version du DAT, à faire confirmer par le client} ; quelques rédacteurs ; 307 structures et 1\,445 jeux dans les données d'exemple fournies. & API sans état ; pool \texttt{pg} ; index ; pagination ; cache HTTP des routes publiques. \\
+\addlinespace
+Disponibilité & Usage interne ; quelques minutes de coupure tolérées au déploiement \hypo{tolérance du client}. & Une seule VM ; sauvegarde quotidienne ; retour arrière rapide (ADR-010). \\
+\addlinespace
+Maintenabilité & Équipe de trois, 10 semaines, reprise possible par une autre équipe. & Couches explicites, TypeScript strict, tests en CI, ADR versionnés. \\
+\end{xltabular}}
+
+% ============================================================
+\section{Vue d'ensemble}
+
+L'architecture est décrite avec le modèle C4 de Simon Brown\footnote{\url{https://c4model.com}}, par zooms successifs ; ses quatre niveaux sont résumés au tableau~\ref{tab:c4} de l'\annexeref{sec:c4}. \textbf{Le niveau~1 (\emph{contexte})} montre le système comme une seule boîte entourée de ses utilisateurs ; il s'adresse à tous. \textbf{Le niveau~2 (\emph{briques logicielles}, \emph{containers} en C4)} montre les applications et les stockages qui le composent, avec leurs technologies et protocoles ; ces \emph{containers} n'ont rien à voir avec Docker, traité en section~\ref{sec:deploiement}. \textbf{Le niveau~3} est remplacé par la section~\ref{sec:applicative} et \textbf{le niveau~4} (code) est laissé au dépôt.
+
+\needspace{0.72\textheight}
+\subsection{Diagramme de contexte (C4 niveau 1)}
+
+La \figref{fig:contexte} montre le système et ses sept rôles. Aucun système externe n'est utilisé (ni courriel, ni paiement, ni fournisseur d'identité). Les exposants n'y figurent pas : ils n'utilisent pas l'application, et les échanges avec eux se font hors application, qui en garde la trace datée. GitLab et la VM\footnote{VM : machine virtuelle.} relèvent de l'infrastructure (sections~\ref{sec:deploiement} et~\ref{sec:cicd}).
+
+
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small,
+  corps/.style={draw, rounded corners=9pt, fill=person, align=center, text width=3.0cm, minimum height=1.4cm, inner sep=3pt},
+  tete/.style={draw, circle, fill=person, minimum size=0.6cm},
+  sys/.style={draw, very thick, fill=accent!18, align=center, text width=4.2cm, minimum height=2.9cm, inner sep=6pt},
+  lab/.style={font=\footnotesize, align=center, fill=white, inner sep=1.5pt, text width=2.3cm},
+  rel/.style={->, dashed, thick}]
+\newcommand{\personne}[4]{%
+  \node[corps] (#1) at #2 {\textbf{#3}\\ {\footnotesize[Personne]}\\ {\footnotesize #4}};
+  \node[tete, above=-0.05cm of #1.north] {};}
+\node[sys] (S) at (0,0) {\textbf{\large Application de gestion de festival}\\[3pt] {\footnotesize[Système logiciel]}\\[3pt] Suit les exposants, enregistre les réservations, organise le plan et facture};
+\personne{adm}{(-5.2,4.3)}{Administrateur}{Crée les festivals et les comptes}
+\personne{com}{(0,5.0)}{Commercial}{Gère la relation avec les exposants}
+\personne{vis}{(5.2,4.3)}{Visiteur}{Public du festival, sans compte}
+\personne{gpl}{(-6.4,0)}{Gestionnaire de plan}{Organise les jeux sur le plan}
+\personne{tre}{(6.4,0)}{Trésorier}{Tient la comptabilité}
+\personne{gje}{(-3.9,-4.4)}{Gestionnaire de jeux}{Tient le catalogue de jeux}
+\personne{mem}{(3.9,-4.4)}{Membre de l'organisation}{Bénévole de l'organisation}
+\draw[rel] (adm) -- node[lab]{crée les festivals et gère les comptes} (S);
+\draw[rel] (com) -- node[lab, text width=3.2cm]{suit les exposants (workflow), valide les réservations} (S);
+\draw[rel] (vis) -- node[lab]{consulte les festivals} (S);
+\draw[rel] (gpl) -- node[lab, text width=1.7cm]{place les jeux sur le plan} (S);
+\draw[rel] (tre) -- node[lab, text width=1.7cm]{facture et encaisse} (S);
+\draw[rel] (gje) -- node[lab]{tient à jour les fiches de jeux} (S);
+\draw[rel] (mem) -- node[lab]{consulte réservations, jeux et plan} (S);
+\end{tikzpicture}
+\legende{\tikz[baseline=-0.6ex]{\node[draw, rounded corners=4pt, fill=person, minimum width=0.7cm, minimum height=0.32cm] (b) {}; \node[draw, circle, fill=person, minimum size=0.18cm, inner sep=0pt, above=-0.04cm of b.north] {};} & personne (rôle utilisateur)
+& \lgsys & système logiciel décrit\\
+\lgfpoint & relation, libellée par son intention & & \\}
+\caption[Diagramme de contexte (C4 niveau 1)]{[Diagramme de contexte, C4 niveau 1] Périmètre : l'application de gestion de festival. Aucun système logiciel externe n'interagit avec elle.}\label{fig:contexte}
+\end{figure}
+
+\subsection{Diagramme des briques logicielles (C4 niveau 2)}
+
+La \figref{fig:briques} ouvre la boîte du système. Le \textbf{serveur web} livre les fichiers produits par \texttt{ng build}. L'\textbf{application monopage} s'exécute dans le navigateur et ne parle qu'à l'API, en JSON\footnote{API (\emph{Application Programming Interface}) : interface de programmation ; REST : style d'API fondé sur HTTP et des ressources nommées ; JSON : format texte d'échange de données.}. L'\textbf{API} est la seule à accéder aux stockages ; elle porte les règles, les droits et la génération des PDF (PDFKit). La \textbf{base} garantit l'intégrité (contraintes, transactions, déclencheurs). Les \textbf{fichiers des règles} sont les PDF déposés par le gestionnaire de jeux ; la base n'en garde que le chemin, et les factures PDF ne sont pas stockées mais regénérées (ADR-012).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, scale=0.88, transform shape,
+  corps/.style={draw, rounded corners=9pt, fill=person, align=center, text width=3.4cm, minimum height=1.3cm, inner sep=3pt},
+  tete/.style={draw, circle, fill=person, minimum size=0.6cm},
+  app/.style={draw, fill=accent!12, align=center, text width=3.5cm, minimum height=2.3cm, inner sep=4pt},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.15, fill=accent!12, align=center, text width=3.3cm, minimum height=2.6cm, inner sep=3pt},
+  lab/.style={font=\footnotesize, align=center, fill=white, inner sep=1.5pt, text width=1.6cm},
+  rel/.style={-{Stealth[length=3.2mm,width=2.4mm]}, very thick, dash pattern=on 5pt off 2.5pt, draw=black}]
+\newcommand{\personne}[4]{%
+  \node[corps] (#1) at #2 {\textbf{#3}\\ {\footnotesize[Personne]}\\ {\footnotesize #4}};
+  \node[tete, above=-0.05cm of #1.north] {};}
+\personne{int}{(-2.6,6.4)}{Membres de l'association}{les six rôles de la \figref{fig:contexte}}
+\personne{vis}{(2.8,6.4)}{Visiteur}{Public du festival, sans compte}
+\node[app] (web) at (-5.5,2.4) {\textbf{Serveur web}\\ {\footnotesize[Brique : nginx 1.27]}\\[2pt] Livre l'application au navigateur};
+\node[app] (spa) at (0,2.4) {\textbf{Application monopage}\\ \textbf{(SPA)}\footnotemark\\ {\footnotesize[Brique : Angular 22, Tailwind CSS 4]}\\[2pt] Écrans de chaque rôle};
+\node[app] (api) at (0,-2.0) {\textbf{API REST}\\ {\footnotesize[Brique : Node.js 24, Express 5]}\\[2pt] Règles métier, droits, PDF};
+\node[store] (bd) at (5.5,-2.0) {\textbf{Base de données}\\ {\footnotesize[Stockage : PostgreSQL 18]}\\[2pt] Festivals, réservations, factures};
+\node[store] (fic) at (-5.5,-2.0) {\textbf{Fichiers des règles}\\ {\footnotesize[Stockage : fichiers]}\\[2pt] Règles des jeux en PDF};
+\node[draw, dashed, inner sep=7pt, fit=(web)(spa)(api)(bd)(fic), label={[font=\small\bfseries, anchor=north west]south west:Application de gestion de festival [Système logiciel]}] (sysb) {};
+\draw[rel] (int) -- node[lab, left=4pt, fill=none, align=right, text width=2.2cm]{gèrent le festival} (spa);
+\draw[rel] (vis) -- node[lab, right=4pt, fill=none, align=left, text width=2.2cm]{consulte les festivals} (spa);
+\draw[rel] (web) -- node[lab, above=3pt, fill=none]{livre l'appli\\ {[HTTPS]}} (spa);
+\draw[rel] (spa) -- node[lab, right=3pt, fill=none, align=left, text width=2.6cm]{appelle l'API\\ {[JSON / HTTPS]}} (api);
+\draw[rel] (api) -- node[lab, above=3pt, fill=none]{lit et écrit\\ {[SQL / TCP]}} (bd);
+\draw[rel] (api) -- node[lab, above=3pt, fill=none]{lit et écrit\\ les PDF} (fic);
+\end{tikzpicture}
+\legende{\tikz[baseline=-0.6ex]{\node[draw, rounded corners=4pt, fill=person, minimum width=0.7cm, minimum height=0.32cm] (b) {}; \node[draw, circle, fill=person, minimum size=0.18cm, inner sep=0pt, above=-0.04cm of b.north] {};} & personne & \lgbrique & brique applicative (application)\\
+\lgcyl{accent!12} & brique de stockage de données & \lgcadre & frontière du système logiciel\\
+\tikz[baseline=-0.6ex]\draw[-{Stealth[length=2.6mm,width=2mm]}, very thick, dash pattern=on 5pt off 2.5pt](0,0)--(0.8,0); & relation : intention [protocole] & & \\}
+\caption[Diagramme des briques logicielles (C4 niveau 2)]{[Diagramme des briques logicielles, C4 niveau 2] Périmètre : l'application de gestion de festival. Les personnes sont celles de la \figref{fig:contexte} (les six rôles internes, qui utilisent tous la même brique, sont regroupés). Aucun élément de déploiement (VM, conteneurs Docker, reverse proxy, ports) : voir la \figref{fig:deploiement}.}\label{fig:briques}
+\end{figure}
+\footnotetext{SPA (\emph{Single Page Application}) : application web chargée une seule fois, qui met ensuite à jour la page sans la recharger.}
+
+% ============================================================
+\section{Architecture applicative}\label{sec:applicative}
+
+\subsection{Front-end (Angular)}
+\begin{itemize}[nosep]
+  \item \textbf{Organisation du code} : composants \emph{standalone}, un dossier par fonctionnalité (\texttt{festivals}, \texttt{structures}, \texttt{jeux}, \texttt{suivi}, \texttt{reservations}, \texttt{facturation}, \texttt{comptes}) ; \texttt{core/} (authentification, intercepteurs, gardes) et \texttt{shared/} (composants réutilisables, par exemple \texttt{carte-festival} ou \texttt{carte-facturation}).
+  \item \textbf{Routage} : fonctionnalités chargées à la demande (\texttt{loadChildren}) ; gardes \texttt{canMatch} selon le niveau du compte, pour l'ergonomie seulement : la sécurité est dans l'API.
+  \item \textbf{Gestion de l'état} : chaque service expose l'état de sa ressource par des signaux en lecture seule, et par des \texttt{computed} pour les valeurs dérivées (tables restantes, reste à payer\dots) ; les composants les obtiennent par \texttt{inject()}. Exemples : \texttt{SessionService} (compte connecté), \texttt{FestivalCourantService} (par défaut le dernier festival créé). Pas de NgRx : l'état partagé est réduit.
+  \item \textbf{Styles et identité visuelle} (ADR-015) : Tailwind CSS 4, branché par PostCSS ; les couleurs et les polices sont déclarées une seule fois comme jetons (\texttt{@theme}) et utilisées en classes (\texttt{bg-nuit-900}). Charte « Plateau » adoptée par l'équipe : logo en tuiles de jeu formant un F, Bricolage Grotesque (titres) et Atkinson Hyperlegible Next (texte), palette nuit, papier, tomate, moutarde, menthe et lagon, contrastes d'au moins 4,5:1 pour le texte.
+  \item \textbf{Communication avec l'API} : \texttt{HttpClient} avec \texttt{withCredentials}, un service par ressource ; un intercepteur (fonction appelée automatiquement sur chaque requête et chaque réponse HTTP) redirige sur 401 et affiche les messages 403 et 409\notecodes{401,403,409}.
+\end{itemize}
+
+\subsection{Back-end}
+\begin{itemize}[nosep]
+  \item \textbf{Technologie} : Node.js 24 LTS\footnote{LTS (\emph{Long Term Support}) : version maintenue sur une longue durée.}, TypeScript 5 strict, Express 5, \texttt{pg} 8, \texttt{bcryptjs}, \texttt{jsonwebtoken}, \texttt{pdfkit} ; versions figées dans \texttt{package-lock.json}.
+  \item \textbf{Architecture en couches} (ADR-005) : \emph{routes} (URL et méthode, intergiciels\footnote{Intergiciel (\emph{middleware}) : fonction Express exécutée avant le contrôleur, par exemple pour vérifier les droits.} de droits) $\to$ \emph{contrôleurs} (lecture et validation de la requête, code HTTP) $\to$ \emph{services} (règles métier, masquage, sans rien connaître de HTTP) $\to$ \emph{dépôts} (seul code qui contient du SQL\footnote{SQL : langage de requête des bases relationnelles ; HTTP : protocole d'échange du Web.}). Chaque couche n'appelle que la couche inférieure.
+  \item \textbf{Organisation des requêtes SQL} : une fonction par requête dans \texttt{src/depots} ; requêtes paramétrées (\texttt{\$1}, \texttt{\$2}), jamais de concaténation\footnote{Requête paramétrée : les valeurs sont envoyées séparément du texte SQL, donc une saisie malveillante ne peut pas être exécutée comme du SQL (injection SQL).} ; opérations multi-tables dans \texttt{avecTransaction}\footnote{Transaction : écritures appliquées en « tout ou rien » ; \texttt{avecTransaction} l'ouvre (\texttt{BEGIN}), la valide (\texttt{COMMIT}) ou l'annule (\texttt{ROLLBACK}).}, avec verrouillage des zones\footnote{Verrouillage : \texttt{SELECT \dots\ FOR UPDATE} bloque la zone jusqu'à la fin de la transaction ; une réservation simultanée attend son tour.} (ADR-008) ; statut lu par la vue\footnote{Vue : requête SQL enregistrée, interrogée comme une table ; elle calcule ici « considéré absent » à la lecture.} \texttt{v\_reservation\_statut} (ADR-009).
+  \item \textbf{Validation et erreurs} : chaque contrôleur vérifie la requête avec des fonctions écrites à la main (\texttt{lireConnexion}\dots), qui lèvent un 400 \texttt{DONNEES\_INVALIDES} ; pas de bibliothèque de validation, pour limiter les outils à maîtriser ; erreurs métier typées, traduites en JSON par un intergiciel unique ; erreurs 500\notecodes{500} journalisées sans détail exposé.
+\end{itemize}
+
+\subsection{Conventions de l'API REST}
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Conventions de l'API REST}\label{tab:conventions}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} Y}
+\toprule
+\textbf{Élément} & \textbf{Convention retenue} \\
+\midrule
+Préfixe / versioning & \texttt{/api/v1} \\
+Nommage des ressources & noms français au pluriel, en kebab-case (\texttt{/zones-tarifaires}) ; actions métier en \texttt{PATCH} sur une sous-ressource (\texttt{/validation}, \texttt{/annulation}) \\
+Format des échanges & JSON en camelCase ; dates au format ISO 8601 (\texttt{2026-10-23} ou \texttt{2026-10-23T14:05:00Z}) ; montants en chaîne décimale (\texttt{"125.50"}) pour éviter les arrondis du type \texttt{number} \\
+Format des erreurs & \texttt{\{ "code": "CAPACITE\_DEPASSEE", "message": "\dots", "details": \{\dots\} \}} \\
+Pagination / filtrage & \texttt{?page=1\&taille=25\&tri=nom\&ordre=asc} ; filtres nommés (\texttt{?statut=discussion\&role=editeur}) ; réponse \texttt{\{ "elements": [\dots], "total": 312 \}} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+Le \tabref{tab:ressources} donne les principales ressources\notecodes{200,201,400,401,403,404,409,429} ; la liste complète est au tableau~\ref{tab:endpoints} de l'\annexeref{sec:endpoints}.
+\begin{center}\scriptsize
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Principales ressources de l'API (rôle minimal et codes de réponse)}\label{tab:ressources}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l >{\ttfamily}l Y l l}
+\toprule
+\textbf{\normalfont Méthode} & \textbf{\normalfont Route} & \textbf{Description} & \textbf{Rôle} & \textbf{Codes} \\
+\midrule
+POST & /api/v1/auth/connexion & Connexion, pose le cookie & public & 200, 400, 401, 429 \\
+GET & /api/v1/festivals & Liste des festivals (cartes) & public & 200 \\
+POST & /api/v1/festivals & Création (ou copie avec \texttt{copieDe}) & admin & 201, 400, 403, 409 \\
+GET & /api/v1/festivals/:id/suivi & Tableau de suivi des exposants & commercial & 200, 401, 403 \\
+POST & /api/v1/reservations & Création d'une réservation & commercial & 201, 400, 403, 409 \\
+PATCH & /api/v1/reservations/:id/validation & Validation (ADR-002) & commercial & 200, 403, 409 \\
+PUT & /api/v1/reservations/:id/jeux & Jeux et placement sur le plan & gest.\ plan & 200, 400, 403, 409 \\
+POST & /api/v1/reservations/:id/factures & Création d'une facture & trésorier & 201, 403, 409 \\
+GET & /api/v1/factures/:id/pdf & Téléchargement du PDF & trésorier, com. & 200, 403, 404 \\
+POST & /api/v1/factures/:id/paiements & Enregistrement d'un paiement & trésorier & 201, 400, 403 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+% ============================================================
+\section{Modèle de données}
+
+Le modèle relationnel est présenté seul, en format paysage, sur sa propre page (\figref{fig:donnees}).
+\afterpage{\begin{landscape}
+\begin{figure}[H]
+\centering
+\resizebox{!}{10.9cm}{%
+\begin{tikzpicture}[
+  x=1.8cm, y=1.35cm,
+  rel/.style={font=\large\itshape, inner sep=1pt, text=accent, fill=white},
+  ent/.style={draw, fill=softgrey, align=left, font=\footnotesize, text width=3.6cm, inner sep=3pt},
+  card/.style={font=\large\bfseries, fill=white, inner sep=1pt},
+  >=Stealth]
+\entite{paie}{(0,0)}{\textbf{paiement}\\ PK id\\ FK facture\_id, enregistre\_par\\ montant, moyen, statut\\ date\_emission, date\_paiement}
+\entite{fest}{(3.9,0)}{\textbf{festival}\\ PK id\\ nom (unique), lieu, dates\\ surface\_totale\_m2\\ taille\_table\_m2, prix\_repas}
+\entite{zt}{(7.8,0)}{\textbf{zone\_tarifaire}\\ PK id\\ FK festival\_id\\ nom, capacite, prix\_table\\ remise\_precommande, date\_limite}
+\entite{zp}{(11.7,0)}{\textbf{zone\_plan}\\ PK id\\ FK festival\_id, zone\_tarifaire\_id\\ nom, nb\_tables}
+\entite{util}{(0,-9.8)}{\textbf{utilisateur}\\ PK id\\ login (unique), hash\\ niveau (1 à 5), est\_tresorier\\ actif}
+\entite{fac}{(0,-3.4)}{\textbf{facture}\\ PK id\\ FK reservation\_id, creee\_par\\ FK remplace\_id, avoir\_de\_id\\ type (facture, avoir)\\ numero (unique), montant\_total\\ statut + dates}
+\entite{res}{(3.9,-3.4)}{\textbf{reservation}\\ PK id\\ FK festival\_id, exposant\_id\\ FK createur\_id\\ statut, facturable, validee\_le\\ remises, repas, notes\\ dates de la liste de jeux}
+\entite{rz}{(7.8,-3.4)}{\textbf{reservation\_zone}\\ PK (reservation\_id, zone\_tarifaire\_id)\\ nb\_tables, surface\_m2}
+\entite{rj}{(11.7,-3.4)}{\textbf{reservation\_jeu}\\ PK id\\ FK reservation\_id, jeu\_id\\ FK zone\_plan\_id\\ nb\_exemplaires, part\_table}
+\entite{fl}{(0,-6.8)}{\textbf{facture\_ligne}\\ PK id\\ FK facture\_id\\ libelle, quantite\\ prix\_unitaire, montant}
+\entite{cs}{(3.9,-6.8)}{\textbf{contact\_suivi}\\ PK id\\ FK reservation\_id, contact\_id\\ FK auteur\_id\\ date\_contact, notes}
+\entite{str}{(7.8,-6.8)}{\textbf{structure}\\ PK id\\ nom, coordonnées\\ est\_editeur, est\_distributeur\\ est\_exposant, est\_association\\ client\_douteux}
+\entite{jeu}{(11.7,-6.8)}{\textbf{jeu}\\ PK id\\ FK editeur\_id, distributeur\_id\\ FK type\_jeu\_id\\ nom, auteurs, type\\ age\_min, age\_max\\ nb\_joueurs\_min, nb\_joueurs\_max}
+\entite{tj}{(15.6,-6.8)}{\textbf{type\_jeu}\\ PK id\\ libelle (unique)}
+\entite{con}{(3.9,-9.8)}{\textbf{contact}\\ PK id\\ FK structure\_id\\ nom, prénom, téléphones\\ fonction, email}
+% relations : cardinalites 1 / N aux extremites, intention en italique
+\draw (fest) -- node[card, near start]{1} node[card, near end]{1..*} node[rel, midway, above=2pt]{découpé en} (zt);
+\draw (zt) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, above=2pt]{localisée par} (zp);
+\draw (fest.north) to[bend left=18] node[card, pos=0.1]{1} node[card, pos=0.9]{1..*} node[rel, midway, above=1pt]{possède (plan)} (zp.north);
+\draw (fest) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, right=2pt]{reçoit} (res);
+\draw (res) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, above=2pt]{réserve dans} (rz);
+\draw (zt) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, right=2pt]{est réservée} (rz);
+\draw (res.south east) to[bend right=12] node[card, pos=0.08]{1} node[card, pos=0.92]{0..*} node[rel, pos=0.62, below=1pt]{présente} (rj.south west);
+\draw (zp) -- node[card, near start]{0..1} node[card, near end]{0..*} node[rel, midway, right=2pt]{accueille} (rj);
+\draw (jeu) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, right=2pt]{est présenté} (rj);
+\draw (res) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, above=4pt]{facturée par} (fac);
+\draw (fac) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, right=2pt]{réglée par} (paie);
+\draw (fac) -- node[card, near start]{1} node[card, near end]{1..*} node[rel, midway, right=2pt]{détaillée en} (fl);
+\draw (res) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, right=2pt]{suivie par} (cs);
+\draw (con) -- node[card, near start]{0..1} node[card, near end]{0..*} node[rel, midway, right=2pt]{interlocuteur de} (cs);
+\draw (str) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, below right=0pt]{a pour contacts} (con);
+\draw (str) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, below right=0pt]{expose via} (res);
+\draw (str) -- node[card, near start]{1} node[card, near end]{0..*} node[rel, midway, above=2pt]{édite} (jeu);
+\draw (tj) -- node[card, near start]{0..1} node[card, near end]{0..*} node[rel, midway, above=2pt]{classe} (jeu);
+% liens vers utilisateur (auteur des actions), dessines en gris
+\begin{scope}[draw=black!55]
+\draw (util.east) -- (2.35,-9.8) -- (2.35,-4.1) -- node[card, pos=0.6]{0..*} (res.west |- 0,-4.1);
+\draw (2.35,-7.3) -- node[card, pos=0.7]{0..*} (cs.west |- 0,-7.3);
+\node[card] at ([xshift=4mm]util.east) {1};
+\node[rel, below=1pt] at (1.8,-9.8) {est l'auteur};
+\draw (util.west) -- (-1.55,-9.8) -- (-1.55,-3.9) -- node[card, pos=0.55]{0..*} (fac.west |- 0,-3.9);
+\draw (util.west) -- (-1.95,-9.8) -- (-1.95,0) -- node[card, pos=0.55]{0..*} (paie.west);
+\node[card] at ([xshift=-4mm]util.west) {1};
+\end{scope}
+\end{tikzpicture}}
+\legende{\lgtable & table (PK : clé primaire, FK : clé étrangère) & \textbf{1}, \textbf{0..1} & exactement un ; au plus un (clé étrangère facultative)\\
+\textbf{1..*}, \textbf{0..*} & au moins un ; zéro ou plusieurs & & \\
+\textit{\textcolor{accent}{verbe}} & intention, lue du côté « un » vers le côté « plusieurs » & & \\}
+\caption[Modèle relationnel]{[Modèle relationnel] Relations un-à-plusieurs, portées par une clé étrangère du côté « plusieurs » ; multiplicités UML aux deux extrémités. Les liens gris partent de \texttt{utilisateur} : ils indiquent quel compte a créé la réservation, émis la facture, saisi le paiement ou noté le suivi. Non représentés : \texttt{jeu.distributeur\_id} et le compteur des numéros de pièces \texttt{compteur\_piece} (ADR-014). Le rôle de chaque table est expliqué en \annexeref{sec:tables}. Script complet en \annexeref{sec:sql}.}\label{fig:donnees}
+\end{figure}
+\end{landscape}}
+
+
+\paragraph{Choix structurants.} Une table unique \texttt{structure} évite de dupliquer une entreprise à la fois éditrice et exposante (ADR-011). Une \texttt{reservation} est le dossier d'un exposant pour un festival : elle existe dès le premier contact et porte le workflow, d'où l'unicité \texttt{(festival\_id, exposant\_id)}. Une facture fige ses lignes (ADR-007) ; factures et avoirs ont une numérotation continue (ADR-014). Un compte porte un niveau entier et un indicateur trésorier (ADR-013) ; rôle des tables en \annexeref{sec:tables}.
+
+\begin{itemize}[nosep]
+  \item \textbf{Représentation des données} : montants en \texttt{NUMERIC(10,2)} (calculs exacts) ; \texttt{DATE} pour les dates calendaires, \texttt{TIMESTAMPTZ} pour les actions datées ; états en \texttt{VARCHAR} contraints par \texttt{CHECK}, plus simples à faire évoluer qu'un \texttt{ENUM}.
+  \item \textbf{Contraintes d'intégrité} : clés étrangères en \texttt{RESTRICT}\footnote{\texttt{ON DELETE RESTRICT} : la base refuse de supprimer une ligne tant que d'autres lignes y font référence (un festival qui a des réservations, par exemple).} par défaut, \texttt{CASCADE}\footnote{\texttt{ON DELETE CASCADE} : supprimer une ligne supprime aussi automatiquement les lignes qui en dépendent (les contacts d'une structure supprimée, par exemple).} pour les seules données dépendantes (contacts, lignes de réservation) ; unicités (nom de festival, zone par festival, numéro de facture) ; \texttt{CHECK}\footnote{\texttt{CHECK} : condition vérifiée par la base à chaque écriture, par exemple \texttt{nb\_tables > 0} ; une valeur qui ne la respecte pas est refusée.} sur les quantités, les dates et le non-cumul des remises \hypo{Q19} ; déclencheur d'immuabilité des factures.
+  \item \textbf{Index} : toutes les clés étrangères ; \texttt{reservation(festival\_id, statut)} pour le suivi ; noms des structures et des jeux.
+  \item \textbf{Gestion du schéma} : migrations SQL\footnote{Migration SQL : fichier numéroté (\texttt{001\_initial.sql}, \texttt{002\_ajout\_repas.sql}\dots) qui fait évoluer la structure de la base d'une version à la suivante. Chaque migration n'est appliquée qu'une fois, dans l'ordre ; la table \texttt{schema\_migrations} note celles déjà passées.} numérotées, appliquées au démarrage de l'API (table \texttt{schema\_migrations}), uniquement additives (ADR-010) ; script d'import des données fournies, sans le lien type de jeu $\to$ zone.
+\end{itemize}
+
+% ============================================================
+
+
+\section{Sécurité}\label{sec:securite}
+\begin{itemize}[nosep]
+  \item \textbf{Mot de passe} : il n'est jamais stocké. La base ne garde que son \emph{haché} bcrypt, une empreinte à sens unique dont on ne peut pas retrouver le mot de passe ; bcrypt y ajoute un \emph{sel} (un aléa propre à chaque compte) et il est volontairement lent, ce qui décourage les essais en masse.
+  \item \textbf{Jeton} (ADR-006) : une fois connecté, l'utilisateur reçoit un JWT (\emph{JSON Web Token}), un petit texte qui contient son identifiant, son niveau et l'indicateur trésorier, signé avec une clé secrète connue de la seule API (HS256). Toute modification casse la signature et le jeton est refusé. Il expire au bout de 2~h. Les opérations sensibles (factures, avoirs, paiements, comptes) exigent en plus d'avoir saisi son mot de passe depuis moins de 15~min, sinon il est redemandé ; elles relisent aussi le compte en base, pour qu'un compte désactivé perde aussitôt l'accès.
+  \item \textbf{Cookie} : le jeton est rangé dans un cookie \texttt{HttpOnly} (le JavaScript de la page ne peut pas le lire), \texttt{Secure} (envoyé seulement en HTTPS) et \texttt{SameSite=Strict} (jamais envoyé depuis un autre site). Le front ne garde que le profil.
+  \item \textbf{Autorisation} : à chaque requête, l'API vérifie le jeton puis le niveau exigé par la route (\texttt{exigerNiveau(n)}, \texttt{exigerRole('tresorier')}) ; les services masquent ensuite les informations commerciales (ADR-002). Cacher un bouton dans Angular ne protège rien.
+  \item \textbf{Protections} : contre l'\emph{injection SQL}, des requêtes paramétrées ; contre le \emph{XSS} (un pirate fait exécuter son script dans la page d'un autre utilisateur), Angular affiche les données comme du texte et non comme du code, et la CSP (\emph{Content Security Policy}) envoyée par nginx n'autorise que les scripts du site ; contre le \emph{CSRF} (un site piégé envoie une requête avec votre cookie), \texttt{SameSite=Strict} et la même adresse pour le front et l'API, donc pas de CORS (autorisation donnée à un autre site d'appeler l'API) ; \texttt{helmet}, qui ajoute en une ligne les en-têtes de sécurité usuels d'Express ; au plus 10 essais de connexion par minute et par IP ; PDF limités en taille et en type.
+  \item \textbf{Secrets} : mots de passe de la base et clé du JWT dans des variables d'environnement, jamais dans Git ; \texttt{.env} local ignoré (seul \texttt{.env.example} est versionné) ; variables protégées de GitLab en production.
+  \item \textbf{Transport} : HTTPS chiffre les échanges entre le navigateur et nginx ; personne sur le réseau ne peut lire le mot de passe ou le cookie. La VM n'étant joignable que depuis Polytech ou par VPN (réseau privé virtuel de l'école), Let's Encrypt n'est pas utilisable \hypo{certificat de l'école ou auto-signé}. Sans HTTPS, l'option \texttt{Secure} bloquerait le cookie et la connexion.
+\end{itemize}
+
+\paragraph{Matrice des droits.} Tableau~\ref{tab:droits} de l'\annexeref{sec:droits}, vérifié par les tests rôle $\times$ route de la CI.
+
+\paragraph{Déroulement d'une connexion.} La \figref{fig:sequence} suit une connexion. L'application envoie login et mot de passe à \texttt{POST /api/v1/auth/connexion} (étapes 1--2). L'API lit le compte (3--4), \emph{vérifie elle-même le mot de passe} avec bcrypt, calcule le niveau et renvoie un JWT de 2~h dans un cookie \texttt{HttpOnly} (5--6) : le front n'y a pas accès et ne garde que le profil (7). Le cookie accompagne ensuite chaque requête ; l'API vérifie signature, expiration et niveau requis (8--11). En cas d'échec, un mauvais mot de passe et un login inconnu donnent le même 401\notecodes{200,401}, pour ne pas révéler les comptes (12--13) ; un jeton expiré donne 401 et renvoie vers la connexion (14--16).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, y=0.72cm, scale=0.92, transform shape,
+  part/.style={draw, fill=softgrey, align=center, text width=2.6cm, minimum height=0.8cm},
+  msg/.style={->}, ret/.style={->, dashed},
+  l/.style={above, font=\scriptsize, align=center, inner sep=1.5pt},
+  note/.style={draw, fill=yellow!15, align=left, font=\scriptsize, text width=4.4cm, inner sep=2pt}]
+\def\xu{0}\def\xs{3.8}\def\xa{9.6}\def\xb{14.4}
+\node[part] (U) at (\xu,0) {\textbf{Utilisateur}};
+\node[part] (S) at (\xs,0) {\textbf{Application monopage}\\ {[Angular]}};
+\node[part] (A) at (\xa,0) {\textbf{API REST}\\ {[Express]}};
+\node[part] (B) at (\xb,0) {\textbf{Base}\\ {[PostgreSQL]}};
+\foreach \x in {\xu,\xs,\xa,\xb} \draw[gray] (\x,-0.7) -- (\x,-16.1);
+\draw[msg] (\xu,-1.2) -- node[l]{1. saisit login et mot de passe} (\xs,-1.2);
+\draw[msg] (\xs,-2.0) -- node[l]{2. POST /api/v1/auth/connexion \{login, motDePasse\}} (\xa,-2.0);
+\draw[msg] (\xa,-2.8) -- node[l]{3. SELECT hash, niveau, est\_tresorier WHERE login = \$1} (\xb,-2.8);
+\draw[ret] (\xb,-3.6) -- node[l]{4. ligne du compte (ou aucune)} (\xa,-3.6);
+\node[note, anchor=west] at (\xa+0.2,-4.85) {5. \texttt{bcrypt.compare} : \textbf{le mot de passe est vérifié ici} ; lecture du niveau ; \textbf{signature du JWT} (2 h)};
+\draw[ret] (\xa,-6.6) -- node[l]{6. 200 \{login, niveau, tresorier\}\\ \texttt{Set-Cookie: jeton=\dots; HttpOnly; Secure; SameSite=Strict}} (\xs,-6.6);
+\node[note, anchor=east, text width=3.5cm] at (\xs-0.2,-7.55) {7. le navigateur conserve le cookie ; le profil (sans jeton) va dans un signal};
+\draw[msg] (\xs,-8.6) -- node[l]{8. GET /api/v1/festivals/3/suivi (cookie joint automatiquement)} (\xa,-8.6);
+\node[note, anchor=west] at (\xa+0.2,-9.45) {9. vérifie signature et expiration ; \texttt{exigerNiveau(4)}};
+\draw[msg] (\xa,-10.5) -- node[l]{10. SELECT paramétré} (\xb,-10.5);
+\draw[ret] (\xa,-11.3) -- node[l]{11. 200 JSON} (\xs,-11.3);
+\draw[dashed, red!60] (-1.4,-11.9) -- (15.8,-11.9) node[pos=0.03, below, text=red!60, font=\tiny]{cas d'échec};
+\draw[msg] (\xs,-12.7) -- node[l]{12. POST /api/v1/auth/connexion, mauvais mot de passe} (\xa,-12.7);
+\draw[ret] (\xa,-13.5) -- node[l]{13. 401 IDENTIFIANTS\_INVALIDES (même message si login inconnu)} (\xs,-13.5);
+\draw[msg] (\xs,-14.3) -- node[l]{14. GET /api/v1/reservations, jeton expiré} (\xa,-14.3);
+\draw[ret] (\xa,-15.1) -- node[l]{15. 401 JETON\_EXPIRE} (\xs,-15.1);
+\draw[msg] (\xs,-15.9) -- node[l]{16. redirection vers /connexion} (\xu,-15.9);
+\end{tikzpicture}
+\legende{\lgfleche & appel (méthode et route HTTP, ou requête SQL) & \lgfpoint & réponse\\
+\lgnote & traitement local à la brique & \textcolor{red!60}{- - -} & séparation du cas nominal et des cas d'échec\\}
+\caption[Diagramme de séquence de l'authentification]{[Diagramme de séquence]\protect\footnotemark Authentification puis requête authentifiée ; participants : les briques de la \figref{fig:briques}.}\label{fig:sequence}
+\end{figure}
+
+% ============================================================
+\section{Architecture de déploiement}\label{sec:deploiement}
+La \figref{fig:deploiement} place chaque brique de la \figref{fig:briques} sur la VM du groupe (\texttt{162.38.111.31}, réseau de Polytech ou VPN), où chaque membre a un compte. Docker y est \emph{rootless} (démon d'un utilisateur, sans droits administrateur) : l'application tourne sous le seul compte du responsable du déploiement, \texttt{mathieu.marty}. Les ports sous 1024 n'étant pas publiables en rootless, l'application est servie sur \texttt{https://162.38.111.31:8443}.
+
+
+
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Machine de déploiement : rôle, services et ports}\label{tab:vm}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}p{1.8cm} Y Y Y}
+\toprule
+\textbf{VM} & \textbf{Rôle} & \textbf{Conteneurs / services} & \textbf{Ports exposés} & \textbf{Accessible depuis} \\
+\midrule
+\texttt{162.38.111.31} & Production unique & \texttt{front}, \texttt{api}, \texttt{db} sous le Docker rootless de \texttt{mathieu.marty} ; \texttt{crontab} de sauvegarde & 22 ; 8443 (HTTPS de \texttt{front}) & Réseau Polytech ou VPN ; runner GitLab (22, clé dédiée) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{itemize}[nosep]
+  \item \textenotecodes{200,401}\textbf{Conteneurisation} : Docker rootless (installé par \texttt{dockerd-rootless-setuptool.sh install}) sous le compte \texttt{mathieu.marty}, avec \texttt{loginctl enable-linger} pour qu'il survive à la déconnexion \hypo{linger autorisé} ; trois images (\texttt{front}, \texttt{api}, \texttt{postgres}), Dockerfiles multi-étapes ; un réseau interne ; volumes \texttt{pgdata}, \texttt{regles} et \texttt{certs}, stockés dans \texttt{\textasciitilde/.local/share/docker}.
+  \item \textbf{Environnements} : \texttt{docker-compose.yml} (développement) construit les images, monte le code, lance \texttt{ng serve} et publie 4200, 3000 et 5432 en local ; \texttt{docker-compose.prod.yml} utilise les images du registre et ne publie que le port HTTPS de \texttt{front}.
+  \item \textbf{Persistance et sauvegarde} : sauvegarde quotidienne de la base de données à l'aide de \texttt{pg\_dump} (outil fourni avec PostgreSQL permettant d'exporter le contenu de la base à un instant donné), ainsi qu'archivage du volume \texttt{regles}. Les sauvegardes sont conservées pendant 14 jours, et le dernier dump est copié chaque nuit hors de la VM \hypo{destination}. En cas de perte ou de corruption de la base, la restauration s'effectue à l'aide de \texttt{pg\_restore}, procédure testée avant la soutenance.
+  \item \textbf{Journalisation} : consultation des journaux des conteneurs via \texttt{docker compose logs}, rotation des journaux Docker avec le pilote \texttt{json-file} et journalisation des accès Nginx. Aucune solution de supervision dédiée n'est mise en place.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small, >=Stealth, scale=0.76, transform shape,
+  node/.style={draw, thick, rounded corners, inner sep=9pt},
+  ctr/.style={draw, fill=accent!12, align=center, text width=3.3cm, minimum height=2.2cm, inner sep=3pt},
+  svc/.style={draw, fill=softgrey, align=center, text width=3.2cm, minimum height=1.4cm, inner sep=3pt},
+  vol/.style={draw, cylinder, shape border rotate=90, aspect=0.15, fill=yellow!15, align=center, text width=2.9cm, minimum width=3.3cm, minimum height=1.7cm, inner sep=2pt},
+  lab/.style={font=\footnotesize, align=center, fill=white, inner sep=1.5pt},
+  rel/.style={->, thick}]
+% hors de la VM
+\node[draw, rounded corners=8pt, fill=person, align=center, text width=3.2cm, inner sep=4pt] (nav) at (-6.0,9.8) {\textbf{Navigateur}\\ {\footnotesize[poste de l'utilisateur]}\\ exécute l'application Angular};
+\node[draw, rounded corners, fill=ext, align=center, text width=3.2cm, inner sep=4pt] (gl) at (6.0,9.8) {\textbf{GitLab}\\ {\footnotesize[service externe]}\\ runner partagé, registre d'images};
+% conteneurs
+\node[ctr] (front) at (-6.0,4.4) {\textbf{front}\\ {\footnotesize[conteneur \texttt{nginx:1.27-alpine}]}\\[2pt] \emph{Serveur web} et fichiers Angular ; HTTPS ; reverse proxy \texttt{/api}};
+\node[ctr] (api) at (0,4.4) {\textbf{api}\\ {\footnotesize[conteneur \texttt{node:24-alpine}]}\\[2pt] \emph{API REST}\\ port 3000 (interne)};
+\node[ctr] (db) at (6.0,4.4) {\textbf{db}\\ {\footnotesize[conteneur \texttt{postgres:18-alpine}]}\\[2pt] \emph{Base de données}\\ port 5432 (interne)};
+% données persistantes
+\node[vol] (crt) at (-6.0,1.1) {\textbf{certs}\\ {\footnotesize[volume Docker]}\\ certificat TLS};
+\node[vol] (reg) at (0,1.1) {\textbf{regles}\\ {\footnotesize[volume Docker]}\\ \emph{Fichiers des règles}};
+\node[vol] (pg) at (6.4,1.1) {\textbf{pgdata}\\ {\footnotesize[volume Docker]}\\ fichiers de la base};
+% sauvegarde
+\node[svc] (cron) at (6.0,-2.3) {\textbf{sauvegarde}\\ {\footnotesize[\texttt{crontab} utilisateur]}\\ chaque nuit, 14 jours, copie hors VM};
+\node[vol] (bk) at (0.4,-2.3) {\textbf{backups}\\ {\footnotesize[répertoire de la VM]}\\ dumps compressés};
+% cadres
+\node[node, dashed, fit=(front)(api)(db), inner sep=8pt, label={[font=\footnotesize, anchor=south east, inner sep=2pt]north east:réseau Docker interne \texttt{festival\_net}}] (net) {};
+\coordinate (vmtop) at ($(net.north)+(0,0.75)$);
+\node[node, fit=(vmtop)(net)(crt)(reg)(pg)(cron)(bk), inner sep=10pt, label={[font=\small\bfseries]below:VM du groupe 11, \texttt{162.38.111.31} [Linux, Docker rootless, docker compose]}] (vm) {};
+% relations
+\coordinate (ly) at (0,8.15);
+\draw[rel] (nav) -- (front);
+\node[lab, right=3pt, align=left] at (nav.south |- ly) {charge l'application et appelle l'API\\ {[HTTPS 8443, réseau Polytech ou VPN]}};
+\draw[rel] (gl) -- (gl |- vm.north);
+\node[lab, left=3pt, align=right] at (gl.south |- ly) {déploie : pull des images, \texttt{up -d}\\ {[SSH 22, compte \texttt{mathieu.marty}]}};
+\draw[rel, very thick] (front) -- node[lab, above=2pt, fill=none, text width=2.3cm, font=\scriptsize]{relaie \texttt{/api}\\ {[HTTP, \texttt{api:3000}]}} (api);
+\draw[rel, very thick] (api) -- node[lab, above=2pt, fill=none, text width=2.3cm, font=\scriptsize]{lit et écrit\\ {[SQL, \texttt{db:5432}]}} (db);
+\draw[rel] (front) -- node[lab, right=3pt, align=left]{lit le certificat\\ {[montage]}} (crt);
+\draw[rel] (api) -- node[lab, right=3pt, align=left]{stocke les PDF\\ {[montage]}} (reg);
+\draw[rel] (db.south -| pg.north) -- node[lab, right=2pt, align=left]{stocke\\ {[montage]}} (pg.north);
+\draw[rel] ([xshift=3mm]cron.north west) -- node[lab, left=3pt, align=right, pos=0.12]{lance \texttt{pg\_dump}\\ {[\texttt{docker compose exec}]}} ([xshift=3mm]cron.north west |- db.south);
+\draw[rel] (cron) -- node[lab, above=2pt, align=center]{écrit\\ le dump} (bk);
+\end{tikzpicture}
+\legende{\lgcadreplein & nœud d'infrastructure (VM) & \lgcadre & réseau Docker interne\\
+\lgbrique & conteneur Docker & \tikz[baseline=-0.6ex]\node[draw, fill=softgrey, minimum width=0.7cm, minimum height=0.3cm]{}; & service de la VM hors Docker\\
+\lgcyl{yellow!15} & donnée persistante (volume, répertoire) & \lgpers\ \tikz[baseline=-0.6ex]\node[draw, rounded corners=2pt, fill=ext, minimum width=0.7cm, minimum height=0.3cm]{}; & poste utilisateur ; service externe\\
+\lgfleche & intention [protocole, port] & & \\}
+\caption[Diagramme de déploiement]{[Diagramme de déploiement]\label{fig:deploiement} Périmètre : la VM de production, joignable depuis le réseau de Polytech ou par VPN. Seuls SSH (22) et le port HTTPS de \texttt{front} (8443) sont exposés ; 3000 et 5432 restent internes au réseau Docker ; HTTPS est terminé dans \texttt{front}.}
+\end{figure}
+
+
+% ============================================================
+\section{Build et déploiement (CI/CD)}\label{sec:cicd}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth, scale=0.88, transform shape,
+  st/.style={draw, fill=accent!12, align=center, text width=2.5cm, minimum height=1.3cm, rounded corners},
+  ev/.style={draw, fill=softgrey, align=center, text width=2.2cm, minimum height=1cm}]
+\node[ev] (push) at (0,0) {\textbf{push} ou\\ merge request};
+\node[st] (lint) at (3.4,0) {\textbf{lint}\\ ESLint, Prettier,\\ \texttt{tsc --noEmit}};
+\node[st] (test) at (6.9,0) {\textbf{test}\\ unitaires + API sur PostgreSQL de test};
+\node[st] (build) at (10.4,0) {\textbf{build}\\ images, push registre (tag SHA)};
+\node[st] (dep) at (13.9,0) {\textbf{deploy}\\ SSH, pull, up -d, test de santé};
+\node[st, dashed] (rb) at (13.9,-2.3) {\textbf{rollback}\\ (manuel) redéploie un tag précédent};
+\draw[->] (push) -- node[above, font=\tiny]{déclenche} (lint);
+\draw[->] (lint) -- node[above, font=\tiny]{succès} (test);
+\draw[->] (test) -- node[above, font=\tiny]{succès} (build);
+\draw[->] (build) -- node[above, font=\tiny]{main} (dep);
+\draw[->, dashed] (dep) -- node[right, font=\tiny, align=left]{si la version\\ est défectueuse} (rb);
+\node[font=\tiny, align=left, text width=8cm] at (5.2,-2.0) {Toutes branches et merge requests : lint et test.\\ Branche \texttt{main} seulement : build et deploy.\\ Un échec arrête le pipeline : rien n'est déployé.};
+\end{tikzpicture}
+\legende{\lgevt & événement Git déclencheur & \lgetape & job automatique\\
+\lgetapeman & job manuel & \lgfleche & enchaînement, avec sa condition\\}
+\caption[Pipeline CI/CD]{[Pipeline CI/CD] Périmètre : \texttt{.gitlab-ci.yml}. Étapes dans l'ordre ; environnement cible unique : la production sur la VM.}
+\end{figure}
+
+\begin{itemize}[nosep]
+  \item \textbf{Outil et fichier} : GitLab CI\footnote{CI/CD : intégration et déploiement continus, c'est-à-dire tests et mise en production automatiques à chaque modification.}, \texttt{.gitlab-ci.yml} à la racine.
+  \item \textbf{Déclencheurs} : toute branche et merge request (lint, test) ; \texttt{main}, protégée (build, deploy) ; tags \texttt{dat-v*} sans job applicatif.
+  \item \textbf{Étapes} : \emph{lint} (ESLint, typage) ; \emph{test} (unitaires et API : droits, non-fuite, capacité concurrente, immuabilité, sur un PostgreSQL du pipeline ; couverture minimale 70~\% \hypo{seuil}) ; \emph{build} (images) ; \emph{deploy}, qui échoue si \texttt{GET /api/v1/sante} ne répond pas 200\notecodes{200} en 60~s. Tout échec arrête le pipeline.
+  \item \textbf{Artefacts et registre} : images \texttt{api} et \texttt{front} étiquetées par le SHA\footnote{SHA : empreinte qui identifie un commit Git.} court ; rapports de tests gardés 7 jours.
+  \item \textbf{Accès à la VM} : compte \texttt{mathieu.marty} (pas de \texttt{sudo}, donc pas d'utilisateur dédié) ; une clé SSH\footnote{SSH : protocole de connexion à distance chiffrée.} réservée à la CI, ajoutée à son \texttt{authorized\_keys} et stockée dans une variable GitLab de type fichier ; empreinte de la VM dans \texttt{known\_hosts}, pour vérifier que c'est bien elle qui répond. Le runner doit pouvoir joindre la VM \hypo{runner sur le réseau de Polytech}.
+  \item \textbf{Secrets et configuration} : variables protégées et masquées (\texttt{SSH\_KEY}, \texttt{JWT\_SECRET}, \texttt{POSTGRES\_PASSWORD}, jeton du registre), écrites dans le \texttt{.env} de la VM par \emph{deploy} ; \texttt{.env.example} versionné, \texttt{.env} local en développement.
+  \item \textbf{Retour arrière} : job manuel \emph{rollback} avec \texttt{TAG=<sha précédent>} (\texttt{pull} puis \texttt{up -d}) ; les migrations étant additives, l'ancienne version fonctionne sur le nouveau schéma ; sinon, restauration de la sauvegarde.
+\end{itemize}
+
+% ============================================================
+\section{Décisions d'architecture (ADR)}
+
+Le \tabref{tab:adr} résume les décisions. Fiches complètes en \annexeref{sec:adr}, aussi versionnées dans \texttt{docs/adr/}.
+
+\begin{center}\scriptsize
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Registre des décisions d'architecture}\label{tab:adr}
+\begin{tabularx}{\textwidth}{l Y l l}
+\toprule
+\textbf{ADR} & \textbf{Décision} & \textbf{Statut} & \textbf{Date} \\
+\midrule
+ADR-001 & Rôles hiérarchiques à niveaux et rôle trésorier parallèle & Acceptée & 14/10/2026 \\
+ADR-002 & Validation de la réservation et masquage en liste blanche & Acceptée & 14/10/2026 \\
+ADR-003 & Facturation réservée au trésorier, facture immuable & Acceptée & 14/10/2026 \\
+ADR-004 & Numéro retiré : correction d'erreur tracée dans le journal & Retiré & 23/10/2026 \\
+ADR-005 & Back-end en quatre couches (routes, contrôleurs, services, dépôts) & Acceptée & 24/10/2026 \\
+ADR-006 & JWT en cookie HttpOnly, durée selon l'opération & Proposée & révisée le 10/11/2026 \\
+ADR-007 & Facture : instantané des lignes, immuabilité garantie en base & Proposée & 23/10/2026 \\
+ADR-008 & Contrôle de capacité par verrouillage transactionnel & Proposée & 23/10/2026 \\
+ADR-009 & Statut « considéré absent » calculé à la lecture & Acceptée & 24/10/2026 \\
+ADR-010 & Images versionnées, Docker rootless sur la VM & Acceptée & 24/10/2026 \\
+ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
+ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Proposée & 24/10/2026 \\
+ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
+ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
+ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+
+% ============================================================
+\section{Limites et évolutions}
+\begin{itemize}[nosep]
+  \item \textbf{Limites} : une seule VM ; jeton non révocable 2~h hors opérations sensibles (ADR-006).
+  \item \textbf{Passage à l'échelle ($\times$100)} : API dupliquée, CDN, réplica PostgreSQL.
+\end{itemize}
+
+% ============================================================
+\newpage
+\appendix
+\section*{Annexes}
+\addcontentsline{toc}{section}{Annexes}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+{\renewcommand{\section}[2]{\subsection*{#2}}%
+\listoffigures
+\listoftables}
+\addcontentsline{toc}{subsection}{Liste des figures et des tableaux}
+
+\subsection{Fiches ADR}\label{sec:adr}
+{\renewcommand{\subsection}[1]{\subsubsection*{#1}}%
+\input{adr-fiches}}
+
+\subsection{Glossaire}
+\paragraph{Sigles et abréviations.}
+\begin{description}[nosep,leftmargin=2.2cm,font=\normalfont\ttfamily]
+  \item[ADR] \emph{Architecture Decision Record}, fiche de décision d'architecture
+  \item[API] \emph{Application Programming Interface}, interface de programmation
+  \item[C4] \emph{Context, Containers, Components, Code}, modèle de diagrammes d'architecture
+  \item[CI/CD] intégration et déploiement continus
+  \item[CORS] \emph{Cross-Origin Resource Sharing}, règles d'accès entre origines
+  \item[CRM] \emph{Customer Relationship Management}, gestion de la relation client
+  \item[CSP] \emph{Content Security Policy}, politique de sécurité du contenu
+  \item[CSRF] \emph{Cross-Site Request Forgery}, requête falsifiée depuis un autre site
+  \item[DAT] Document d'Architecture Technique
+  \item[FK / PK] clé étrangère (\emph{foreign key}) / clé primaire (\emph{primary key})
+  \item[HTTP(S)] protocole d'échange du Web (chiffré par TLS)
+  \item[JSON] \emph{JavaScript Object Notation}, format d'échange de données
+  \item[JWT] \emph{JSON Web Token}, jeton d'authentification signé
+  \item[LTS] \emph{Long Term Support}, version à support long
+  \item[ORM] \emph{Object-Relational Mapping}, outil de correspondance objet-relationnel (non utilisé)
+  \item[REST] \emph{Representational State Transfer}, style d'API fondé sur des ressources
+  \item[SHA] empreinte qui identifie un commit Git
+  \item[SPA] \emph{Single Page Application}, application monopage
+  \item[SQL] \emph{Structured Query Language}, langage de requête relationnel
+  \item[SSH] \emph{Secure Shell}, connexion à distance chiffrée
+  \item[TLS] \emph{Transport Layer Security}, chiffrement des échanges
+  \item[TIMESTAMPTZ] \emph{timestamp with time zone}, date et heure avec fuseau horaire (type PostgreSQL)
+  \item[UML] \emph{Unified Modeling Language}, notation de modélisation
+  \item[VM] \emph{Virtual Machine}, machine virtuelle
+  \item[VPN] \emph{Virtual Private Network}, réseau privé virtuel
+  \item[XSS] \emph{Cross-Site Scripting}, injection de script dans une page
+\end{description}
+
+\paragraph{Termes du domaine.}
+\begin{description}[nosep,leftmargin=4cm,style=nextline]
+  \item[Structure] Entreprise ou association connue de l'application ; peut être éditeur, distributeur et exposant à la fois.
+  \item[Éditeur] Structure qui publie des jeux.
+  \item[Distributeur] Structure qui distribue des jeux (indicateur \texttt{distributeur} des données fournies) \hypo{rôle exact}.
+  \item[Exposant] Structure qui réserve un espace sur un festival : éditeur, prestataire qui anime pour des éditeurs, ou l'association elle-même (réservation non facturée).
+  \item[Réservation] Dossier d'un exposant pour un festival : workflow de suivi, tables par zone, remises, repas, jeux, factures.
+  \item[Zone tarifaire] Partie d'un festival avec un prix de table, une capacité et une remise de précommande.
+  \item[Zone du plan] Emplacement physique rattaché à une zone tarifaire, où sont placés les jeux.
+  \item[Contact de suivi] Prise de contact datée avec un exposant pour un festival, avec notes.
+  \item[Rôles] Administrateur, commercial (le client dit aussi « super organisateur »), gestionnaire de plan, gestionnaire de jeux, membre de l'organisation, trésorier (section~1 et ADR-001).
+  \item[Visiteur] Personne qui consulte la liste des festivals et leurs détails, sans compte.
+\end{description}
+
+\subsection{Matrice des droits}\label{sec:droits}
+É = lecture et édition ; L = lecture ; -- = aucun accès. Chaque compte a un niveau de 1 à 5 ; le trésorier est un indicateur qui s'ajoute à ce niveau (ADR-013).
+{\small
+\begin{xltabular}{\textwidth}{Y c c c c c c}
+\caption{Matrice des droits par rôle}\label{tab:droits}\\
+\toprule
+\textbf{Donnée ou action} & \textbf{Adm.} & \textbf{Com.} & \textbf{Plan} & \textbf{Jeux} & \textbf{Memb.} & \textbf{Trés.} \\
+\midrule
+\endfirsthead
+\caption[]{Matrice des droits par rôle (suite)}\\
+\toprule
+\textbf{Donnée ou action} & \textbf{Adm.} & \textbf{Com.} & \textbf{Plan} & \textbf{Jeux} & \textbf{Memb.} & \textbf{Trés.} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Comptes et attribution des rôles & É & -- & -- & -- & -- & -- \\
+Festivals, zones tarifaires et zones du plan & É & L & L & L & L & L \\
+Structures (éditeurs, distributeurs, exposants) & É & É & L & L & L & L \\
+Contacts, contacts de suivi, notes & É & É & -- & -- & -- & L \\
+Réservation : tables, remises, repas, workflow, validation & É & É & -- & -- & -- & L \\
+Réservation validée : tables par zone, jeux, plan & É & É & L & L & L & L \\
+Ajout des jeux, affectation aux tables et au plan & É & É & É & L & L & L \\
+Fiches des jeux & É & É & É & É & L & L \\
+Factures et paiements & L & L & -- & -- & -- & É \\
+\end{xltabular}}
+Factures et paiements comprennent les avoirs (ADR-014). Un administrateur peut aussi porter l'indicateur trésorier (Q29) : il a alors les droits de la colonne « Trés. ». Sans cet indicateur, il ne fait que lire les factures, ce qui sépare l'administration de la comptabilité. L'API applique exactement cette règle : les routes de facturation exigent l'indicateur trésorier (\texttt{exigerRole('tresorier')}), quel que soit le niveau.
+
+
+
+\subsection{Les niveaux du modèle C4}\label{sec:c4}
+\textbf{Le modèle C4 (Context, Containers, Components, Code)} décrit un système par zooms successifs. Le DAT n'utilise que les deux premiers niveaux ; le niveau~3 est couvert par le texte de la section~\ref{sec:applicative} et le niveau~4 par le dépôt.
+{\small
+\begin{xltabular}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} Y >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.3cm}}
+\caption{Les quatre niveaux du modèle C4 et leur usage dans ce DAT}\label{tab:c4}\\
+\toprule
+\textbf{Niveau} & \textbf{Ce qu'il montre} & \textbf{Public visé} & \textbf{Dans ce DAT} \\
+\midrule
+\endfirsthead
+\caption[]{Les quatre niveaux du modèle C4 (suite)}\\
+\toprule
+\textbf{Niveau} & \textbf{Ce qu'il montre} & \textbf{Public visé} & \textbf{Dans ce DAT} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1. Contexte & Le système vu de l'extérieur : une seule boîte, ses utilisateurs et les systèmes externes avec lesquels il interagit ; ni technologie ni protocole. & Tout le monde, y compris les non-techniciens. & Oui : \figref{fig:contexte}, section~3.1. \\
+\addlinespace
+2. Briques logicielles (\emph{containers}) & L'intérieur du système : les applications et les stockages de données, leurs technologies et la façon dont ils communiquent ; aucun élément de déploiement. & Architectes, développeurs, exploitation. & Oui : \figref{fig:briques}, section~3.2 ; déploiement à part, \figref{fig:deploiement}. \\
+\addlinespace
+3. Composants & L'intérieur d'une brique : ses modules principaux et leurs responsabilités. & Architectes et développeurs. & Non dessiné : couches décrites en section~\ref{sec:applicative}, p.~\pageref{sec:applicative}. \\
+\addlinespace
+4. Code & Classes, fonctions, tables. & Développeurs. & Non : laissé au dépôt ; schéma de données en \figref{fig:donnees}. \\
+\end{xltabular}}
+
+\subsection{Besoins, règles de gestion et cas d'utilisation}\label{sec:besoins}
+\input{besoins-contenu}
+
+\subsection{Comptes rendus des entrevues}\label{sec:entrevues}
+Questions posées au client et ses réponses, reportées dans le document de besoin (\texttt{docs/besoin.tex}). Les questions 1 à 19 datent de l'entrevue du 07/10/2026, les questions 20 à 26 de l'entrevue du 23/10/2026, et les questions 27 à 30 du retour de l'enseignant du 10/11/2026.
+\input{entrevues-table}
+
+\subsection{Liste complète des endpoints}\label{sec:endpoints}
+Préfixe \texttt{/api/v1}. Rôle minimal entre parenthèses : un rôle inclut les rôles inférieurs (« commercial » vaut aussi pour l'administrateur) ; le trésorier, hors hiérarchie, est cité à part. Une suppression refusée parce que des données y font référence renvoie 409. La dernière colonne donne les codes de réponse possibles\notecodes{200,201,204,400,401,403,404,409,413,429,503}.
+{\scriptsize
+\begin{xltabular}{\textwidth}{>{\ttfamily\raggedright\arraybackslash}p{1.8cm} >{\ttfamily\raggedright\arraybackslash}p{3.6cm} Y >{\raggedright\arraybackslash}p{1.9cm}}
+\caption{Liste complète des endpoints de l'API}\label{tab:endpoints}\\
+\toprule
+\textbf{\normalfont Méthode} & \textbf{\normalfont Chemin} & \textbf{Description} & \textbf{Codes} \\
+\midrule
+\endfirsthead
+\caption[]{Liste complète des endpoints de l'API (suite)}\\
+\toprule
+\textbf{\normalfont Méthode} & \textbf{\normalfont Chemin} & \textbf{Description} & \textbf{Codes} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\textbf{Authentification}} \\*
+POST & /auth/\allowbreak connexion & Connexion, pose le cookie (public) & 200, 400, 401, 429 \\
+POST & /auth/\allowbreak deconnexion & Déconnexion, efface le cookie & 204 \\
+GET & /auth/\allowbreak moi & Profil du compte connecté (login, niveau, trésorier) & 200, 401 \\
+POST & /auth/\allowbreak confirmation & Ressaisie du mot de passe avant une opération sensible ; renvoie un nouveau jeton (ADR-006) & 200, 400, 401, 429 \\
+PATCH & /auth/\allowbreak moi/\allowbreak mot-de-passe & Changement de son propre mot de passe (tout compte connecté) \hypo{le membre peut-il modifier lui-même son compte ?} & 204, 400, 401 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Comptes (ADR-013)}} \\*
+GET, POST & /utilisateurs & Liste ; création d'un compte avec son niveau et l'indicateur trésorier (admin) & 200, 201, 400, 401, 403, 409 \\
+GET, PUT & /utilisateurs/\allowbreak :id & Détail ; modification du niveau ou de l'indicateur ; le dernier administrateur ne peut pas être rétrogradé (admin) & 200, 400, 401, 403, 404, 409 \\
+PATCH & /utilisateurs/\allowbreak :id/\allowbreak desactivation & Désactivation d'un compte, qui garde son historique (admin) & 200, 401, 403, 404, 409 \\
+DELETE & /utilisateurs/\allowbreak :id & Suppression d'un compte qui n'a encore aucune action enregistrée, sinon 409 (admin) & 204, 401, 403, 404, 409 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Festivals et zones}} \\*
+GET & /festivals & Liste des festivals, cartes avec tables disponibles (public) & 200 \\
+POST & /festivals & Création ; avec \texttt{copieDe}, recopie un festival précédent selon la règle « Copie d'un festival » de l'\annexeref{sec:besoins} (admin) & 201, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id & Détail et disponibilités (public) & 200, 404 \\
+PUT, DELETE & /festivals/\allowbreak :id & Modification ; suppression refusée (409) si des réservations existent (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Forme publique (nom, capacité, tables restantes) pour le visiteur ; prix et remise dès le niveau membre & 200, 404 \\
+POST & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Création d'une zone tarifaire (admin) & 201, 400, 401, 403, 404 \\
+PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-tarifaires/\allowbreak :zoneId & Modification ; suppression refusée (409) si la zone est réservée (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id/\allowbreak zones-plan & Zones du plan (public) & 200, 404 \\
+POST & /festivals/\allowbreak :id/\allowbreak zones-plan & Création d'une zone du plan (admin) & 201, 400, 401, 403, 404 \\
+PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-plan/\allowbreak :zoneId & Modification ; suppression refusée (409) si des jeux y sont placés (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id/\allowbreak suivi & Tableau de suivi des exposants du festival (commercial) & 200, 401, 403, 404 \\
+GET & /festivals/\allowbreak :id/\allowbreak jeux & Jeux du festival avec leur zone du plan, triables (membre) & 200, 401, 403, 404 \\
+GET & /festivals/\allowbreak :id/\allowbreak factures & Factures du festival et leur état (commercial, trésorier) & 200, 401, 403, 404 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Structures, contacts et jeux}} \\*
+GET, POST & /structures & Liste filtrée par rôle (membre) ; création (commercial) & 200, 201, 400, 401, 403 \\
+GET, PUT, DELETE & /structures/\allowbreak :id & Détail (membre) ; modification ; suppression refusée (409) si la structure a des réservations ou des jeux (commercial) & 200, 204, 400, 401, 403, 404, 409 \\
+GET, POST & /structures/\allowbreak :id/\allowbreak contacts & Contacts de la structure (lecture commercial et trésorier) ; ajout (commercial) & 200, 201, 400, 401, 403, 404 \\
+PUT, DELETE & /structures/\allowbreak :id/\allowbreak contacts/\allowbreak :contactId & Modification, suppression d'un contact (commercial) & 200, 204, 400, 401, 403, 404 \\
+GET, POST & /jeux & Liste triable, filtrable par éditeur (\texttt{?editeur=}\dots) (membre) ; création (gestionnaire de jeux) & 200, 201, 400, 401, 403 \\
+GET, PUT, DELETE & /jeux/\allowbreak :id & Détail (membre) ; modification ; suppression refusée (409) si le jeu est présenté sur un festival (gestionnaire de jeux) & 200, 204, 400, 401, 403, 404, 409 \\
+GET, PUT & /jeux/\allowbreak :id/\allowbreak regles & Téléchargement du PDF des règles (membre) ; dépôt ou remplacement, taille et type contrôlés (gestionnaire de jeux) (ADR-012) & 200, 400, 401, 403, 404, 413 \\
+GET & /types-jeu & Types de jeu (membre) & 200, 401 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Réservations}} \\*
+GET, POST & /reservations & Liste filtrée par festival : forme complète au niveau 4 ou pour le trésorier, forme publique des seules réservations validées sinon (ADR-002) ; création (commercial) & 200, 201, 400, 401, 403, 409 \\
+GET, PUT & /reservations/\allowbreak :id & Détail (mêmes formes) ; modification des tables, remises et notes (commercial) & 200, 400, 401, 403, 404, 409 \\
+PATCH & /reservations/\allowbreak :id/\allowbreak statut & Changement de statut du workflow (commercial) & 200, 400, 401, 403, 404 \\
+PATCH & /reservations/\allowbreak :id/\allowbreak validation & Validation (commercial) & 200, 401, 403, 404, 409 \\
+PATCH & /reservations/\allowbreak :id/\allowbreak annulation & Annulation, sans suppression ; les factures émises sont annulées ou passent « à rembourser » (commercial) & 200, 401, 403, 404, 409 \\
+GET, POST & /reservations/\allowbreak :id/\allowbreak contacts-suivi & Historique des contacts de suivi (commercial, trésorier) ; ajout d'un contact daté (commercial) & 200, 201, 400, 401, 403, 404 \\
+GET, PUT & /reservations/\allowbreak :id/\allowbreak jeux & Jeux, parts de table et placement, seulement après validation (lecture membre, écriture gestionnaire de plan) & 200, 400, 401, 403, 404, 409 \\
+PUT & /reservations/\allowbreak :id/\allowbreak repas & Repas des exposants (commercial) & 200, 400, 401, 403, 404 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Facturation (ADR-003, ADR-007, ADR-014), avec ré-authentification de moins de 15~min}} \\*
+GET, POST & /reservations/\allowbreak :id/\allowbreak factures & Factures et avoirs de la réservation (lecture commercial et trésorier) ; création d'une facture, numérotée à la suite (trésorier) & 200, 201, 401, 403, 404, 409 \\
+GET & /factures/\allowbreak :id/\allowbreak pdf & PDF d'une facture ou d'un avoir, regénéré depuis la pièce figée (commercial, trésorier) & 200, 401, 403, 404 \\
+PATCH & /factures/\allowbreak :id/\allowbreak annulation & Annulation par un avoir numéroté ; la facture passe « annulée », ou « à rembourser » si elle était payée (trésorier) & 200, 401, 403, 404, 409 \\
+PATCH & /factures/\allowbreak :id/\allowbreak remboursement & Remboursement effectué (trésorier) & 200, 401, 403, 404, 409 \\
+GET, POST & /factures/\allowbreak :id/\allowbreak paiements & Paiements (lecture commercial et trésorier) ; enregistrement (trésorier) & 200, 201, 400, 401, 403, 404, 409 \\
+PATCH & /paiements/\allowbreak :id/\allowbreak refus & Chèque refusé : paiement marqué refusé, réservation annulée, structure marquée cliente douteuse, dans une même transaction (trésorier) & 200, 401, 403, 404, 409 \\
+\addlinespace
+\multicolumn{4}{@{}l}{\textbf{Exploitation}} \\*
+GET & /sante & Test de santé utilisé par le déploiement (public) ; 503 si la base ne répond pas & 200, 503 \\
+\end{xltabular}}
+
+\subsection{Rôle des tables du modèle de données}\label{sec:tables}
+Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter à confusion.
+{\small
+\begin{xltabular}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} Y}
+\caption{Rôle des tables qui peuvent prêter à confusion}\label{tab:tables}\\
+\toprule
+\textbf{Table} & \textbf{Ce qu'elle représente} \\
+\midrule
+\endfirsthead
+\caption[]{Rôle des tables qui peuvent prêter à confusion (suite)}\\
+\toprule
+\textbf{Table} & \textbf{Ce qu'elle représente} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{structure} & Une entreprise ou une association, quel que soit son rôle. Les indicateurs \texttt{est\_editeur}, \texttt{est\_distributeur}, \texttt{est\_exposant}, \texttt{est\_association} disent ce qu'elle est ; une même structure peut en cumuler plusieurs (ADR-011). \\
+\addlinespace
+\texttt{contact} & Une \emph{personne} chez une structure (nom, téléphones, fonction). Elle existe d'un festival à l'autre. \\
+\addlinespace
+\texttt{contact\_suivi} & Un \emph{événement} : une prise de contact datée avec un exposant, pour un festival donné, avec ses notes et le compte qui l'a faite. C'est l'historique CRM, qui fournit la date du dernier contact. \\
+\addlinespace
+\texttt{reservation} & Le \emph{dossier} d'un exposant pour un festival, créé dès le premier contact, même s'il ne réserve jamais rien. Il porte le statut du workflow, les remises, les repas, les notes et la validation. Une seule réservation par exposant et par festival. \\
+\addlinespace
+\texttt{reservation\_zone} & Les tables réservées par zone tarifaire : une ligne par couple (réservation, zone), d'où sa clé primaire composée. C'est elle qui sert au calcul du prix et des tables restantes. \\
+\addlinespace
+\texttt{reservation\_jeu} & Les jeux présentés par une réservation, avec le nombre d'exemplaires, la part de table occupée (0,5 si deux jeux partagent une table) et la zone du plan où ils sont placés. \\
+\addlinespace
+\texttt{zone\_tarifaire} / \texttt{zone\_plan} & La zone tarifaire fixe le \emph{prix} et la capacité ; la zone du plan est un \emph{emplacement} physique, rattaché à une zone tarifaire, où l'on place les jeux. \\
+\addlinespace
+\texttt{facture} / \texttt{facture\_ligne} & La facture porte le numéro, le total, le statut et les coordonnées figées de l'exposant. Ses lignes sont copiées de la réservation au moment de l'émission et ne changent plus : chaque facture garde ses propres lignes, et une nouvelle facture reçoit les siennes (ADR-007). \\
+\addlinespace
+\texttt{paiement} & Un règlement (virement ou chèque) d'une facture ; une facture peut en avoir plusieurs. Un chèque refusé est marqué \texttt{refuse}, sans suppression. \\
+\addlinespace
+\texttt{utilisateur} & Un compte de l'association (pas un exposant). \texttt{niveau} vaut 1 (membre) à 5 (administrateur) ; \texttt{est\_tresorier} ajoute le rôle trésorier (ADR-013). Les autres tables y renvoient pour dater et attribuer chaque action (Q20). \\
+\end{xltabular}}
+
+\subsection{Script SQL initial}\label{sec:sql}
+\lstinputlisting{001_initial.sql}
+
+\subsection{Journal des évolutions}\label{sec:journal}
+{\small
+\begin{xltabular}{\textwidth}{l l Y Y l}
+\caption{Journal des évolutions du DAT}\label{tab:journal}\\
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Évolution} & \textbf{Raison} & \textbf{Type} \\
+\midrule
+\endfirsthead
+\caption[]{Journal des évolutions du DAT (suite)}\\
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Évolution} & \textbf{Raison} & \textbf{Type} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{dat-v1} (brouillon) & 09/10/2026 & Version initiale & Cadrage avant le code & -- \\
+\addlinespace
+\texttt{dat-v1} & 15/10/2026 & ADR-001 à ADR-003 ; correction des cardinalités réservation--facture et facture--paiement du schéma (ex-ADR-004) & Précisions du client sur les rôles ; relecture & décidée ; correction \\
+\addlinespace
+\texttt{dat-v1.1} & 23/10/2026 & Restructuration selon la trame (C4, sécurité, déploiement, CI/CD) ; ADR au format critères et options ; ADR-005 à ADR-011 proposés ; notion d'exposant ; lignes de facture ; correction du SQL ; légende, types et libellés sur tous les diagrammes & Conformité à la trame et à la checklist C4 ; notion d'exposant introduite par le client ; données fournies & décidée \\
+\addlinespace
+\texttt{dat-v1.1} & 23/10/2026 & Réponses de l'entrevue du 23/10 (Q20 à Q25) intégrées ; note datée ajoutée à l'ADR-003 & Entrevue client & décidée \\
+\addlinespace
+\texttt{dat-v1.2} & 24/10/2026 & VM du groupe (\texttt{162.38.111.31}) : Docker rootless sous un compte, accès réseau Polytech ou VPN ; HTTPS sans Let's Encrypt ; accès CI par clé dédiée (ADR-010 amendé) & Caractéristiques de la VM fournie & décidée \\
+\addlinespace
+\texttt{dat-v1.2} & 24/10/2026 & ADR-012 : stockage des PDF (règles et factures) & Choix jusque-là implicite & décidée \\
+\addlinespace
+\texttt{dat-v1.2} & 24/10/2026 & ADR-005 révisé et accepté : quatre couches (routes, contrôleurs, services, dépôts) au lieu de trois & Une seule responsabilité par couche ; organisation proposée par la trame & décidée \\
+\addlinespace
+\texttt{dat-v1.2} & 24/10/2026 & ADR-013 : table \texttt{utilisateur\_role} remplacée par \texttt{utilisateur.niveau} et \texttt{est\_tresorier} ; modèle de données complété (liens vers \texttt{utilisateur}, attributs des jeux) ; annexe sur le rôle des tables & Simplification ; trésorier bloqué en lecture avec l'ancien modèle & décidée \\
+\addlinespace
+\texttt{dat-v1.2} & 24/10/2026 & ADR-009, ADR-010 et ADR-011 acceptés par l'équipe & Relecture des ADR proposés & décidée \\
+\addlinespace
+\texttt{dat-v1.3} & 24/10/2026 & Liste des endpoints corrigée : règles PDF, historique des contacts de suivi, droits du trésorier, forme publique des zones tarifaires, désactivation des comptes, suppressions refusées (409), routes de collection et d'élément séparées & Relecture de cohérence avec le DAT & correction \\
+\addlinespace
+\texttt{dat-v1.3} & 24/10/2026 & Visiteur sans compte confirmé par le client (entrevue du 23/10, Q26) ; explications des ADR-002 (liste blanche) et ADR-004 (numéro retiré) reformulées, sans changer les décisions & Précision du client ; clarté & décidée \\
+\addlinespace
+\texttt{dat-v1.3} & 24/10/2026 & Codes HTTP par route dans la liste des endpoints ; route de changement de son propre mot de passe ; règle de copie d'un festival précisée ; tableau des niveaux C4 sécable & Relecture & décidée \\
+\addlinespace
+\texttt{dat-v1.4} & 10/11/2026 & Validation des requêtes sans \texttt{zod} (note à l'ADR-005) ; bibliothèque \texttt{bcryptjs} & Charge de travail : un outil de moins à maîtriser & décidée \\
+\addlinespace
+\texttt{dat-v1.4} & 10/11/2026 & Retour de l'enseignant (Q27 à Q30) : ADR-006 révisé (session de 2~h, ré-authentification pour les opérations sensibles) ; ADR-014 (numérotation continue, avoirs) ; administrateur trésorier (matrice, note à l'ADR-003) ; prix des repas par festival ; règle de copie limitée au paramétrage ; port HTTPS 8443 ; copie des sauvegardes hors de la VM & Entrevue du 10/11/2026 & décidée \\
+\addlinespace
+\texttt{dat-v1.5} & 19/11/2026 & Nouvelle charte graphique « Plateau » (logo en tuiles, polices, couleurs) adoptée par l'équipe ; Tailwind CSS pour les styles du front (ADR-015) ; nouveau logo sur la page de titre & Accord de l'équipe : charte d'origine peu lisible (texte crème sur rose), styles à partager & décidée \\
+\end{xltabular}}
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}). Aucun écart subi à ce stade. Chaque écart sera décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+
+\end{document}

@@ -1,0 +1,190 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambule}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Besoin - Application de gestion de festival}
+\fancyhead[R]{\small \texttt{docs/besoin.tex}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Les contenus partagés avec le DAT deviennent ici des sections numérotées
+\newcommand{\titrebesoin}[1]{\section{#1}}
+
+\begin{document}
+
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}\centering
+\vspace*{-0.5cm}
+\noindent\logo{logos/logo-polytech}{2cm}{Logo Polytech Montpellier}\hfill\logo{logos/logo-um}{2cm}{Logo Université de Montpellier}\par
+\vspace{1.5cm}
+{\large \textsc{Polytech Montpellier}}\\[0.3em]
+{\normalsize Université de Montpellier -- Année universitaire 2026--2027}
+\vspace{1.8cm}
+
+{\color{accent}\rule{\textwidth}{1.2pt}}\\[1.2em]
+{\Huge\bfseries Document de besoin\par}
+\vspace{0.8em}
+{\LARGE Application de gestion de festival\par}
+\vspace{0.4em}
+{\large Festival de jeux de société\par}
+\vspace{1em}
+{\color{accent}\rule{\textwidth}{1.2pt}}
+\vspace{1.2cm}
+
+\logo{logos/logo-festivals}{1.7cm}{Logo de l'application}\\[0.6em]
+{\small Client : association « Festival de jeux de société »\par}
+\vspace{1.2cm}
+
+{\large\bfseries Équipe projet (groupe 11)}\\[0.8em]
+{\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
+\vfill
+\begin{tabular}{rl}
+  \textbf{Dernière mise à jour :} & 10/11/2026 (après le retour de l'enseignant)\\
+  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.5}\\
+  \textbf{Dépôt Git :} & {\scriptsize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
+  \textbf{Statut :} & document de référence, mis à jour après chaque entrevue\\
+\end{tabular}
+\vspace{1cm}
+\end{titlepage}
+
+\setcounter{page}{1}
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Objet du document}
+Ce document rassemble le besoin du client tel que l'équipe l'a compris : les notes de la première entrevue, les précisions obtenues ensuite, et les questions encore ouvertes. Conformément à l'énoncé, il \textbf{fait référence en cas de désaccord avec le client} ; le DAT en découle. Le format LaTeX a été accepté par l'enseignant à la place du fichier \texttt{docs/besoin.md} prévu par l'énoncé.
+
+Règles de tenue :
+\begin{itemize}[nosep]
+  \item le document est mis à jour après chaque entrevue, avant toute modification du DAT ou du code ;
+  \item chaque précision du client est datée et numérotée (Q1, Q2\dots) dans le \tabref{tab:entrevues} ;
+  \item ce que l'équipe a déduit, sans réponse explicite du client, est signalé par la mention \hypo{\dots} ;
+  \item les besoins (BF), les règles de gestion et les cas d'utilisation sont partagés avec le DAT (même fichier source), pour ne jamais diverger ;
+  \item l'historique des modifications est tenu en section~\ref{sec:journal-besoin} (p.~\pageref{sec:journal-besoin}).
+\end{itemize}
+
+% ============================================================
+\section{Contexte et objectif}
+Un festival de jeux permet aux visiteurs de découvrir et d'essayer des jeux de société. Des tables et des espaces de jeu sont répartis dans tout le festival ; ils sont animés soit par des bénévoles, soit par les éditeurs eux-mêmes. Tous sont loués par l'association à des \emph{exposants}, et la tarification se fait à la table (les m\textsuperscript{2} sont convertis en tables).
+
+\paragraph{Objectif.} Une application qui permet aux organisateurs de gérer tout le cycle des réservations d'espaces par les exposants, du premier contact à la facturation et au suivi des paiements, pour plusieurs festivals, en basculant de l'un à l'autre. Le client précise que c'est à la fois un outil de \textbf{CRM} (suivi des exposants et des éditeurs, festival par festival) et un outil de \textbf{réservation}.
+
+\paragraph{Les exposants.} La notion d'exposant a été introduite par le client après la première entrevue. Un exposant est une structure qui réserve un espace, ce n'est pas forcément un éditeur :
+\begin{itemize}[nosep]
+  \item un \textbf{éditeur} réserve des tables, est facturé et présente ses jeux ;
+  \item l'\textbf{association elle-même} se réserve des espaces : la réservation sert à suivre les tables disponibles et à localiser la zone sur le plan, sans jeux associés ni facturation (l'espace est offert) ;
+  \item un \textbf{prestataire} loue un espace pour animer les jeux d'un ou plusieurs éditeurs : il n'est pas éditeur et n'est lié à aucun jeu, mais il est facturé et des jeux sont associés à sa réservation.
+\end{itemize}
+
+% ============================================================
+\section{Acteurs et rôles}
+Les utilisateurs de l'association se connectent par login et mot de passe. Selon le client, les rôles sont « descendants » : chaque rôle peut faire ce que font les rôles situés en dessous ; les noms sont libres et plusieurs comptes peuvent avoir le même rôle.
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Rôles décrits par le client}\label{tab:roles-besoin}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} Y}
+\toprule
+\textbf{Rôle (nom retenu)} & \textbf{Ce que le client attend} \\
+\midrule
+Administrateur & Seul à créer les festivals et les comptes et à attribuer les rôles ; peut tout faire. \\
+Commercial (« super organisateur ») & Seul à gérer la relation client : crée les réservations, prend des notes, fait avancer le workflow, applique les remises et valide la réservation. Voit toutes les réservations, pas seulement les siennes (Q24). \\
+Gestionnaire de plan & Ne voit plus les informations commerciales (remises, notes de discussion), seulement la réservation finale ; ajoute les jeux à la réservation, les affecte aux tables puis aux zones du plan. \\
+Gestionnaire de jeux & Crée et modifie les fiches des jeux, mais pas les exposants ni les éditeurs. \\
+Membre de l'organisation & Consulte toutes les données de l'organisation, sans rien modifier et sans informations commerciales. \\
+Trésorier (rôle parallèle) & Crée la facture à partir de la réservation (elle ne bouge plus ensuite), l'annule, la rembourse et note son paiement ; voit tout comme les autres membres (Q21). \\
+Visiteur & Consulte la liste des festivals et leurs détails, sans compte (confirmé, Q26). \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+Les bénévoles (environ 300) n'ont pas de compte et ne sont pas gérés (Q15, Q18).
+
+% ============================================================
+\input{besoins-contenu}
+
+% ============================================================
+\section{Hors périmètre}
+D'après le client : la gestion des bénévoles (environ 300, sans compte), l'organisation du staff de présentation des jeux (pas d'option de zone tarifaire dédiée), le nombre de personnes par table, toute compensation pour les absents. L'envoi des factures par courriel n'est pas demandé : le trésorier télécharge le PDF et l'envoie lui-même ; la communication entre commercial et trésorier se fait hors application (Q20).
+
+% ============================================================
+\section{Exigences non fonctionnelles}
+\begin{itemize}[nosep]
+  \item \textbf{Ergonomie} : tri des listes selon plusieurs critères, cases à cocher directement dans la liste de suivi, affichage immédiat du prix et des tables restantes.
+  \item \textbf{Robustesse} : aucune surréservation ; une facture n'est jamais modifiée ni supprimée ; toute action est datée (Q20).
+  \item \textbf{Confidentialité} : les informations commerciales (remises, prix, notes, workflow, contacts de suivi, factures) ne sont visibles que des rôles qui en ont besoin.
+  \item \textbf{Volumétrie} : environ 1\,000 visiteurs en lecture \hypo{chiffre repris de la première version du DAT, à faire confirmer par le client} ; 307 structures et 1\,445 jeux dans les données d'exemple fournies.
+\end{itemize}
+
+% ============================================================
+\section{Historique des entrevues}
+
+\subsection{Première entrevue (notes initiales)}
+Les notes de la première entrevue, fournies avec l'énoncé, décrivent les cas d'utilisation de départ :
+\begin{enumerate}[nosep]
+  \item liste des festivals sous forme de cartes (nom, tables disponibles au total et par zone), choix du festival courant (par défaut le dernier créé), ajout d'un festival ;
+  \item création d'un festival : nom unique, zones tarifaires (nom, nombre de tables, prix de la table, prix au m\textsuperscript{2}), reprise des données d'un festival précédent ;
+  \item liste et fiche des éditeurs (contacts, jeux), avec tri ;
+  \item liste des jeux d'un éditeur (nom, type, âge minimum et maximum), avec tri ;
+  \item suivi des éditeurs sur le festival courant : contacté ou non, date du dernier contact, réservé ou absent, case « contacté » dans la liste ;
+  \item réservation et workflow : pas de contact, contacté, discussion, sera absent, considéré absent, présent, facturé, facture payée ; liste des jeux demandée, obtenue, jeux reçus ;
+  \item facturation : facture PDF, liste des factures du festival, paiements en plusieurs fois, reste à payer.
+\end{enumerate}
+Les notes contenaient des contradictions, relevées et posées au client ensuite : prix au m\textsuperscript{2} égal au prix de la table divisé par 4,5 à un endroit et par 4 à un autre ; « une facture par réservation » alors que l'ajout de tables doit produire une nouvelle facture ; « seul le trésorier valide les factures » alors qu'il les crée.
+
+\subsection{Questions posées et réponses du client}
+Le \tabref{tab:entrevues} reprend, par date, toutes les questions posées et les réponses obtenues.
+\input{entrevues-table}
+
+\subsection{Observations sur les données fournies}
+Les données d'exemple (\texttt{editeur.csv}, \texttt{jeu.csv}, \texttt{typeJeu.csv}, mécanismes) ont été analysées ; le client avait prévenu que leur schéma n'était pas à suivre.
+\begin{itemize}[nosep]
+  \item 307 éditeurs, dont 164 marqués « exposant », 3 à la fois exposant et distributeur, 143 ni l'un ni l'autre ;
+  \item 1\,445 jeux, dont 4 rattachés à un éditeur inconnu ; quelques noms d'éditeurs et de jeux en double ;
+  \item les types de jeu y sont liés à une zone, ce qui n'est pas repris ; les mécanismes de jeu n'ont pas encore été demandés par le client \hypo{faut-il les gérer ?}.
+\end{itemize}
+
+% ============================================================
+\section{Questions ouvertes}\label{sec:questions-ouvertes}
+À poser au client lors des prochaines entrevues :
+\begin{enumerate}[nosep]
+  \item La remise de précommande est-elle fixée par zone ou par festival ? Est-elle exclusive des deux autres remises (Q19) ? Quelle date la déclenche : premier contact, confirmation ou validation ?
+  \item La somme des capacités des zones doit-elle égaler la surface divisée par la taille d'une table (Q25) ?
+  \item Le prix au m\textsuperscript{2} des notes initiales existe-t-il encore, ou la conversion en tables suffit-elle ?
+  \item Quelle est la liste exacte des statuts du workflow ? Lesquels passent automatiquement à « considéré absent » ?
+  \item Que se passe-t-il si une réservation validée est modifiée (dé-validation, jeux déjà placés) ?
+  \item Un paiement partiel sur une facture annulée est-il reporté sur la nouvelle facture ?
+  \item Que signifie exactement « distributeur » ? Un prestataire anime-t-il seulement pour des éditeurs déclarés ?
+  \item D'où vient le chiffre de 1\,000 visiteurs simultanés, et quelle interruption de service est tolérée lors d'une mise à jour ?
+  \item Faut-il gérer les mécanismes de jeu présents dans les données fournies ?
+  \item Le festival courant par défaut est-il le dernier \emph{créé} (notes initiales) ou le prochain à \emph{venir} d'après sa date ? Si l'on crée le festival de l'année suivante en avance, il deviendrait sinon le festival par défaut.
+  \item Le festival courant est-il propre à chaque utilisateur, ou commun à toute l'association ?
+  \item Un membre peut-il modifier lui-même ses données de compte (mot de passe, login), ou doit-il passer par l'administrateur ?
+  \item Copie d'un festival : confirmer que les zones du plan ne sont pas reprises (Q28).
+  \item Avoirs : une correction partielle (retrait d'une seule table) doit-elle donner un avoir partiel, ou un avoir total suivi d'une nouvelle facture ?
+  \item La numérotation des factures repart-elle de zéro chaque année ?
+\end{enumerate}
+
+% ============================================================
+\section{Journal des modifications}\label{sec:journal-besoin}
+\begin{center}\small
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Journal des modifications du besoin}\label{tab:journal-besoin}
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+\textbf{Date} & \textbf{Modification} \\
+\midrule
+Semaines 1--2 & Notes de la première entrevue et énoncé ; premières questions préparées. \\
+07/10/2026 & Entrevue : questions 1 à 19 ; rôles précisés (rôles descendants, trésorier parallèle). \\
+14/10/2026 & Validation de la réservation, masquage des informations commerciales, facturation par le trésorier intégrés. \\
+23/10/2026 & Entrevue : questions 20 à 26, dont la confirmation du visiteur sans compte ; notion d'exposant intégrée ; observations sur les données fournies. \\
+24/10/2026 & Passage du document en LaTeX (accord de l'enseignant) ; questions ouvertes mises à jour. \\
+24/10/2026 & Règle de copie d'un festival précisée ; questions ajoutées (festival courant, modification de son propre compte). \\
+10/11/2026 & Retour de l'enseignant (Q27 à Q30) : prix des repas par festival, paramétrage recopié, administrateur trésorier, numérotation continue ; règles de numérotation et d'avoirs ajoutées. \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\end{document}

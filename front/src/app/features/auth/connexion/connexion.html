@@ -1,0 +1,62 @@
+<section class="grid min-h-[calc(100vh-4.5rem)] md:grid-cols-[1.1fr_1fr]">
+
+
+  <!-- Panneau d'accueil : papier et quadrillage de plateau, contenu centré dans sa moitié -->
+
+  <div class="relative flex flex-col items-center justify-center overflow-hidden bg-papier-100 px-6 py-12 text-center sm:px-12 lg:px-20
+              bg-[linear-gradient(var(--color-trait)_1px,transparent_1px),linear-gradient(90deg,var(--color-trait)_1px,transparent_1px)]
+              bg-[size:46px_46px]">
+    <img src="logo/logo-tuiles.svg" alt="" class="h-28 w-28 sm:h-36 sm:w-36" />
+    <p class="mx-auto mt-8 max-w-[14ch] font-titre text-5xl leading-[0.95] font-extrabold tracking-tight sm:text-6xl">
+      Préparez le prochain festival.
+    </p>
+    <p class="mx-auto mt-4 max-w-[36ch] text-lg text-nuit-600">
+      Exposants, réservations, plan et factures : tout le festival au même endroit.
+    </p>
+  </div>
+
+  <div class="flex items-center justify-center bg-white px-6 py-12 sm:px-12">
+    <div class="w-full max-w-md">
+      <h1 class="font-titre text-4xl font-extrabold tracking-tight">Connexion</h1>
+      <p class="mt-2 mb-8 text-nuit-600">Espace réservé aux membres de l’association.</p>
+
+      <form [formGroup]="formulaire" (ngSubmit)="connecter()" novalidate class="flex flex-col gap-5">
+        <div class="flex flex-col gap-2">
+          <label for="login" class="text-[15px] font-bold">Identifiant</label>
+          <input id="login" formControlName="login" autocomplete="username" autocapitalize="none"
+                 [attr.aria-invalid]="formulaire.controls.login.touched && formulaire.controls.login.invalid"
+                 aria-describedby="login-erreur"
+                 class="rounded-[10px] border-2 border-bord-champ bg-white px-4 py-3 text-[17px] text-nuit-900
+                        focus-visible:border-lagon-700 aria-invalid:border-tomate-700" />
+          @if (formulaire.controls.login.touched && formulaire.controls.login.invalid) {
+            <p id="login-erreur" class="text-sm font-semibold text-tomate-700">Saisissez votre identifiant.</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="mot-de-passe" class="text-[15px] font-bold">Mot de passe</label>
+          <input id="mot-de-passe" type="password" formControlName="motDePasse" autocomplete="current-password"
+                 [attr.aria-invalid]="formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid"
+                 aria-describedby="mot-de-passe-erreur"
+                 class="rounded-[10px] border-2 border-bord-champ bg-white px-4 py-3 text-[17px] text-nuit-900
+                        focus-visible:border-lagon-700 aria-invalid:border-tomate-700" />
+          @if (formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid) {
+            <p id="mot-de-passe-erreur" class="text-sm font-semibold text-tomate-700">Saisissez votre mot de passe.</p>
+          }
+        </div>
+
+        @if (erreur(); as message) {
+          <div role="alert" class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+            <span aria-hidden="true" class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white">!</span>
+            <p>{{ message }}</p>
+          </div>
+        }
+
+        <button type="submit" class="bouton mt-2 w-full py-3.5" [disabled]="envoi()">
+          {{ envoi() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+
+      </form>
+    </div>
+  </div>
+</section>
