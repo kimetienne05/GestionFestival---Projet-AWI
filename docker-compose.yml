@@ -6,7 +6,7 @@ services:
     build: ./db
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}
     volumes:
       # PostgreSQL 18 : on monte /var/lib/postgresql (et non .../data)
       - pgdata:/var/lib/postgresql
@@ -28,8 +28,8 @@ services:
     # Variables lues par back/src/config.ts ; l'API refuse de démarrer s'il en manque une
     environment:
       PORT: 3000
-      DATABASE_URL: postgres://festival:${POSTGRES_PASSWORD:-postgres}@db:5432/festival
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-au-moins-32-caracteres}
+      DATABASE_URL: postgres://festival:${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}@db:5432/festival
+      JWT_SECRET: ${JWT_SECRET:?Variable JWT_SECRET manquante dans le .env}
       COOKIE_SECURE: "false" # pas de HTTPS en développement : sinon le navigateur refuse le cookie
     volumes:
       - ./back:/app
