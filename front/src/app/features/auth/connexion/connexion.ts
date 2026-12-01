@@ -19,10 +19,7 @@ const MESSAGES: Record<string, string> = {
   imports: [ReactiveFormsModule],
   templateUrl: './connexion.html',
 })
-
-
 export class Connexion {
-
   private readonly session = inject(SessionService);
   private readonly routeur = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -63,7 +60,8 @@ export class Connexion {
 }
 
 function messagePour(reponse: HttpErrorResponse): string {
-  if (reponse.status === 0) return 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.';
+  if (reponse.status === 0)
+    return 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.';
   const code = (reponse.error as ErreurApi | null)?.code;
   return (code && MESSAGES[code]) ?? 'La connexion a échoué. Réessayez dans quelques instants.';
 }

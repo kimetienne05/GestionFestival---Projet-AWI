@@ -56,7 +56,9 @@ describe('Connexion', () => {
     const element = fixture.nativeElement as HTMLElement;
     remplir(element, 'admin', 'faux');
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
-    http.expectOne('/api/v1/auth/connexion').flush({ code, message: '' }, { status: statut, statusText: '' });
+    http
+      .expectOne('/api/v1/auth/connexion')
+      .flush({ code, message: '' }, { status: statut, statusText: '' });
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(attendu);
   });

@@ -15,14 +15,14 @@ const ROUTES_SANS_REDIRECTION = ['/api/v1/auth/connexion', '/api/v1/auth/moi'];
  */
 
 export const apiInterceptor: HttpInterceptorFn = (requete, suivant) => {
-
   const session = inject(SessionService);
   const routeur = inject(Router);
 
-  const avecCookie = requete.url.startsWith('/api/') ? requete.clone({ withCredentials: true }) : requete;
+  const avecCookie = requete.url.startsWith('/api/')
+    ? requete.clone({ withCredentials: true })
+    : requete;
 
   return suivant(avecCookie).pipe(
-
     catchError((erreur: unknown) => {
       const urlAttendue = ROUTES_SANS_REDIRECTION.some((r) => requete.url.startsWith(r));
       if (erreur instanceof HttpErrorResponse && erreur.status === 401 && !urlAttendue) {

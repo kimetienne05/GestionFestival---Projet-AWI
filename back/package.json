@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/serveur.ts",
+    "dev": "tsx watch --env-file=.env src/serveur.ts",
     "build": "tsc",
     "start": "node dist/src/serveur.js",
     "test": "vitest run",
-    "creer-admin": "tsx scripts/creer-admin.ts"
+    "creer-admin": "tsx --env-file=.env scripts/creer-admin.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

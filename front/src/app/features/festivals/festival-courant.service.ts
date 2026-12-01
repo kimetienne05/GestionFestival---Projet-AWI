@@ -8,7 +8,6 @@ const CLE_STOCKAGE = 'festival-courant';
  * Le choix est propre à ce navigateur [à confirmer avec le client : choix personnel ou commun].
  */
 
-
 @Injectable({ providedIn: 'root' })
 export class FestivalCourantService {
   private readonly festivals = inject(FestivalService).festivals;

@@ -8,9 +8,7 @@ import { SessionService } from '../services/session.service';
  */
 
 export function niveauGuard(niveauMinimum: number): CanMatchFn {
-
   return (_route, segments) => {
-
     const session = inject(SessionService);
     if (session.niveau() >= niveauMinimum) return true;
     const retour = '/' + segments.map((s) => s.path).join('/');
