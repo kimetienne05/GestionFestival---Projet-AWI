@@ -3,7 +3,7 @@
 
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small ADR - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.5}}
+\fancyhead[R]{\small \texttt{dat-v1.6}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -36,9 +36,9 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.5}\\
-  \textbf{Décisions couvertes :} & ADR-001 à ADR-015\\
-  \textbf{Date :} & 19/11/2026\\
+  \textbf{Document associé :} & Document d'Architecture Technique (DAT), \texttt{dat-v1.6}\\
+  \textbf{Décisions couvertes :} & ADR-001 à ADR-016\\
+  \textbf{Date :} & 26/11/2026\\
   \textbf{Dépôt Git :} & {\scriptsize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} & document vivant, complété à chaque nouvelle décision\\
 \end{tabular}
@@ -54,7 +54,7 @@
 \subsection{Objectif du document}
 Ce registre rassemble les \emph{Architecture Decision Records} (ADR) du projet. Un ADR consigne une décision d'architecture coûteuse à défaire : le contexte qui l'a rendue nécessaire, les critères fixés avant la comparaison, les options réellement envisagées, la décision retenue et ses conséquences, positives et négatives. Là où le DAT explique \emph{comment} le système fonctionne, les ADR expliquent \emph{pourquoi} il est ainsi.
 
-Ce registre complète le DAT (\texttt{dat-v1.5}), dont il reprend les fiches en annexe A ; les deux documents sont produits à partir du même fichier \texttt{adr-fiches.tex}, pour ne jamais diverger. Les ADR sont aussi versionnés un par un dans le dépôt, dans \texttt{docs/adr/}.
+Ce registre complète le DAT (\texttt{dat-v1.6}), dont il reprend les fiches en annexe A ; les deux documents sont produits à partir du même fichier \texttt{adr-fiches.tex}, pour ne jamais diverger. Les ADR sont aussi versionnés un par un dans le dépôt, dans \texttt{docs/adr/}.
 
 \subsection{Format et règles}
 \begin{description}[nosep,leftmargin=3.6cm,style=nextline]
@@ -100,6 +100,7 @@ ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Accep
 ADR-013 & Niveau hiérarchique stocké dans le compte (\texttt{niveau}, \texttt{est\_tresorier}) & Acceptée & 24/10/2026 \\
 ADR-014 & Numérotation continue des factures et annulation par avoir & Proposée & 10/11/2026 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte « Plateau » & Acceptée & 19/11/2026 \\
+ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -122,6 +123,7 @@ Les décisions les plus coûteuses à défaire sont l'ADR-005 (organisation de t
   \item \textbf{ADR-012} : faut-il conserver le fichier PDF exact de chaque facture envoyée ?
   \item \textbf{ADR-011} : sens exact de « distributeur » ; un prestataire anime-t-il seulement pour des éditeurs déclarés ?
   \item \textbf{ADR-014} : la numérotation repart-elle de zéro chaque année ? Faut-il des avoirs partiels ?
+  \item \textbf{ADR-016} : le prix au m\textsuperscript{2} par défaut est-il le prix de la table divisé par 4,5 ou par 4 ?
 \end{itemize}
 
 \subsection*{Sur la VM ou auprès de l'administrateur des VM}

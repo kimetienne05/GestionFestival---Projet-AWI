@@ -4,7 +4,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small DAT - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.5}}
+\fancyhead[R]{\small \texttt{dat-v1.6}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -39,8 +39,8 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Version :} & initiale (cible), \texttt{dat-v1.5}\\
-  \textbf{Date :} & 19/11/2026\\
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.6}\\
+  \textbf{Date :} & 26/11/2026\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} &
@@ -270,8 +270,8 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
   card/.style={font=\large\bfseries, fill=white, inner sep=1pt},
   >=Stealth]
 \entite{paie}{(0,0)}{\textbf{paiement}\\ PK id\\ FK facture\_id, enregistre\_par\\ montant, moyen, statut\\ date\_emission, date\_paiement}
-\entite{fest}{(3.9,0)}{\textbf{festival}\\ PK id\\ nom (unique), lieu, dates\\ surface\_totale\_m2\\ taille\_table\_m2, prix\_repas}
-\entite{zt}{(7.8,0)}{\textbf{zone\_tarifaire}\\ PK id\\ FK festival\_id\\ nom, capacite, prix\_table\\ remise\_precommande, date\_limite}
+\entite{fest}{(3.9,0)}{\textbf{festival}\\ PK id\\ nom (unique), lieu, dates\\ surface\_totale\_m2, taille\_table\_m2\\ prix\_repas (NULL : pas de repas)}
+\entite{zt}{(7.8,0)}{\textbf{zone\_tarifaire}\\ PK id\\ FK festival\_id\\ nom, capacite\\ prix\_table, prix\_m2\\ remise\_precommande, date\_limite}
 \entite{zp}{(11.7,0)}{\textbf{zone\_plan}\\ PK id\\ FK festival\_id, zone\_tarifaire\_id\\ nom, nb\_tables}
 \entite{util}{(0,-9.8)}{\textbf{utilisateur}\\ PK id\\ login (unique), hash\\ niveau (1 à 5), est\_tresorier\\ actif}
 \entite{fac}{(0,-3.4)}{\textbf{facture}\\ PK id\\ FK reservation\_id, creee\_par\\ FK remplace\_id, avoir\_de\_id\\ type (facture, avoir)\\ numero (unique), montant\_total\\ statut + dates}
@@ -339,7 +339,7 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
   \item \textbf{Mot de passe} : il n'est jamais stocké. La base ne garde que son \emph{haché} bcrypt, une empreinte à sens unique dont on ne peut pas retrouver le mot de passe ; bcrypt y ajoute un \emph{sel} (un aléa propre à chaque compte) et il est volontairement lent, ce qui décourage les essais en masse.
   \item \textbf{Jeton} (ADR-006) : une fois connecté, l'utilisateur reçoit un JWT (\emph{JSON Web Token}), un petit texte qui contient son identifiant, son niveau et l'indicateur trésorier, signé avec une clé secrète connue de la seule API (HS256). Toute modification casse la signature et le jeton est refusé. Il expire au bout de 2~h. Les opérations sensibles (factures, avoirs, paiements, comptes) exigent en plus d'avoir saisi son mot de passe depuis moins de 15~min, sinon il est redemandé ; elles relisent aussi le compte en base, pour qu'un compte désactivé perde aussitôt l'accès.
   \item \textbf{Cookie} : le jeton est rangé dans un cookie \texttt{HttpOnly} (le JavaScript de la page ne peut pas le lire), \texttt{Secure} (envoyé seulement en HTTPS) et \texttt{SameSite=Strict} (jamais envoyé depuis un autre site). Le front ne garde que le profil.
-  \item \textbf{Autorisation} : à chaque requête, l'API vérifie le jeton puis le niveau exigé par la route (\texttt{exigerNiveau(n)}, \texttt{exigerRole('tresorier')}) ; les services masquent ensuite les informations commerciales (ADR-002). Cacher un bouton dans Angular ne protège rien.
+  \item \textbf{Autorisation} : à chaque requête, l'API vérifie le jeton puis le niveau exigé par la route (\texttt{exigerNiveau(n)}, \texttt{exigerRole('tresorier')}) ; les services masquent ensuite les informations commerciales (ADR-002). Cacher un bouton dans Angular ne protège rien. Les zones tarifaires passent par \texttt{authentifierSiPossible} : leurs prix ne sont donnés qu'avec un cookie valide.
   \item \textbf{Protections} : contre l'\emph{injection SQL}, des requêtes paramétrées ; contre le \emph{XSS} (un pirate fait exécuter son script dans la page d'un autre utilisateur), Angular affiche les données comme du texte et non comme du code, et la CSP (\emph{Content Security Policy}) envoyée par nginx n'autorise que les scripts du site ; contre le \emph{CSRF} (un site piégé envoie une requête avec votre cookie), \texttt{SameSite=Strict} et la même adresse pour le front et l'API, donc pas de CORS (autorisation donnée à un autre site d'appeler l'API) ; \texttt{helmet}, qui ajoute en une ligne les en-têtes de sécurité usuels d'Express ; au plus 10 essais de connexion par minute et par IP ; PDF limités en taille et en type.
   \item \textbf{Secrets} : mots de passe de la base et clé du JWT dans des variables d'environnement, jamais dans Git ; \texttt{.env} local ignoré (seul \texttt{.env.example} est versionné) ; variables protégées de GitLab en production.
   \item \textbf{Transport} : HTTPS chiffre les échanges entre le navigateur et nginx ; personne sur le réseau ne peut lire le mot de passe ou le cookie. La VM n'étant joignable que depuis Polytech ou par VPN (réseau privé virtuel de l'école), Let's Encrypt n'est pas utilisable \hypo{certificat de l'école ou auto-signé}. Sans HTTPS, l'option \texttt{Secure} bloquerait le cookie et la connexion.
@@ -493,13 +493,13 @@ La \figref{fig:deploiement} place chaque brique de la \figref{fig:briques} sur l
   \item \textbf{Artefacts et registre} : images \texttt{api} et \texttt{front} étiquetées par le SHA\footnote{SHA : empreinte qui identifie un commit Git.} court ; rapports de tests gardés 7 jours.
   \item \textbf{Accès à la VM} : compte \texttt{mathieu.marty} (pas de \texttt{sudo}, donc pas d'utilisateur dédié) ; une clé SSH\footnote{SSH : protocole de connexion à distance chiffrée.} réservée à la CI, ajoutée à son \texttt{authorized\_keys} et stockée dans une variable GitLab de type fichier ; empreinte de la VM dans \texttt{known\_hosts}, pour vérifier que c'est bien elle qui répond. Le runner doit pouvoir joindre la VM \hypo{runner sur le réseau de Polytech}.
   \item \textbf{Secrets et configuration} : variables protégées et masquées (\texttt{SSH\_KEY}, \texttt{JWT\_SECRET}, \texttt{POSTGRES\_PASSWORD}, jeton du registre), écrites dans le \texttt{.env} de la VM par \emph{deploy} ; \texttt{.env.example} versionné, \texttt{.env} local en développement.
-  \item \textbf{Retour arrière} : job manuel \emph{rollback} avec \texttt{TAG=<sha précédent>} (\texttt{pull} puis \texttt{up -d}) ; les migrations étant additives, l'ancienne version fonctionne sur le nouveau schéma ; sinon, restauration de la sauvegarde.
+  \item \textbf{Retour arrière} : job manuel \emph{rollback} avec \texttt{TAG=<sha précédent>} (\texttt{pull} puis \texttt{up -d}) ; les migrations étant additives, l'ancienne version fonctionne sur le nouveau schéma ; sinon, on restaure la sauvegarde.
 \end{itemize}
 
 % ============================================================
 \section{Décisions d'architecture (ADR)}
 
-Le \tabref{tab:adr} résume les décisions. Fiches complètes en \annexeref{sec:adr}, aussi versionnées dans \texttt{docs/adr/}.
+Le \tabref{tab:adr} résume les décisions. Fiches complètes en \annexeref{sec:adr}.
 
 \begin{center}\scriptsize
 \begin{minipage}{\textwidth}\centering
@@ -523,6 +523,7 @@ ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Propo
 ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
 ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
+ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -693,9 +694,9 @@ GET & /festivals & Liste des festivals, cartes avec tables disponibles (public) 
 POST & /festivals & Création ; avec \texttt{copieDe}, recopie un festival précédent selon la règle « Copie d'un festival » de l'\annexeref{sec:besoins} (admin) & 201, 400, 401, 403, 404, 409 \\
 GET & /festivals/\allowbreak :id & Détail et disponibilités (public) & 200, 404 \\
 PUT, DELETE & /festivals/\allowbreak :id & Modification ; suppression refusée (409) si des réservations existent (admin) & 200, 204, 400, 401, 403, 404, 409 \\
-GET & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Forme publique (nom, capacité, tables restantes) pour le visiteur ; prix et remise dès le niveau membre & 200, 404 \\
-POST & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Création d'une zone tarifaire (admin) & 201, 400, 401, 403, 404 \\
-PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-tarifaires/\allowbreak :zoneId & Modification ; suppression refusée (409) si la zone est réservée (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Forme publique (nom, capacité, tables restantes) sans cookie ; avec un cookie valide, prix de la table, prix au m\textsuperscript{2} et remise (intergiciel \texttt{authentifierSiPossible}) & 200, 404 \\
+POST & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Création d'une zone tarifaire ; prix au m\textsuperscript{2} par défaut si non saisi (ADR-016) ; 409 si le nom est déjà pris dans le festival (admin) & 201, 400, 401, 403, 404, 409 \\
+PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-tarifaires/\allowbreak :zoneId & Modification ; suppression refusée (409) si la zone est réservée (\texttt{ZONE\_RESERVEE}), si c'est la dernière du festival (\texttt{DERNIERE\_ZONE}) ou si une zone du plan y est rattachée (\texttt{ZONE\_UTILISEE\_PAR\_LE\_PLAN}) (admin) & 200, 204, 400, 401, 403, 404, 409 \\
 GET & /festivals/\allowbreak :id/\allowbreak zones-plan & Zones du plan (public) & 200, 404 \\
 POST & /festivals/\allowbreak :id/\allowbreak zones-plan & Création d'une zone du plan (admin) & 201, 400, 401, 403, 404 \\
 PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-plan/\allowbreak :zoneId & Modification ; suppression refusée (409) si des jeux y sont placés (admin) & 200, 204, 400, 401, 403, 404, 409 \\
@@ -819,7 +820,11 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \texttt{dat-v1.4} & 10/11/2026 & Retour de l'enseignant (Q27 à Q30) : ADR-006 révisé (session de 2~h, ré-authentification pour les opérations sensibles) ; ADR-014 (numérotation continue, avoirs) ; administrateur trésorier (matrice, note à l'ADR-003) ; prix des repas par festival ; règle de copie limitée au paramétrage ; port HTTPS 8443 ; copie des sauvegardes hors de la VM & Entrevue du 10/11/2026 & décidée \\
 \addlinespace
 \texttt{dat-v1.5} & 19/11/2026 & Nouvelle charte graphique « Plateau » (logo en tuiles, polices, couleurs) adoptée par l'équipe ; Tailwind CSS pour les styles du front (ADR-015) ; nouveau logo sur la page de titre & Accord de l'équipe : charte d'origine peu lisible (texte crème sur rose), styles à partager & décidée \\
+\addlinespace
+\texttt{dat-v1.6} & 26/11/2026 & Prix au m\textsuperscript{2} par zone tarifaire (ADR-016) ; repas facultatif par festival (\texttt{prix\_repas} NULL) ; zones tarifaires : liste, ajout, suppression refusée (409) si la zone est réservée, si c'est la dernière ou si une zone du plan y est rattachée & Notes du client (UC2, entité Festival) ; tous les festivals ne proposent pas de repas & décidée \\
+\addlinespace
+\texttt{dat-v1.6} & 26/11/2026 & Écart : les migrations ne sont pas appliquées au démarrage de l'API, il n'existe ni lanceur ni table \texttt{schema\_migrations} & Cause : lanceur non développé, migrations passées à la main. Conséquence : une base sans la migration 002 fait échouer l'API (500). Retour au plan : écrire le lanceur prévu en section 4.2 & écart subi \\
 \end{xltabular}}
-Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}). Aucun écart subi à ce stade. Chaque écart sera décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}). Un écart subi est noté en \texttt{dat-v1.6} (lanceur de migrations) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
 
 \end{document}

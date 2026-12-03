@@ -10,9 +10,7 @@ import { Profil } from '../models/api.types';
  */
 
 @Injectable({ providedIn: 'root' })
-
 export class SessionService {
-
   private readonly http = inject(HttpClient);
   private readonly _profil = signal<Profil | null>(null);
 

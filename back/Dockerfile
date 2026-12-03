@@ -26,7 +26,7 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
-# volume "regles" (PDF des regles de jeux)
-RUN mkdir -p /app/regles && chown -R node:node /app
+# volume "regles" (PDF des regles de jeux) : seul dossier ou l'API ecrit ; le code reste en lecture seule pour node
+RUN mkdir -p /app/regles && chown node:node /app/regles
 USER node
 CMD ["node", "dist/src/serveur.js"]

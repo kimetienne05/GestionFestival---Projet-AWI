@@ -45,8 +45,67 @@ export interface Festival {
   lieu: string;
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
-  creeLe: string;    // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
+  creeLe: string; // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
+  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
   zones: ZoneDisponibilite[];
+}
+
+/** Zone tarifaire à créer (POST /festivals). Montants en chaîne décimale : "120.50". */
+
+export interface NouvelleZone {
+  nom: string;
+  capacite: number;
+  prixTable: string;
+  prixM2?: string; // absent : l'API prend le prix de la table / 4,5
+  remisePrecommandePct: number;
+  dateLimiteRemise: string | null;
+}
+
+/** Zone tarifaire détaillée (GET /festivals/:id/zones-tarifaires, compte connecté). */
+
+export interface ZoneTarifaire extends ZoneDisponibilite {
+  prixTable: string;
+  prixM2: string;
+  remisePrecommandePct: number;
+  dateLimiteRemise: string | null;
+  nbReservations: number; // la zone n'est supprimable que sans réservation
+}
+
+/**
+ * Festival à créer (POST /festivals, administrateur).
+ * Avec copieDe, le paramétrage et les zones sont repris du festival source (règle « Copie d'un festival »).
+ */
+
+export interface NouveauFestival {
+  nom: string;
+  lieu: string;
+  dateDebut: string;
+  dateFin: string;
+  surfaceTotaleM2?: number;
+  tailleTableM2?: number;
+  prixRepas?: string | null; // null : pas de repas pour ce festival
+  zones?: NouvelleZone[];
+  copieDe?: number;
+}
+
+/** Festival détaillé (GET /festivals/:id avec un compte connecté, réponse de PUT /festivals/:id). */
+
+export interface FestivalDetaille extends Festival {
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null; // null : pas de repas pour ce festival
+}
+
+/** Festival modifié (PUT /festivals/:id, administrateur) : tous les champs, sans les zones. */
+
+export interface FestivalModifie {
+  nom: string;
+  lieu: string;
+  dateDebut: string;
+  dateFin: string;
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null;
 }
 
 /** Réponse paginée de l'API. */
