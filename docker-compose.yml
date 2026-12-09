@@ -1,10 +1,11 @@
-# Developpement (DAT section 7). Prod : docker-compose.prod.yml a ecrire plus tard.
+# Developpement (DAT section 7). Prod : docker-compose.prod.yml a ecrire plus tard (#81).
+# Healthchecks portés par les Dockerfiles (db, api) ; un compose peut surcharger leurs chiffres si besoin.
+# Pas de « restart » en dev : les conteneurs tournent seulement entre « docker compose up » et « down ».
 name: festival
 
 services:
   db:
     build: ./db
-    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}
     volumes:
@@ -16,19 +17,12 @@ services:
       - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     ports:
       - "127.0.0.1:5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
     networks: [festival_net]
 
   api:
     build:
       context: ./back
       target: dev
-    restart: unless-stopped
     # Variables lues par back/src/config.ts ; l'API refuse de démarrer s'il en manque une
     environment:
       PORT: 3000
@@ -50,7 +44,6 @@ services:
     build:
       context: ./front
       target: dev
-    restart: unless-stopped
     volumes:
       - ./front:/app
       - /app/node_modules
