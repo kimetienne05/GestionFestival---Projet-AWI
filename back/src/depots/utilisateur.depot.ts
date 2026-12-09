@@ -1,10 +1,19 @@
 import type { Executeur } from '../db/pool.js';
 import type { CompteAuthentification, Niveau } from '../types/auth.types.js';
+import type {Utilisateur, ModificationUtilisateur} from '../types/utilisateurs.type.js';
 
 interface LigneUtilisateur {
   id: number;
   login: string;
   mot_de_passe_hash: string;
+  niveau: number;
+  est_tresorier: boolean;
+  actif: boolean;
+}
+/*interface pour la gestion de compte on différencie sans les informations sensibles */
+interface LigneProfilUtilisateur {
+  id: number;
+  login: string;
   niveau: number;
   est_tresorier: boolean;
   actif: boolean;
@@ -60,7 +69,137 @@ export function creerUtilisateurDepot(db: Executeur) {
       );
       return res.rows[0]!.id;
     },
+
+    async trouverTous(): Promise<Utilisateur[]>{
+      const res = await db.query<LigneProfilUtilisateur>(
+        `SELECT id, login, niveau, est_tresorier, actif
+          FROM utilisateur
+          ORDER BY id`
+      );
+      return res.rows.map(versUtilisateur);
+    },
+
+    async trouverProfilParId(id: number): Promise<Utilisateur | null> {
+
+      const res = await db.query<LigneProfilUtilisateur>(
+        `SELECT id, login, niveau, est_tresorier, actif
+          FROM utilisateur
+          WHERE id = $1`,
+        [id]
+      );
+
+      const ligne = res.rows[0];
+
+      return ligne ? versUtilisateur(ligne) : null;
+    },
+    async modifier(id: number,modification: ModificationUtilisateur): Promise<Utilisateur | null> {
+      const res = await db.query<LigneProfilUtilisateur>(
+        `UPDATE utilisateur
+            SET login = $1,
+                niveau = $2,
+                est_tresorier = $3
+          WHERE id = $4
+          RETURNING id, login, niveau, est_tresorier, actif`,
+        [modification.login,modification.niveau,modification.estTresorier,id]
+      );
+
+      const ligne = res.rows[0];
+
+      // Si aucune ligne n'a été modifiée le compte n'existe pas.
+      return ligne ? versUtilisateur(ligne) : null;
+    },
+    async desactiver(id: number): Promise<Utilisateur | null> {
+
+      const res = await db.query<LigneProfilUtilisateur>(
+        `UPDATE utilisateur
+            SET actif = FALSE
+          WHERE id = $1
+          RETURNING id, login, niveau, est_tresorier, actif`,
+        [id]
+      );
+
+      const ligne = res.rows[0];
+
+      return ligne ? versUtilisateur(ligne) : null;
+    },
+
+    async supprimer(id: number): Promise<boolean> {
+
+      const res = await db.query(
+        `DELETE FROM utilisateur
+          WHERE id = $1`,
+        [id]
+      );
+
+      // true si un utilisateur a été supprimé false sinon.
+
+      return res.rowCount === 1;
+    },
+    /* permet de vérifier si on ne supprime/perd pas le dernier admin
+      à utiliser dans le cas d'une supression ou modification d'un utilisateur
+    */
+    async compterAdministrateursActifs(): Promise<number> {
+
+      const res = await db.query<{ nombre: number }>(
+        `SELECT COUNT(*)::int AS nombre
+          FROM utilisateur
+          WHERE niveau = 5
+            AND actif = TRUE`
+      );
+
+      return res.rows[0]!.nombre;
+    },
+
+    /*permet de vérifier si un utilisateurs a des actions enregistrée
+      si c'est le cas on ne pas le supprimer, car impact la traçabilité
+    */
+    async possedeActions(id: number): Promise<boolean> {
+
+      const res = await db.query<{ possede_actions: boolean }>(
+        `SELECT (
+            EXISTS (
+              SELECT 1
+              FROM reservation
+              WHERE createur_id = $1
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM contact_suivi
+              WHERE auteur_id = $1
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM facture
+              WHERE creee_par = $1
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM paiement
+              WHERE enregistre_par = $1
+            )
+        ) AS possede_actions`,
+        [id]
+      );
+
+      // La requête retourne une seule ligne contenant
+      // un booléen nommé possede_actions.
+
+      return res.rows[0]!.possede_actions;
+    },
   };
 }
 
+function versUtilisateur(ligne: LigneProfilUtilisateur): Utilisateur {
+
+  return {
+    id: ligne.id,
+    login: ligne.login,
+    niveau: ligne.niveau as Niveau,
+    estTresorier: ligne.est_tresorier,
+    actif: ligne.actif
+  };
+}
+
+
 export type UtilisateurDepot = ReturnType<typeof creerUtilisateurDepot>;
+
