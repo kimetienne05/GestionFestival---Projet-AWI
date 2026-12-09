@@ -22,6 +22,7 @@ async function creerPage() {
         dateDebut: '2027-03-12',
         dateFin: '2027-03-14',
         creeLe: '2026-11-02T10:00:00Z',
+        estArchive: false,
         zones: [],
       },
     ],

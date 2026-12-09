@@ -15,6 +15,13 @@ export const FESTIVALS_ROUTES: Routes = [
       import('./nouveau-festival/nouveau-festival').then((m) => m.NouveauFestivalPage),
   },
   {
+    // Modification d'un festival : administrateur (annexe C) ; l'API le vérifie aussi.
+    path: ':id/modifier',
+    canMatch: [niveauGuard(5)],
+    loadComponent: () =>
+      import('./modifier-festival/modifier-festival').then((m) => m.ModifierFestivalPage),
+  },
+  {
     // Zones tarifaires d'un festival : lecture pour tout compte, ajout et suppression par l'administrateur.
     path: ':id/zones',
     canMatch: [niveauGuard(1)],

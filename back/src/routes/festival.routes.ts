@@ -18,11 +18,27 @@ export function creerFestivalRoutes(
 
   routeur.post('/', authentifier, exigerNiveau(5), controleur.creer);
 
+  // Détail public (annexe G) : paramètres du festival en plus pour un compte connecté ;
+  // modification par l'administrateur (annexe C).
+
+  routeur.get('/:id', authentifierSiPossible, controleur.trouver);
+  routeur.put('/:id', authentifier, exigerNiveau(5), controleur.modifier);
+
+  // Archivage : simple étiquette, décidée par l'équipe le 27/11/2026 (absente de l'annexe G : DAT à mettre à jour).
+
+  routeur.patch('/:id/archivage', authentifier, exigerNiveau(5), controleur.changerArchivage);
+
   // Zones tarifaires (annexe G) : liste publique, prix visibles d'un compte connecté ;
-  // ajout et suppression (refusée si la zone est réservée) par l'administrateur.
+  // ajout, modification et suppression (refusée si la zone est réservée) par l'administrateur.
 
   routeur.get('/:id/zones-tarifaires', authentifierSiPossible, controleur.listerZones);
   routeur.post('/:id/zones-tarifaires', authentifier, exigerNiveau(5), controleur.ajouterZone);
+  routeur.put(
+    '/:id/zones-tarifaires/:zoneId',
+    authentifier,
+    exigerNiveau(5),
+    controleur.modifierZone,
+  );
   routeur.delete(
     '/:id/zones-tarifaires/:zoneId',
     authentifier,
@@ -30,7 +46,7 @@ export function creerFestivalRoutes(
     controleur.supprimerZone,
   );
 
-  // GET /:id, PUT, DELETE, PUT d'une zone : issues suivantes.
+  // DELETE /:id : issue suivante.
 
   return routeur;
 }

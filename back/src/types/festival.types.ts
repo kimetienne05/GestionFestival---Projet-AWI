@@ -16,6 +16,7 @@ export interface FestivalPublic {
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
   creeLe: string; // horodatage ISO 8601, en UTC
+  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
   zones: ZonePublique[];
 }
 
@@ -71,4 +72,33 @@ export interface ZoneTarifaire extends ZonePublique {
   remisePrecommandePct: number;
   dateLimiteRemise: string | null;
   nbReservations: number; // réservations ayant des tables dans la zone, quel que soit leur statut : la zone n'est supprimable qu'à 0
+}
+
+/**
+ * Festival détaillé (GET /festivals/:id avec un compte connecté, réponse de PUT /festivals/:id) :
+ * paramètres du festival en plus de la forme publique. Le visiteur n'en reçoit que la forme publique (ADR-002).
+ */
+export interface FestivalDetaille extends FestivalPublic {
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null; // null : pas de repas pour ce festival
+}
+
+/** Archivage d'un festival (PATCH /festivals/:id/archivage, administrateur). */
+export interface Archivage {
+  estArchive: boolean;
+}
+
+/**
+ * Festival modifié (PUT /festivals/:id, administrateur) : remplacement complet des informations
+ * et des paramètres. Les zones tarifaires se modifient par leurs propres routes.
+ */
+export interface FestivalModifie {
+  nom: string;
+  lieu: string;
+  dateDebut: string;
+  dateFin: string;
+  surfaceTotaleM2: number;
+  tailleTableM2: number;
+  prixRepas: string | null;
 }

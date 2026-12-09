@@ -57,6 +57,7 @@ let commercial = '';
 beforeAll(async () => {
   await base.exec(lire('../../db/migrations/001_initial.sql'));
   await base.exec(lire('../../db/migrations/002_prix_m2_repas_facultatif.sql'));
+  await base.exec(lire('../../db/migrations/003_festival_archive.sql'));
   await base.exec(lire('../../db/seed/festivals-demo.sql'));
   const hache = bcrypt.hashSync(MOT_DE_PASSE, 4); // coût 4 : tests rapides
   await base.query(
@@ -263,6 +264,75 @@ describe('prix au m² et repas facultatif (migration 002)', () => {
   });
 });
 
+describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 003)', () => {
+  it('crée un festival non archivé', async () => {
+    const res = await request(app)
+      .post('/api/v1/festivals')
+      .set('Cookie', admin)
+      .send({ ...NOUVEAU, nom: 'Festival neuf archivage' });
+    expect(res.body.estArchive).toBe(false);
+  });
+
+  it('archive puis désarchive un festival, qui reste dans la liste publique avec son étiquette', async () => {
+    const id = (
+      await request(app)
+        .post('/api/v1/festivals')
+        .set('Cookie', admin)
+        .send({ ...NOUVEAU, nom: 'Festival à archiver' })
+    ).body.id as number;
+    const url = `/api/v1/festivals/${id}/archivage`;
+
+    const archive = await request(app).patch(url).set('Cookie', admin).send({ estArchive: true });
+    expect(archive.status).toBe(200);
+    expect(archive.body).toMatchObject({ id, estArchive: true, nom: 'Festival à archiver' });
+
+    const liste = (await request(app).get('/api/v1/festivals?taille=100')).body.elements as {
+      id: number;
+      estArchive: boolean;
+    }[];
+    expect(liste.find((f) => f.id === id)?.estArchive).toBe(true);
+
+    // Simple étiquette : le festival archivé reste modifiable.
+    const modifie = await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', admin).send({
+      nom: 'Festival à archiver',
+      lieu: 'Nîmes',
+      dateDebut: '2028-03-10',
+      dateFin: '2028-03-12',
+      surfaceTotaleM2: 3600,
+      tailleTableM2: 4,
+      prixRepas: null,
+    });
+    expect(modifie.status).toBe(200);
+    expect(modifie.body.estArchive).toBe(true);
+
+    const desarchive = await request(app)
+      .patch(url)
+      .set('Cookie', admin)
+      .send({ estArchive: false });
+    expect(desarchive.body.estArchive).toBe(false);
+  });
+
+  it('refuse un visiteur (401), un commercial (403), un corps invalide (400) et un festival inconnu (404)', async () => {
+    const url = '/api/v1/festivals/1/archivage';
+    expect((await request(app).patch(url).send({ estArchive: true })).status).toBe(401);
+    expect(
+      (await request(app).patch(url).set('Cookie', commercial).send({ estArchive: true })).status,
+    ).toBe(403);
+    expect(
+      (await request(app).patch(url).set('Cookie', admin).send({ estArchive: 'oui' })).status,
+    ).toBe(400);
+    expect((await request(app).patch(url).set('Cookie', admin).send({})).status).toBe(400);
+    expect(
+      (
+        await request(app)
+          .patch('/api/v1/festivals/99999/archivage')
+          .set('Cookie', admin)
+          .send({ estArchive: true })
+      ).status,
+    ).toBe(404);
+  });
+});
+
 describe('zones tarifaires d’un festival', () => {
   async function festivalNeuf(nom: string): Promise<number> {
     const res = await request(app)
@@ -353,6 +423,103 @@ describe('zones tarifaires d’un festival', () => {
     expect(res.body.code).toBe('ZONE_RESERVEE');
   });
 
+  it('modifie une zone (administrateur seulement) ; sans prixM2, le prix par défaut est recalculé', async () => {
+    const id = await festivalNeuf('Festival zones modification');
+    const [grandHall] = (await request(app).get(`/api/v1/festivals/${id}/zones-tarifaires`))
+      .body as { id: number }[];
+    const url = `/api/v1/festivals/${id}/zones-tarifaires/${grandHall!.id}`;
+    const zone = {
+      nom: 'Grand hall nord',
+      capacite: 150,
+      prixTable: '90',
+      remisePrecommandePct: 5,
+      dateLimiteRemise: '2028-01-15',
+    };
+
+    expect((await request(app).put(url).send(zone)).status).toBe(401);
+    expect((await request(app).put(url).set('Cookie', commercial).send(zone)).status).toBe(403);
+
+    const res = await request(app).put(url).set('Cookie', admin).send(zone);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      id: grandHall!.id,
+      nom: 'Grand hall nord',
+      capacite: 150,
+      tablesRestantes: 150,
+      prixTable: '90.00',
+      prixM2: '20.00',
+      remisePrecommandePct: 5,
+      dateLimiteRemise: '2028-01-15',
+    });
+  });
+
+  it('refuse un nom déjà pris (409), des données invalides (400) et une zone inconnue (404)', async () => {
+    const id = await festivalNeuf('Festival zones modification refusée');
+    const zones = (await request(app).get(`/api/v1/festivals/${id}/zones-tarifaires`)).body as {
+      id: number;
+    }[];
+    const url = `/api/v1/festivals/${id}/zones-tarifaires/${zones[0]!.id}`;
+    const doublon = await request(app)
+      .put(url)
+      .set('Cookie', admin)
+      .send({ nom: 'Mezzanine', capacite: 10, prixTable: '10' });
+    expect(doublon.status).toBe(409);
+    expect(doublon.body.code).toBe('NOM_DEJA_UTILISE');
+    expect(
+      (
+        await request(app)
+          .put(url)
+          .set('Cookie', admin)
+          .send({ nom: 'X', capacite: 0, prixTable: '10' })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app)
+          .put(`/api/v1/festivals/${id}/zones-tarifaires/99999`)
+          .set('Cookie', admin)
+          .send({ nom: 'X', capacite: 1, prixTable: '10' })
+      ).status,
+    ).toBe(404);
+  });
+
+  it('refuse une capacité inférieure aux tables déjà réservées dans la zone (409)', async () => {
+    const res = await base.query<{
+      festival_id: number;
+      id: number;
+      nom: string;
+      prix_table: string;
+      tables: number;
+    }>(
+      `SELECT z.festival_id, z.id, z.nom, z.prix_table::text AS prix_table, SUM(rz.nb_tables)::int AS tables
+               FROM zone_tarifaire z
+               JOIN reservation_zone rz ON rz.zone_tarifaire_id = z.id
+               JOIN v_reservation_statut v ON v.id = rz.reservation_id
+              WHERE v.statut_effectif NOT IN ('annulee', 'sera_absent', 'considere_absent')
+              GROUP BY z.id HAVING SUM(rz.nb_tables) > 0 LIMIT 1`,
+    );
+    const z = res.rows[0]!;
+    const url = `/api/v1/festivals/${z.festival_id}/zones-tarifaires/${z.id}`;
+    const corps = { nom: z.nom, prixTable: z.prix_table };
+
+    expect(z.tables).toBeGreaterThan(1); // données de démonstration
+    const trop = await request(app)
+      .put(url)
+      .set('Cookie', admin)
+      .send({ ...corps, capacite: z.tables - 1 });
+    expect(trop.status).toBe(409);
+    expect(trop.body).toMatchObject({
+      code: 'CAPACITE_INSUFFISANTE',
+      details: { tablesReservees: z.tables },
+    });
+    const juste = await request(app)
+      .put(url)
+      .set('Cookie', admin)
+      .send({ ...corps, capacite: z.tables });
+    expect(juste.status).toBe(200);
+    expect(juste.body.tablesRestantes).toBe(0);
+  });
+
   it('répond 404 pour une zone d’un autre festival', async () => {
     const a = await festivalNeuf('Festival zones A');
     const b = await festivalNeuf('Festival zones B');
@@ -366,5 +533,186 @@ describe('zones tarifaires d’un festival', () => {
           .set('Cookie', admin)
       ).status,
     ).toBe(404);
+  });
+});
+
+describe('détail et modification d’un festival (GET et PUT /festivals/:id)', () => {
+  const MODIFIE = {
+    nom: 'Festival modifié',
+    lieu: 'Montpellier, Parc des expositions',
+    dateDebut: '2028-04-07',
+    dateFin: '2028-04-09',
+    surfaceTotaleM2: 4200,
+    tailleTableM2: 3.5,
+    prixRepas: null,
+  };
+
+  async function festivalNeuf(nom: string): Promise<number> {
+    const res = await request(app)
+      .post('/api/v1/festivals')
+      .set('Cookie', admin)
+      .send({ ...NOUVEAU, nom });
+    return res.body.id as number;
+  }
+
+  it('donne la forme publique au visiteur et les paramètres à un compte connecté ; 404 sinon', async () => {
+    const id = await festivalNeuf('Festival détail');
+    const visiteur = await request(app).get(`/api/v1/festivals/${id}`);
+    expect(visiteur.status).toBe(200);
+    // Liste blanche (ADR-002) : ni surface, ni taille de table, ni prix du repas pour le visiteur.
+    expect(Object.keys(visiteur.body).sort()).toEqual([
+      'creeLe',
+      'dateDebut',
+      'dateFin',
+      'estArchive',
+      'id',
+      'lieu',
+      'nom',
+      'zones',
+    ]);
+    expect(visiteur.body.zones[0]).toEqual({
+      id: expect.any(Number),
+      nom: 'Grand hall',
+      capacite: 130,
+      tablesRestantes: 130,
+    });
+
+    const connecte = await request(app).get(`/api/v1/festivals/${id}`).set('Cookie', commercial);
+    expect(connecte.body).toMatchObject({
+      surfaceTotaleM2: 3600,
+      tailleTableM2: 4,
+      prixRepas: '14.00',
+    });
+
+    expect((await request(app).get('/api/v1/festivals/99999')).status).toBe(404);
+    expect((await request(app).get('/api/v1/festivals/abc')).status).toBe(404);
+  });
+
+  it('refuse un visiteur (401) et un commercial (403) : modification réservée à l’administrateur', async () => {
+    const id = await festivalNeuf('Festival droits modification');
+    expect((await request(app).put(`/api/v1/festivals/${id}`).send(MODIFIE)).status).toBe(401);
+    expect(
+      (await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', commercial).send(MODIFIE))
+        .status,
+    ).toBe(403);
+  });
+
+  it('modifie informations et paramètres sans toucher aux zones', async () => {
+    const id = await festivalNeuf('Festival à modifier');
+    const res = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send(MODIFIE);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      ...MODIFIE,
+      id,
+      zones: [{ nom: 'Grand hall' }, { nom: 'Mezzanine' }],
+    });
+
+    const relu = await request(app).get(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect(relu.body).toMatchObject(MODIFIE);
+    const avecRepas = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send({ ...MODIFIE, prixRepas: '15.5' });
+    expect(avecRepas.body.prixRepas).toBe('15.50');
+  });
+
+  it('refuse des données invalides (400), un nom déjà pris (409) et un festival inexistant (404)', async () => {
+    const id = await festivalNeuf('Festival modification refusée');
+    const envoyer = (corps: object, cible = id) =>
+      request(app).put(`/api/v1/festivals/${cible}`).set('Cookie', admin).send(corps);
+
+    expect((await envoyer({ ...MODIFIE, dateFin: '2028-04-01' })).status).toBe(400);
+    expect((await envoyer({ ...MODIFIE, lieu: '  ' })).status).toBe(400);
+    expect((await envoyer({ ...MODIFIE, tailleTableM2: 0 })).status).toBe(400);
+    const { prixRepas: _p, ...sansRepas } = MODIFIE;
+    expect((await envoyer(sansRepas)).status).toBe(400);
+    expect((await envoyer({ ...MODIFIE, zones: [] })).status).toBe(400);
+
+    const doublon = await envoyer({ ...MODIFIE, nom: 'Festival du Jeu 2026' });
+    expect(doublon.status).toBe(409);
+    expect(doublon.body.code).toBe('NOM_DEJA_UTILISE');
+
+    expect((await envoyer(MODIFIE, 99999)).status).toBe(404);
+  });
+
+  /** Festival de démonstration dont des réservations actives ont des tables. */
+  async function festivalReserve() {
+    const res = await base.query<{ id: number }>(
+      `SELECT z.festival_id AS id FROM zone_tarifaire z
+               JOIN reservation_zone rz ON rz.zone_tarifaire_id = z.id
+               JOIN v_reservation_statut v ON v.id = rz.reservation_id
+              WHERE v.statut_effectif NOT IN ('annulee', 'sera_absent', 'considere_absent') AND rz.nb_tables > 0
+              LIMIT 1`,
+    );
+    const id = res.rows[0]!.id;
+    const detail = (await request(app).get(`/api/v1/festivals/${id}`).set('Cookie', admin))
+      .body as {
+      nom: string;
+      lieu: string;
+      dateDebut: string;
+      dateFin: string;
+      surfaceTotaleM2: number;
+      tailleTableM2: number;
+      prixRepas: string | null;
+      zones: { capacite: number; tablesRestantes: number }[];
+    };
+    const tablesReservees = detail.zones.reduce((n, z) => n + z.capacite - z.tablesRestantes, 0);
+    const { zones: _z, ...corps } = detail;
+    const {
+      id: _i,
+      creeLe: _c,
+      ...modifiable
+    } = corps as typeof corps & { id: number; creeLe: string };
+    return { id, modifiable, tablesReservees };
+  }
+
+  it('refuse une surface plus petite que l’espace déjà réservé (409)', async () => {
+    const { id, modifiable, tablesReservees } = await festivalReserve();
+    expect(tablesReservees).toBeGreaterThan(0);
+    const minimum = Math.ceil(tablesReservees * modifiable.tailleTableM2);
+
+    const trop = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send({ ...modifiable, surfaceTotaleM2: minimum - 1 });
+    expect(trop.status).toBe(409);
+    expect(trop.body).toMatchObject({
+      code: 'SURFACE_INSUFFISANTE',
+      details: { surfaceMinimaleM2: minimum },
+    });
+
+    const juste = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send({ ...modifiable, surfaceTotaleM2: minimum });
+    expect(juste.status).toBe(200);
+    await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', admin).send(modifiable); // remise en état
+  });
+
+  it('refuse de changer la taille d’une table quand des réservations ont des tables (409)', async () => {
+    const { id, modifiable } = await festivalReserve();
+    const res = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send({ ...modifiable, tailleTableM2: modifiable.tailleTableM2 + 1 });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('TAILLE_TABLE_VERROUILLEE');
+    // La même taille, elle, est acceptée.
+    expect(
+      (await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', admin).send(modifiable))
+        .status,
+    ).toBe(200);
+  });
+
+  it('garde son nom à un festival modifié sans changer de nom', async () => {
+    const id = await festivalNeuf('Festival même nom');
+    const res = await request(app)
+      .put(`/api/v1/festivals/${id}`)
+      .set('Cookie', admin)
+      .send({ ...MODIFIE, nom: 'Festival même nom' });
+    expect(res.status).toBe(200);
   });
 });

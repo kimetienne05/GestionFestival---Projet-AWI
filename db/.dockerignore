@@ -1,0 +1,13 @@
+# Fichiers exclus du contexte de build de la base
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Secrets : jamais dans une image
+.env
+.env.*
+
+# Système
+.DS_Store
+*.log

@@ -1,7 +1,13 @@
 import type { Request, Response } from 'express';
 import { ErreurIntrouvable, ErreurMetier, ErreurNonAuthentifie } from '../erreurs.js';
 import type { FestivalService } from '../services/festival.service.js';
-import type { NouveauFestival, NouvelleZone, Pagination } from '../types/festival.types.js';
+import type {
+  Archivage,
+  FestivalModifie,
+  NouveauFestival,
+  NouvelleZone,
+  Pagination,
+} from '../types/festival.types.js';
 
 const TAILLE_PAR_DEFAUT = 25;
 const TAILLE_MAX = 100;
@@ -139,6 +145,37 @@ export function lireNouveauFestival(corps: unknown): NouveauFestival {
   return festival;
 }
 
+/**
+ * Vérifie le corps de PUT /festivals/:id : remplacement complet, tous les champs sont obligatoires
+ * (prixRepas vaut null si le festival ne propose pas de repas). Les zones ont leurs propres routes.
+ */
+export function lireFestivalModifie(corps: unknown): FestivalModifie {
+  const c = (corps ?? {}) as Record<string, unknown>;
+  if (c['zones'] !== undefined || c['copieDe'] !== undefined) {
+    throw invalide('Les zones tarifaires se modifient par /festivals/:id/zones-tarifaires');
+  }
+  if (c['prixRepas'] === undefined) {
+    throw invalide('« prixRepas » est obligatoire (null si le festival ne propose pas de repas)');
+  }
+  return {
+    nom: lireTexte(c['nom'], 'nom', 120),
+    lieu: lireTexte(c['lieu'], 'lieu', 120),
+    dateDebut: lireDate(c['dateDebut'], 'dateDebut'),
+    dateFin: lireDate(c['dateFin'], 'dateFin'),
+    surfaceTotaleM2: lireEntierPositif(c['surfaceTotaleM2'], 'surfaceTotaleM2'),
+    tailleTableM2: lireNombre(c['tailleTableM2'], 'tailleTableM2', 0.5, 99),
+    prixRepas: c['prixRepas'] === null ? null : lireMontant(c['prixRepas'], 'prixRepas'),
+  };
+}
+
+/** Vérifie le corps de PATCH /festivals/:id/archivage : { "estArchive": true | false }. */
+export function lireArchivage(corps: unknown): Archivage {
+  const c = (corps ?? {}) as Record<string, unknown>;
+  if (typeof c['estArchive'] !== 'boolean')
+    throw invalide('« estArchive » doit valoir true ou false');
+  return { estArchive: c['estArchive'] };
+}
+
 /** Lit la requête, appelle le service, choisit le code HTTP (ADR-005). */
 export function creerFestivalControleur(service: FestivalService) {
   return {
@@ -150,6 +187,28 @@ export function creerFestivalControleur(service: FestivalService) {
       if (!req.utilisateur) throw new ErreurNonAuthentifie();
       const festival = await service.creer(lireNouveauFestival(req.body), req.utilisateur.id);
       res.status(201).location(`/api/v1/festivals/${festival.id}`).json(festival);
+    },
+
+    /** GET /festivals/:id : forme publique pour le visiteur, paramètres en plus pour un compte connecté. */
+    async trouver(req: Request, res: Response): Promise<void> {
+      const festival = await service.trouver(
+        lireId(req.params['id']),
+        req.utilisateur !== undefined,
+      );
+      res.status(200).json(festival);
+    },
+
+    /** PUT /festivals/:id (administrateur). */
+    async modifier(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id']);
+      res.status(200).json(await service.modifier(id, lireFestivalModifie(req.body)));
+    },
+
+    /** PATCH /festivals/:id/archivage (administrateur). */
+    async changerArchivage(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id']);
+      const { estArchive } = lireArchivage(req.body);
+      res.status(200).json(await service.changerArchivage(id, estArchive));
     },
 
     /** GET /festivals/:id/zones-tarifaires : forme publique pour le visiteur, prix pour un compte connecté. */
@@ -168,6 +227,16 @@ export function creerFestivalControleur(service: FestivalService) {
         .status(201)
         .location(`/api/v1/festivals/${festivalId}/zones-tarifaires/${zone.id}`)
         .json(zone);
+    },
+
+    /** PUT /festivals/:id/zones-tarifaires/:zoneId : remplacement complet ; sans prixM2, prix par défaut. */
+    async modifierZone(req: Request, res: Response): Promise<void> {
+      const zone = await service.modifierZone(
+        lireId(req.params['id']),
+        lireId(req.params['zoneId']),
+        lireZone(req.body, 'zone'),
+      );
+      res.status(200).json(zone);
     },
 
     async supprimerZone(req: Request, res: Response): Promise<void> {

@@ -1,6 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ErreurApi, ZoneTarifaire } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
@@ -44,6 +50,33 @@ export class ZonesTarifairesPage {
     ]),
     prixTable: ['', [Validators.required, Validators.pattern(MONTANT)]],
     prixM2: ['', [Validators.required, Validators.pattern(MONTANT)]],
+  });
+
+  /** Zone en cours de modification (administrateur), ou null. */
+  protected readonly enEdition = signal<ZoneTarifaire | null>(null);
+
+  /** Tables déjà prises dans la zone modifiée : sa capacité ne descend pas en dessous. */
+  protected readonly capaciteMinimale = computed(() => {
+    const z = this.enEdition();
+    return z ? z.capacite - z.tablesRestantes : 0;
+  });
+
+  protected readonly edition = this.fb.group({
+    nom: ['', [Validators.required, Validators.maxLength(40)]],
+    capacite: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.pattern(/^\d+$/),
+      (ctrl: AbstractControl) => this.capaciteSuffisante(ctrl),
+    ]),
+    prixTable: ['', [Validators.required, Validators.pattern(MONTANT)]],
+    prixM2: ['', [Validators.required, Validators.pattern(MONTANT)]],
+    remisePrecommandePct: this.fb.control<number | null>(0, [
+      Validators.required,
+      Validators.min(0),
+      Validators.max(100),
+    ]),
+    dateLimiteRemise: [''],
   });
 
   constructor() {
@@ -109,6 +142,70 @@ export class ZonesTarifairesPage {
       });
   }
 
+  /** La capacité couvre les tables déjà réservées dans la zone. */
+  private capaciteSuffisante(ctrl: AbstractControl): ValidationErrors | null {
+    // Appelé à la construction du formulaire, avant l'initialisation des signaux.
+    const minimum = this.capaciteMinimale?.() ?? 0;
+    return ctrl.value !== null && Number(ctrl.value) < minimum
+      ? { capaciteInsuffisante: minimum }
+      : null;
+  }
+
+  /** Ouvre le formulaire de modification, prérempli avec la zone. */
+  modifier(zone: ZoneTarifaire): void {
+    this.erreur.set(null);
+    this.enEdition.set(zone);
+    this.edition.reset({
+      nom: zone.nom,
+      capacite: zone.capacite,
+      prixTable: zone.prixTable.replace('.', ','),
+      prixM2: zone.prixM2.replace('.', ','),
+      remisePrecommandePct: zone.remisePrecommandePct,
+      dateLimiteRemise: zone.dateLimiteRemise ?? '',
+    });
+  }
+
+  annulerEdition(): void {
+    this.enEdition.set(null);
+  }
+
+  protected invalideEdition(nom: keyof typeof this.edition.controls): boolean {
+    const ctrl = this.edition.controls[nom];
+    return ctrl.invalid && ctrl.touched;
+  }
+
+  enregistrer(): void {
+    const zone = this.enEdition();
+    if (!zone) return;
+    if (this.edition.invalid) {
+      this.edition.markAllAsTouched();
+      return;
+    }
+    const v = this.edition.getRawValue();
+    this.envoi.set(true);
+    this.erreur.set(null);
+    this.service
+      .modifierZone(this.id(), zone.id, {
+        nom: v.nom.trim(),
+        capacite: Number(v.capacite),
+        prixTable: versMontant(v.prixTable),
+        prixM2: versMontant(v.prixM2),
+        remisePrecommandePct: Number(v.remisePrecommandePct),
+        dateLimiteRemise: v.dateLimiteRemise || null,
+      })
+      .subscribe({
+        next: (modifiee) => {
+          this.zones.update((zones) => zones.map((z) => (z.id === modifiee.id ? modifiee : z)));
+          this.enEdition.set(null);
+          this.envoi.set(false);
+        },
+        error: (reponse: HttpErrorResponse) => {
+          this.envoi.set(false);
+          this.erreur.set(this.messagePour(reponse));
+        },
+      });
+  }
+
   supprimer(zone: ZoneTarifaire): void {
     if (!confirm(`Supprimer la zone « ${zone.nom} » ?`)) return;
     this.erreur.set(null);
@@ -132,6 +229,8 @@ export class ZonesTarifairesPage {
         return 'Un festival garde au moins une zone tarifaire.';
       case 'ZONE_UTILISEE_PAR_LE_PLAN':
         return 'Une zone du plan est rattachée à cette zone : changez-la d’abord.';
+      case 'CAPACITE_INSUFFISANTE':
+        return corps.message;
       case 'NOM_DEJA_UTILISE':
         return 'Une zone de ce festival porte déjà ce nom.';
     }

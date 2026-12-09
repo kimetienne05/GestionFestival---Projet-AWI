@@ -17,6 +17,9 @@ dist/
 coverage/
 rapports/
 
+# PDF des règles déposés en dev (volume Docker "regles", ADR-012)
+back/regles/
+
 # Assistant IA : préférences personnelles, non partagées
 CLAUDE.local.md
 .claude/settings.local.json

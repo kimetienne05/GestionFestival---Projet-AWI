@@ -13,6 +13,7 @@ function festival(id: number, creeLe: string): Festival {
     dateDebut: '2027-01-01',
     dateFin: '2027-01-02',
     creeLe,
+    estArchive: false,
     zones: [],
   };
 }

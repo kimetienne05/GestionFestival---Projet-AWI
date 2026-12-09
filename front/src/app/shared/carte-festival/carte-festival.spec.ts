@@ -14,6 +14,7 @@ const FESTIVAL: Festival = {
   dateDebut: '2027-03-12',
   dateFin: '2027-03-14',
   creeLe: '2026-11-02T10:00:00Z',
+  estArchive: false,
   zones: [
     { id: 7, nom: 'Grand hall', capacite: 120, tablesRestantes: 64 },
     { id: 8, nom: 'Mezzanine', capacite: 40, tablesRestantes: 0 },
@@ -33,6 +34,32 @@ async function afficher(festival: Festival, choisissable = false) {
 }
 
 describe('CarteFestival', () => {
+  it('affiche « Complet » et « En cours de gestion » côte à côte, sans que l’un masque l’autre', async () => {
+    TestBed.configureTestingModule({
+      imports: [CarteFestival],
+      providers: [{ provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    const fixture = TestBed.createComponent(CarteFestival);
+    fixture.componentRef.setInput('festival', {
+      ...FESTIVAL,
+      estArchive: true,
+      zones: [{ id: 8, nom: 'Mezzanine', capacite: 40, tablesRestantes: 0 }],
+    });
+    fixture.componentRef.setInput('courant', true);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    for (const etiquette of ['courant', 'complet', 'archive']) {
+      expect(element.querySelector(`[data-test="${etiquette}"]`)).not.toBeNull();
+    }
+  });
+
+  it('affiche l’étiquette « Archivé » seulement pour un festival archivé', async () => {
+    expect((await afficher(FESTIVAL)).querySelector('[data-test="archive"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const element = await afficher({ ...FESTIVAL, estArchive: true });
+    expect(element.querySelector('[data-test="archive"]')?.textContent).toContain('Archivé');
+  });
+
   it('affiche les tables disponibles au total et par zone', async () => {
     const element = await afficher(FESTIVAL);
     expect(element.querySelector('[data-test="total"]')?.textContent).toContain('64');
