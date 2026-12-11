@@ -1,4 +1,3 @@
-
 /**
  * Ajoute la propriété `utilisateur` au type `Request` d'Express.
  *
@@ -18,7 +17,6 @@ import type { UtilisateurConnecte } from './auth.types.js';
 declare global {
   namespace Express {
     interface Request {
-
       /**
        * Compte connecté, rempli par l'intergiciel `authentifier` après vérification du jeton.
        * Facultatif (`?`) : absent sur les routes publiques (connexion, santé…),

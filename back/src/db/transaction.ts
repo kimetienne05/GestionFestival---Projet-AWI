@@ -11,10 +11,9 @@ import type { Executeur } from './pool.js';
  */
 
 export async function avecTransaction<T>(
-
   pool: pg.Pool,
-  travail: (client: pg.PoolClient) => Promise<T>,): Promise<T> {
-
+  travail: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
   const client = await pool.connect();
 
   try {

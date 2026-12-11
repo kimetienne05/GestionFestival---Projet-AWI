@@ -20,7 +20,12 @@ if (!login || !motDePasse || motDePasse.length < 12) {
 const pool = creerPool(lireConfig().DATABASE_URL);
 
 try {
-  const id = await creerUtilisateurDepot(pool).creer(login, await hacherMotDePasse(motDePasse), 5, false);
+  const id = await creerUtilisateurDepot(pool).creer(
+    login,
+    await hacherMotDePasse(motDePasse),
+    5,
+    false,
+  );
   console.log(`Administrateur « ${login} » créé (id ${id}).`);
 } finally {
   await pool.end();

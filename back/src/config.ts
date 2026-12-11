@@ -1,4 +1,3 @@
-
 /** Lit une variable obligatoire ; arrête l'API si elle manque. */
 
 function obligatoire(env: NodeJS.ProcessEnv, nom: string): string {

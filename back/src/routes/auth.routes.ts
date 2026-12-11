@@ -8,7 +8,6 @@ export function creerAuthRoutes(
   controleur: ReturnType<typeof creerAuthControleur>,
   authentifier: RequestHandler,
 ): Router {
-
   const routeur = Router();
 
   routeur.post('/connexion', limiteConnexion, controleur.connexion);

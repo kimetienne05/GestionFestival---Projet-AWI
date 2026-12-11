@@ -15,7 +15,7 @@ export interface FestivalPublic {
   lieu: string;
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
-  creeLe: string;    // horodatage ISO 8601, en UTC
+  creeLe: string; // horodatage ISO 8601, en UTC
   estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
   zones: ZonePublique[];
 }
@@ -37,9 +37,9 @@ export interface Liste<T> {
 export interface NouvelleZone {
   nom: string;
   capacite: number;
-  prixTable: string;             // "120.00"
-  prixM2?: string;               // absent : prix de la table / 4,5 (calculé par le service)
-  remisePrecommandePct: number;  // 0 à 100
+  prixTable: string; // "120.00"
+  prixM2?: string; // absent : prix de la table / 4,5 (calculé par le service)
+  remisePrecommandePct: number; // 0 à 100
   dateLimiteRemise: string | null;
 }
 
@@ -57,7 +57,7 @@ export interface NouveauFestival {
   dateFin: string;
   surfaceTotaleM2?: number;
   tailleTableM2?: number;
-  prixRepas?: string | null;     // null : le festival ne propose pas de repas
+  prixRepas?: string | null; // null : le festival ne propose pas de repas
   zones?: NouvelleZone[];
   copieDe?: number;
 }
@@ -71,7 +71,7 @@ export interface ZoneTarifaire extends ZonePublique {
   prixM2: string;
   remisePrecommandePct: number;
   dateLimiteRemise: string | null;
-  nbReservations: number;   // réservations ayant des tables dans la zone, quel que soit leur statut : la zone n'est supprimable qu'à 0
+  nbReservations: number; // réservations ayant des tables dans la zone, quel que soit leur statut : la zone n'est supprimable qu'à 0
 }
 
 /**
@@ -81,7 +81,7 @@ export interface ZoneTarifaire extends ZonePublique {
 export interface FestivalDetaille extends FestivalPublic {
   surfaceTotaleM2: number;
   tailleTableM2: number;
-  prixRepas: string | null;      // null : pas de repas pour ce festival
+  prixRepas: string | null; // null : pas de repas pour ce festival
 }
 
 /** Archivage d'un festival (PATCH /festivals/:id/archivage, administrateur). */

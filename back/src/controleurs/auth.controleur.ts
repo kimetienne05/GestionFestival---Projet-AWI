@@ -42,9 +42,12 @@ export function creerAuthControleur(authService: AuthService, cookieSecurise: bo
       const { login, motDePasse } = lireConnexion(req.body);
       const { utilisateur, jeton } = await authService.connecter(login, motDePasse);
       res
-          .cookie(NOM_COOKIE_JETON, jeton, { ...optionsCookie, maxAge: DUREE_JETON_HEURES * 3600 * 1000 })
-          .status(200)
-          .json(versProfil(utilisateur));
+        .cookie(NOM_COOKIE_JETON, jeton, {
+          ...optionsCookie,
+          maxAge: DUREE_JETON_HEURES * 3600 * 1000,
+        })
+        .status(200)
+        .json(versProfil(utilisateur));
     },
 
     deconnexion(_req: Request, res: Response): void {

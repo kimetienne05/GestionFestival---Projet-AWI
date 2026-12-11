@@ -4,9 +4,9 @@ import { exigerNiveau } from '../middlewares/droits.js';
 
 /** Routes des festivals : URL, méthode et intergiciels seulement (ADR-005). */
 export function creerFestivalRoutes(
-    controleur: ReturnType<typeof creerFestivalControleur>,
-    authentifier: RequestHandler,
-    authentifierSiPossible: RequestHandler,
+  controleur: ReturnType<typeof creerFestivalControleur>,
+  authentifier: RequestHandler,
+  authentifierSiPossible: RequestHandler,
 ): Router {
   const routeur = Router();
 
@@ -33,8 +33,18 @@ export function creerFestivalRoutes(
 
   routeur.get('/:id/zones-tarifaires', authentifierSiPossible, controleur.listerZones);
   routeur.post('/:id/zones-tarifaires', authentifier, exigerNiveau(5), controleur.ajouterZone);
-  routeur.put('/:id/zones-tarifaires/:zoneId', authentifier, exigerNiveau(5), controleur.modifierZone);
-  routeur.delete('/:id/zones-tarifaires/:zoneId', authentifier, exigerNiveau(5), controleur.supprimerZone);
+  routeur.put(
+    '/:id/zones-tarifaires/:zoneId',
+    authentifier,
+    exigerNiveau(5),
+    controleur.modifierZone,
+  );
+  routeur.delete(
+    '/:id/zones-tarifaires/:zoneId',
+    authentifier,
+    exigerNiveau(5),
+    controleur.supprimerZone,
+  );
 
   // DELETE /:id : issue suivante.
 

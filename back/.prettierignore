@@ -1,0 +1,6 @@
+dist
+coverage
+node_modules
+regles
+package-lock.json
+rapports

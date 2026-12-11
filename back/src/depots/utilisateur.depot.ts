@@ -24,9 +24,7 @@ function versCompte(ligne: LigneUtilisateur): CompteAuthentification {
 /** Seul fichier de l'authentification qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 
 export function creerUtilisateurDepot(db: Executeur) {
-
   return {
-
     async trouverParLogin(login: string): Promise<CompteAuthentification | null> {
       const res = await db.query<LigneUtilisateur>(
         `SELECT id, login, mot_de_passe_hash, niveau, est_tresorier, actif
@@ -39,7 +37,6 @@ export function creerUtilisateurDepot(db: Executeur) {
     },
 
     async trouverParId(id: number): Promise<CompteAuthentification | null> {
-
       const res = await db.query<LigneUtilisateur>(
         `SELECT id, login, mot_de_passe_hash, niveau, est_tresorier, actif
            FROM utilisateur
@@ -50,8 +47,12 @@ export function creerUtilisateurDepot(db: Executeur) {
       return ligne ? versCompte(ligne) : null;
     },
 
-    async creer(login: string, motDePasseHash: string, niveau: Niveau, estTresorier: boolean): Promise<number> {
-
+    async creer(
+      login: string,
+      motDePasseHash: string,
+      niveau: Niveau,
+      estTresorier: boolean,
+    ): Promise<number> {
       const res = await db.query<{ id: number }>(
         `INSERT INTO utilisateur (login, mot_de_passe_hash, niveau, est_tresorier)
          VALUES ($1, $2, $3, $4)
