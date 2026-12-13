@@ -37,8 +37,9 @@ describe('entreesVisibles (annexe C du DAT)', () => {
     ]);
   });
 
-  it('l’indicateur trésorier ouvre la facturation, quel que soit le niveau (ADR-013)', () => {
+  it('l’indicateur trésorier ouvre la facturation et le suivi, quel que soit le niveau (ADR-013)', () => {
     expect(libelles(compte(1, true))).toContain('Facturation');
+    expect(libelles(compte(1, true))).toContain('Suivi des exposants');
     expect(libelles(compte(1, true))).not.toContain('Comptes');
   });
 });
