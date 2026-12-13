@@ -1,0 +1,228 @@
+<section class="mx-auto max-w-7xl px-4 pt-12 pb-20 sm:px-8">
+  <header class="mb-8 flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <h1 class="font-titre text-5xl font-extrabold tracking-tight sm:text-6xl">Structures</h1>
+      @if (peutCreer()) {
+        <a routerLink="/structures/nouvelle" class="bouton">Nouvelle structure</a>
+      }
+    </div>
+    <p class="text-base text-nuit-600">
+      Les éditeurs, distributeurs et exposants connus de l’association. Une même structure peut
+      avoir plusieurs rôles.
+    </p>
+  </header>
+
+  @if (service.chargement() && service.structures().length === 0) {
+    <p role="status" class="rounded-2xl border border-trait bg-white p-6">
+      Chargement des structures…
+    </p>
+  } @else if (service.erreur(); as message) {
+    <div class="flex flex-col items-start gap-4 rounded-2xl border border-trait bg-white p-6">
+      <div
+        role="alert"
+        class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+      >
+        <span
+          aria-hidden="true"
+          class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+          >!</span
+        >
+        <p>{{ message }}</p>
+      </div>
+      <button type="button" class="bouton" (click)="service.charger()">Réessayer</button>
+    </div>
+  } @else if (service.structures().length === 0) {
+    <p class="rounded-2xl border border-trait bg-white p-6">Aucune structure pour le moment.</p>
+  } @else {
+    <!-- Filtres : recherche, rôles (plusieurs cochés : structures ayant l'un d'eux) -->
+    <div
+      role="search"
+      aria-label="Filtrer les structures"
+      class="flex flex-col gap-3 rounded-2xl border-2 border-nuit-900 bg-white p-2 shadow-sm md:flex-row md:items-center"
+    >
+      <div class="relative flex-1">
+        <label for="recherche-structure" class="sr-only">Rechercher une structure</label>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-nuit-600"
+        >
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <path d="m13 13 4 4" stroke-linecap="round" />
+        </svg>
+        <input
+          id="recherche-structure"
+          type="search"
+          placeholder="Rechercher par nom, ville, pays ou adresse électronique…"
+          autocomplete="off"
+          enterkeyhint="search"
+          class="w-full appearance-none rounded-xl border-2 border-transparent bg-papier-50 py-3 pr-12 pl-12 text-[17px] text-nuit-900 transition placeholder:text-nuit-600 hover:border-nuit-900 focus:border-nuit-900 focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          [value]="recherche()"
+          (input)="rechercher($event)"
+          (keydown.escape)="recherche.set('')"
+        />
+        @if (recherche()) {
+          <button
+            type="button"
+            aria-label="Effacer la recherche"
+            class="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-nuit-600 hover:bg-trait hover:text-nuit-900"
+            (click)="recherche.set('')"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              class="size-4"
+            >
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+          </button>
+        }
+      </div>
+
+      <fieldset class="flex-none">
+        <legend class="sr-only">Rôles</legend>
+        <div class="flex flex-wrap gap-1 rounded-xl bg-nuit-900 p-1">
+          @for (role of roles; track role.valeur) {
+            <label
+              class="flex-1 cursor-pointer rounded-lg px-4 py-2 text-center text-[15px] font-bold whitespace-nowrap text-papier-100 transition hover:text-white has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-white"
+            >
+              <input
+                type="checkbox"
+                class="sr-only"
+                [checked]="rolesChoisis().has(role.valeur)"
+                (change)="basculerRole(role.valeur)"
+              />
+              {{ role.libelle }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    </div>
+
+    <div
+      class="mt-3 mb-6 flex min-h-8 flex-wrap items-center gap-x-3 px-1 text-[15px] text-nuit-600"
+    >
+      <p role="status">
+        <strong class="text-nuit-900">{{ structuresAffichees().length }}</strong>
+        {{ structuresAffichees().length > 1 ? 'structures' : 'structure' }}
+        @if (filtreActif()) {
+          sur {{ service.structures().length }}
+        }
+      </p>
+      @if (filtreActif()) {
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg px-2 py-1 font-bold text-nuit-900 underline-offset-4 hover:bg-moutarde-100 hover:underline"
+          (click)="reinitialiser()"
+        >
+          Effacer les filtres
+        </button>
+      }
+    </div>
+
+    @if (structuresAffichees().length === 0) {
+      <p class="rounded-2xl border border-trait bg-white p-6">
+        Aucune structure ne correspond à ces filtres.
+      </p>
+    } @else {
+      <!-- Sur téléphone, le tableau défile de côté plutôt que de se tasser -->
+      <div class="overflow-x-auto rounded-2xl border border-trait bg-white">
+        <table class="w-full min-w-[720px] border-collapse text-left">
+          <caption class="sr-only">
+            Liste des structures, triée par
+            {{
+              tri().colonne === 'nom' ? 'nom' : 'ville'
+            }}
+          </caption>
+          <thead class="border-b-2 border-nuit-900 text-[15px]">
+            <tr>
+              <th scope="col" class="px-4 py-3" [attr.aria-sort]="sensTri('nom')">
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 font-bold"
+                  (click)="trierPar('nom')"
+                >
+                  Nom
+                  <span aria-hidden="true">{{
+                    sensTri('nom') === 'ascending'
+                      ? '▲'
+                      : sensTri('nom') === 'descending'
+                        ? '▼'
+                        : '↕'
+                  }}</span>
+                </button>
+              </th>
+              <th scope="col" class="px-4 py-3 font-bold">Rôles</th>
+              <th scope="col" class="px-4 py-3" [attr.aria-sort]="sensTri('ville')">
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 font-bold"
+                  (click)="trierPar('ville')"
+                >
+                  Ville
+                  <span aria-hidden="true">{{
+                    sensTri('ville') === 'ascending'
+                      ? '▲'
+                      : sensTri('ville') === 'descending'
+                        ? '▼'
+                        : '↕'
+                  }}</span>
+                </button>
+              </th>
+              <th scope="col" class="px-4 py-3 font-bold">Adresse électronique</th>
+              <th scope="col" class="px-4 py-3 font-bold">Téléphone</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (structure of structuresAffichees(); track structure.id) {
+              <tr class="border-b border-trait last:border-b-0 hover:bg-papier-50">
+                <th scope="row" class="px-4 py-3 font-bold">
+                  <a [routerLink]="['/structures', structure.id]" class="text-nuit-900">{{
+                    structure.nom
+                  }}</a>
+                  @if (structure.clientDouteux) {
+                    <span
+                      class="ml-2 inline-block rounded-md bg-tomate-700 px-2 py-0.5 text-sm font-bold whitespace-nowrap text-white"
+                      >Client douteux</span
+                    >
+                  }
+                </th>
+                <td class="px-4 py-3">
+                  <ul class="flex list-none flex-wrap gap-1.5 p-0">
+                    @for (libelle of rolesDe(structure); track libelle) {
+                      <li
+                        class="rounded-md bg-lagon-100 px-2 py-0.5 text-sm font-semibold text-nuit-900"
+                      >
+                        {{ libelle }}
+                      </li>
+                    }
+                  </ul>
+                </td>
+                <td class="px-4 py-3">
+                  {{ structure.ville ?? '' }}{{ structure.ville && structure.pays ? ', ' : ''
+                  }}{{ structure.pays ?? '' }}
+                </td>
+                <td class="px-4 py-3">
+                  @if (structure.email) {
+                    <a [href]="'mailto:' + structure.email">{{ structure.email }}</a>
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  @if (structure.telephone) {
+                    <a [href]="'tel:' + structure.telephone">{{ structure.telephone }}</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

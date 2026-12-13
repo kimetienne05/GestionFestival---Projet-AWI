@@ -122,3 +122,45 @@ export interface ErreurApi {
   message: string;
   details?: unknown;
 }
+
+/**
+ * Structure (GET /structures, GET /structures/:id ; table structure, ADR-011).
+ * Une même structure peut cumuler plusieurs rôles (éditeur, distributeur, exposant).
+ */
+
+export interface Structure {
+  id: number;
+  nom: string;
+  email: string | null;
+  telephone: string | null;
+  adresse: string | null;
+  ville: string | null;
+  pays: string | null;
+  logoUrl: string | null;
+  estEditeur: boolean;
+  estDistributeur: boolean;
+  estExposant: boolean;
+  estAssociation: boolean; // une seule structure : l'association elle-même
+  clientDouteux: boolean; // posé quand un chèque est refusé (Q9) ; non modifiable ici
+}
+
+/** Structure à créer ou à modifier (POST /structures, PUT /structures/:id, commercial). */
+
+export type StructureSaisie = Omit<Structure, 'id' | 'estAssociation' | 'clientDouteux'>;
+
+/** Personne à contacter chez une structure (GET /structures/:id/contacts ; Q9). */
+
+export interface Contact {
+  id: number;
+  structureId: number;
+  nom: string;
+  prenom: string | null;
+  telMobile: string | null;
+  telFixe: string | null;
+  fonction: string | null;
+  email: string | null;
+}
+
+/** Contact à créer ou à modifier (POST, PUT /structures/:id/contacts…, commercial). */
+
+export type ContactSaisi = Omit<Contact, 'id' | 'structureId'>;
