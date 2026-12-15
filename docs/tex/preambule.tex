@@ -1,0 +1,130 @@
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{xltabular}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,shapes.geometric,arrows.meta,calc,matrix,backgrounds,babel}
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\usepackage{needspace}
+\usepackage[para]{footmisc}
+\usepackage{caption}
+\captionsetup[table]{position=top, skip=4pt}
+\usepackage[colorlinks=true, linkcolor=accent, urlcolor=accent, citecolor=accent]{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\emergencystretch}{3em}
+
+\definecolor{accent}{HTML}{1F3A5F}
+\definecolor{softgrey}{HTML}{F2F4F7}
+\definecolor{person}{HTML}{DCE6F2}
+\definecolor{ext}{HTML}{E8E8E8}
+
+\lstset{
+  language=SQL, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{accent}\bfseries, commentstyle=\color{gray}\itshape,
+  backgroundcolor=\color{softgrey}, frame=single, rulecolor=\color{gray!50},
+  breaklines=true, columns=fullflexible, showstringspaces=false,
+  % Caractères accentués des commentaires SQL (sinon : « Invalid UTF-8 byte sequence »)
+  extendedchars=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1
+           {ù}{{\`u}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+}
+
+% Hypothèse en attente de validation par le client
+\newcommand{\hypo}[1]{\textit{[à confirmer : #1]}}
+
+% Fiche ADR (format de la trame) :
+% id, titre, statut, date, contexte, critères, options, décision, conséquences
+\newcommand{\adr}[9]{%
+  \subsection{#1 - #2}\label{#1}
+  \noindent\textbf{Statut :} #3 \hfill \textbf{Date :} #4\par\smallskip
+  \begin{description}[nosep,leftmargin=0.5cm,style=nextline,itemsep=2pt]
+    \item[Contexte] #5
+    \item[Critères de décision (fixés avant la comparaison)] #6
+    \item[Options considérées] #7
+    \item[Décision] #8
+    \item[Conséquences] #9
+  \end{description}
+}
+
+% coupure possible apres les soulignes dans les noms techniques
+\let\usOrig\_
+\renewcommand{\_}{\usOrig\allowbreak}
+
+% Légende de diagramme : une ligne "échantillon + explication"
+\tikzset{legbox/.style={draw, gray, rounded corners=2pt, inner sep=4pt}}
+\newcommand{\legendeitem}[2]{#1 & {\tiny #2}\\}
+
+% Échantillons pour les légendes de diagrammes
+\newcommand{\lgpers}{\tikz[baseline=-0.6ex]\node[draw, rounded corners=3pt, fill=person, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgext}{\tikz[baseline=-0.6ex]\node[draw, dashed, rounded corners=3pt, fill=ext, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgsys}{\tikz[baseline=-0.6ex]\node[draw, very thick, fill=accent!15, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgbrique}{\tikz[baseline=-0.6ex]\node[draw, fill=accent!12, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgcyl}[1]{\tikz[baseline=-0.6ex]\node[draw, cylinder, shape border rotate=90, aspect=0.25, fill=#1, minimum width=0.45cm, minimum height=0.4cm]{};}
+\newcommand{\lgcadre}{\tikz[baseline=-0.6ex]\node[draw, dashed, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgcadreplein}{\tikz[baseline=-0.6ex]\node[draw, thick, rounded corners=2pt, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgfleche}{\tikz[baseline=-0.6ex]\draw[->,>=Stealth](0,0)--(0.7,0);}
+\newcommand{\lgfpoint}{\tikz[baseline=-0.6ex]\draw[->,>=Stealth,dashed](0,0)--(0.7,0);}
+\newcommand{\lgtable}{\tikz[baseline=-0.6ex]\node[draw, fill=softgrey, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgevt}{\tikz[baseline=-0.6ex]\node[draw, fill=softgrey, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgetape}{\tikz[baseline=-0.6ex]\node[draw, rounded corners=2pt, fill=accent!12, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgetapeman}{\tikz[baseline=-0.6ex]\node[draw, dashed, rounded corners=2pt, fill=accent!12, minimum width=0.7cm, minimum height=0.3cm]{};}
+\newcommand{\lgnote}{\tikz[baseline=-0.6ex]\node[draw, fill=yellow!15, minimum width=0.7cm, minimum height=0.3cm]{};}
+% \legende{échantillon & texte & échantillon & texte \\ ...}
+\newcommand{\legende}[1]{\par\smallskip{\footnotesize\setlength{\tabcolsep}{3pt}%
+  \fbox{\begin{tabular}{@{}cl cl@{}}\multicolumn{4}{@{}l}{\textbf{Légende}}\\ #1\end{tabular}}}\par}
+\AtBeginDocument{\renewcommand{\tablename}{Tableau}}
+
+% Entité du modèle de données (utilisée dans la page paysage)
+\newcommand{\entite}[3]{\node[ent] (#1) at #2 {#3};}
+
+% Logo de la page de garde : #1 = fichier sans extension (png, jpg ou pdf), #2 = hauteur, #3 = texte de remplacement
+\newcommand{\logo}[3]{%
+  \IfFileExists{#1.png}{\includegraphics[height=#2]{#1.png}}{%
+  \IfFileExists{#1.jpg}{\includegraphics[height=#2]{#1.jpg}}{%
+  \IfFileExists{#1.pdf}{\includegraphics[height=#2]{#1.pdf}}{%
+  \fbox{\parbox[c][#2][c]{4.5cm}{\centering\footnotesize #3\\ \texttt{\detokenize{#1}.png}}}}}}}
+
+% Flottants : autoriser une grande figure en haut d'une page avec du texte dessous
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+
+% Renvois vers une figure ou un tableau, toujours avec la page
+\newcommand{\figref}[1]{figure~\ref{#1} (p.~\pageref{#1})}
+\newcommand{\tabref}[1]{tableau~\ref{#1} (p.~\pageref{#1})}
+\newcommand{\annexeref}[1]{annexe~\ref{#1} (p.~\pageref{#1})}
+
+% Notes de bas de page expliquant les codes HTTP utilisés sur la page
+\usepackage{etoolbox}
+\makeatletter
+\@namedef{codehttp@200}{réussite}
+\@namedef{codehttp@201}{ressource créée}
+\@namedef{codehttp@204}{réussite, sans contenu à renvoyer}
+\@namedef{codehttp@400}{requête invalide (données mal formées)}
+\@namedef{codehttp@401}{non authentifié (pas de jeton ou jeton expiré)}
+\@namedef{codehttp@403}{authentifié mais droits insuffisants}
+\@namedef{codehttp@404}{ressource introuvable}
+\@namedef{codehttp@413}{fichier trop volumineux}
+\@namedef{codehttp@409}{conflit avec l'état des données (capacité dépassée, facture déjà émise\dots)}
+\@namedef{codehttp@429}{trop de requêtes (limitation de débit)}
+\@namedef{codehttp@500}{erreur interne du serveur}
+\@namedef{codehttp@503}{service indisponible (base injoignable, par exemple)}
+\newcommand{\codeitem}[1]{\sepcodes\textbf{#1} : \@nameuse{codehttp@#1}\gdef\sepcodes{ ; }}
+\newcommand{\textecodes}[1]{Codes HTTP : \gdef\sepcodes{}\forcsvlist{\codeitem}{#1}.}
+\makeatother
+\newcommand{\notecodes}[1]{\footnote{\textecodes{#1}}}
+\newcommand{\textenotecodes}[1]{\footnotetext{\textecodes{#1}}}
