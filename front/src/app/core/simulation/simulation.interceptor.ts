@@ -1,4 +1,9 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpParams,
+  HttpResponse,
+} from '@angular/common/http';
 import { Observable, delay, of, throwError } from 'rxjs';
 import {
   Contact,
@@ -226,6 +231,63 @@ function erreur(statut: number, code: string, message: string): Observable<never
   return throwError(() => new HttpErrorResponse({ status: statut, error: { code, message } })).pipe(
     delay(350),
   ) as Observable<never>;
+}
+
+/** Texte comparable : minuscules, sans accents. */
+function normaliser(texte: string): string {
+  return texte
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('fr')
+    .trim();
+}
+
+/** Entier entre 1 et max dans la chaîne de requête, comme lirePagination côté API ; absent : défaut. */
+function entierEntre(valeur: string | null, defaut: number, max: number): number | null {
+  if (valeur === null) return defaut;
+  const n = /^\d+$/.test(valeur) ? Number(valeur) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= max ? n : null;
+}
+
+/**
+ * GET /api/v1/structures : pagine, trie et filtre comme l'API (DAT, section 4.3),
+ * avec les mêmes refus (taille au-delà de 100 : 400).
+ */
+function listeStructures(params: HttpParams): Observable<HttpResponse<Liste<Structure>>> {
+  const page = entierEntre(params.get('page'), 1, 100_000);
+  const taille = entierEntre(params.get('taille'), 25, 100);
+  if (page === null || taille === null) {
+    return erreur(400, 'DONNEES_INVALIDES', 'Les paramètres « page » et « taille » sont invalides');
+  }
+  const tri = params.get('tri') ?? 'nom';
+  const ordre = params.get('ordre') ?? 'asc';
+  const role = params.get('role');
+  if (
+    (tri !== 'nom' && tri !== 'ville') ||
+    (ordre !== 'asc' && ordre !== 'desc') ||
+    (role !== null && !['editeur', 'distributeur', 'exposant'].includes(role))
+  ) {
+    return erreur(400, 'DONNEES_INVALIDES', 'Tri, ordre ou rôle invalide');
+  }
+  const texte = normaliser(params.get('recherche') ?? '');
+  const sens = ordre === 'asc' ? 1 : -1;
+  const retenues = STRUCTURES.filter(
+    (s) =>
+      (role === null ||
+        (role === 'editeur' && s.estEditeur) ||
+        (role === 'distributeur' && s.estDistributeur) ||
+        (role === 'exposant' && s.estExposant)) &&
+      (texte === '' ||
+        normaliser(`${s.nom} ${s.ville ?? ''} ${s.pays ?? ''} ${s.email ?? ''}`).includes(texte)),
+  ).sort((a, b) => {
+    // Comme ORDER BY ... NULLS LAST : les structures sans ville restent à la fin.
+    const va = a[tri] ?? '';
+    const vb = b[tri] ?? '';
+    if (va === '' || vb === '') return va === vb ? 0 : va === '' ? 1 : -1;
+    return sens * va.localeCompare(vb, 'fr', { sensitivity: 'base' });
+  });
+  const debut = (page - 1) * taille;
+  return ok({ elements: retenues.slice(debut, debut + taille), total: retenues.length });
 }
 
 export const simulationInterceptor: HttpInterceptorFn = (requete) => {
@@ -474,10 +536,7 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     const commercial = connecte.niveau >= 4;
 
     if (structureId === null) {
-      if (method === 'GET') {
-        const liste: Liste<Structure> = { elements: STRUCTURES, total: STRUCTURES.length };
-        return ok(liste);
-      }
+      if (method === 'GET') return listeStructures(requete.params);
       if (method === 'POST') {
         if (!commercial) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
         const saisie = saisieStructure(corps);
