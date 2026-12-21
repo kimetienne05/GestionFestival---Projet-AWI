@@ -1,0 +1,379 @@
+<section class="mx-auto max-w-4xl px-4 pt-12 pb-20 sm:px-8">
+  <a routerLink="/structures" class="lien-retour">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M13 8H3M7 4 3 8l4 4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    Retour aux structures
+  </a>
+
+  @if (estCreation()) {
+    <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Nouvelle structure</h1>
+    <p class="mt-3 text-lg text-nuit-600">
+      Les contacts de la structure pourront être ajoutés une fois celle-ci créée.
+    </p>
+  } @else if (structure(); as s) {
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <h1 class="font-titre text-5xl font-extrabold tracking-tight">{{ s.nom }}</h1>
+      @if (s.clientDouteux) {
+        <span class="rounded-md bg-tomate-700 px-3 py-1 font-bold text-white">Client douteux</span>
+      }
+      @if (s.estAssociation) {
+        <span class="rounded-md bg-lagon-100 px-3 py-1 font-bold">Association</span>
+      }
+    </div>
+    @if (!peutModifier()) {
+      <p class="mt-3 text-lg text-nuit-600">Fiche en lecture seule.</p>
+    }
+  } @else {
+    <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Structure</h1>
+  }
+
+  @if (chargement()) {
+    <p role="status" class="mt-10 rounded-2xl border border-trait bg-white p-6">
+      Chargement de la structure…
+    </p>
+  } @else if (erreurChargement(); as message) {
+    <div
+      role="alert"
+      class="mt-10 flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+        >!</span
+      >
+      <p>{{ message }}</p>
+    </div>
+  } @else {
+    <!-- 1. Informations de la structure -->
+    <form
+      [formGroup]="formulaire"
+      (ngSubmit)="enregistrer()"
+      novalidate
+      class="mt-10 flex flex-col gap-8"
+    >
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Informations</legend>
+        <div class="mt-2 grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="nom" class="etiquette">Nom de la structure</label>
+            <input
+              id="nom"
+              formControlName="nom"
+              autocomplete="organization"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('nom')"
+              [attr.aria-describedby]="invalide('nom') ? 'nom-erreur' : null"
+            />
+            @if (invalide('nom')) {
+              <p id="nom-erreur" class="message-champ">
+                Saisissez le nom de la structure (120 caractères au plus).
+              </p>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="email" class="etiquette">Adresse électronique</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('email')"
+            />
+            @if (invalide('email')) {
+              <p class="message-champ">Saisissez une adresse valide, ou laissez vide.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="telephone" class="etiquette">Téléphone</label>
+            <input
+              id="telephone"
+              type="tel"
+              formControlName="telephone"
+              autocomplete="tel"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('telephone')"
+            />
+            @if (invalide('telephone')) {
+              <p class="message-champ">30 caractères au plus.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="adresse" class="etiquette">Adresse</label>
+            <input
+              id="adresse"
+              formControlName="adresse"
+              autocomplete="street-address"
+              class="champ-saisie"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="ville" class="etiquette">Ville</label>
+            <input
+              id="ville"
+              formControlName="ville"
+              autocomplete="address-level2"
+              class="champ-saisie"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="pays" class="etiquette">Pays</label>
+            <input
+              id="pays"
+              formControlName="pays"
+              autocomplete="country-name"
+              class="champ-saisie"
+            />
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="logo" class="etiquette">Adresse du logo (URL)</label>
+            <input id="logo" type="url" formControlName="logoUrl" class="champ-saisie" />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Rôles</legend>
+        <p class="text-[15px] text-nuit-600">Une structure peut avoir plusieurs rôles.</p>
+        <div class="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+          <label class="flex items-center gap-2 font-semibold">
+            <input type="checkbox" formControlName="estEditeur" class="size-5 accent-nuit-900" />
+            Éditeur
+          </label>
+          <label class="flex items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              formControlName="estDistributeur"
+              class="size-5 accent-nuit-900"
+            />
+            Distributeur
+          </label>
+          <label class="flex items-center gap-2 font-semibold">
+            <input type="checkbox" formControlName="estExposant" class="size-5 accent-nuit-900" />
+            Exposant
+          </label>
+        </div>
+      </fieldset>
+
+      @if (peutModifier()) {
+        @if (erreur(); as message) {
+          <div
+            role="alert"
+            class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+          >
+            <span
+              aria-hidden="true"
+              class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+              >!</span
+            >
+            <p>{{ message }}</p>
+          </div>
+        }
+        @if (succes(); as message) {
+          <p role="status" class="rounded-xl bg-menthe-100 px-4 py-3 font-semibold text-menthe-800">
+            {{ message }}
+          </p>
+        }
+        <div class="flex flex-wrap justify-end gap-3">
+          <a routerLink="/structures" class="bouton-annuler">Annuler</a>
+          <button type="submit" class="bouton" [disabled]="envoi()">
+            @if (estCreation()) {
+              {{ envoi() ? 'Création…' : 'Créer la structure' }}
+            } @else {
+              {{ envoi() ? 'Enregistrement…' : 'Enregistrer' }}
+            }
+          </button>
+        </div>
+      }
+    </form>
+
+    <!-- 2. Contacts : seulement une fois la structure créée, pour le commercial et le trésorier -->
+    @if (structure() && voitContacts()) {
+      <section aria-labelledby="titre-contacts" class="mt-12">
+        <h2 id="titre-contacts" class="font-titre text-3xl font-bold">Contacts</h2>
+
+        @if (erreurContacts(); as message) {
+          <p
+            role="alert"
+            class="mt-4 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+          >
+            {{ message }}
+          </p>
+        }
+
+        @if (chargementContacts()) {
+          <p role="status" class="mt-4 rounded-2xl border border-trait bg-white p-6">
+            Chargement des contacts…
+          </p>
+        } @else if (contacts().length === 0) {
+          <p class="mt-4 rounded-2xl border border-trait bg-white p-6">
+            Aucun contact pour cette structure.
+          </p>
+        } @else {
+          <ul class="mt-4 grid list-none gap-4 p-0 sm:grid-cols-2">
+            @for (c of contacts(); track c.id) {
+              <li
+                class="flex flex-col gap-2 rounded-2xl border bg-white p-5"
+                [class.border-trait]="contactModifie()?.id !== c.id"
+                [class.border-lagon-700]="contactModifie()?.id === c.id"
+              >
+                <p class="font-titre text-xl font-bold">{{ nomComplet(c) }}</p>
+                @if (c.fonction) {
+                  <p class="text-nuit-600">{{ c.fonction }}</p>
+                }
+                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[15px]">
+                  @if (c.email) {
+                    <dt class="font-semibold">Courriel</dt>
+                    <dd class="min-w-0 break-words">
+                      <a [href]="'mailto:' + c.email">{{ c.email }}</a>
+                    </dd>
+                  }
+                  @if (c.telMobile) {
+                    <dt class="font-semibold">Portable</dt>
+                    <dd>
+                      <a [href]="'tel:' + c.telMobile">{{ c.telMobile }}</a>
+                    </dd>
+                  }
+                  @if (c.telFixe) {
+                    <dt class="font-semibold">Fixe</dt>
+                    <dd>
+                      <a [href]="'tel:' + c.telFixe">{{ c.telFixe }}</a>
+                    </dd>
+                  }
+                </dl>
+                @if (peutModifier()) {
+                  <div class="mt-auto flex flex-wrap gap-2 pt-2">
+                    <button
+                      type="button"
+                      class="bouton-secondaire px-4 py-2"
+                      [attr.aria-label]="'Modifier ' + nomComplet(c)"
+                      (click)="modifierContact(c)"
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      type="button"
+                      class="bouton-annuler px-4 py-2"
+                      [attr.aria-label]="'Supprimer ' + nomComplet(c)"
+                      (click)="supprimerContact(c)"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (peutModifier()) {
+          <form
+            id="formulaire-contact"
+            [formGroup]="formulaireContact"
+            (ngSubmit)="enregistrerContact()"
+            novalidate
+            class="mt-8"
+          >
+            <fieldset class="rounded-2xl border border-trait bg-white p-6">
+              <legend class="px-2 font-titre text-xl font-bold">
+                @if (contactModifie(); as c) {
+                  Modifier {{ nomComplet(c) }}
+                } @else {
+                  Ajouter un contact
+                }
+              </legend>
+              <div class="mt-2 grid gap-5 sm:grid-cols-2">
+                <div class="flex flex-col gap-2">
+                  <label for="contact-prenom" class="etiquette">Prénom</label>
+                  <input
+                    id="contact-prenom"
+                    formControlName="prenom"
+                    autocomplete="off"
+                    class="champ-saisie"
+                  />
+                </div>
+                <div class="flex flex-col gap-2">
+                  <label for="contact-nom" class="etiquette">Nom</label>
+                  <input
+                    id="contact-nom"
+                    formControlName="nom"
+                    autocomplete="off"
+                    class="champ-saisie"
+                    [attr.aria-invalid]="contactInvalide('nom')"
+                  />
+                  @if (contactInvalide('nom')) {
+                    <p class="message-champ">Saisissez le nom du contact.</p>
+                  }
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-2">
+                  <label for="contact-fonction" class="etiquette">Fonction</label>
+                  <input id="contact-fonction" formControlName="fonction" class="champ-saisie" />
+                </div>
+                <div class="flex flex-col gap-2 sm:col-span-2">
+                  <label for="contact-email" class="etiquette">Adresse électronique</label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="off"
+                    class="champ-saisie"
+                    [attr.aria-invalid]="contactInvalide('email')"
+                  />
+                  @if (contactInvalide('email')) {
+                    <p class="message-champ">Saisissez une adresse valide, ou laissez vide.</p>
+                  }
+                </div>
+                <div class="flex flex-col gap-2">
+                  <label for="contact-mobile" class="etiquette">Portable</label>
+                  <input
+                    id="contact-mobile"
+                    type="tel"
+                    formControlName="telMobile"
+                    autocomplete="off"
+                    class="champ-saisie"
+                  />
+                </div>
+                <div class="flex flex-col gap-2">
+                  <label for="contact-fixe" class="etiquette">Fixe</label>
+                  <input
+                    id="contact-fixe"
+                    type="tel"
+                    formControlName="telFixe"
+                    autocomplete="off"
+                    class="champ-saisie"
+                  />
+                </div>
+              </div>
+
+              @if (erreurContact(); as message) {
+                <p
+                  role="alert"
+                  class="mt-5 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+                >
+                  {{ message }}
+                </p>
+              }
+              <div class="mt-6 flex flex-wrap justify-end gap-3">
+                @if (contactModifie()) {
+                  <button type="button" class="bouton-annuler" (click)="annulerContact()">
+                    Annuler
+                  </button>
+                }
+                <button type="submit" class="bouton" [disabled]="envoiContact()">
+                  {{
+                    envoiContact()
+                      ? 'Enregistrement…'
+                      : contactModifie()
+                        ? 'Enregistrer le contact'
+                        : 'Ajouter le contact'
+                  }}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      </section>
+    }
+  }
+</section>

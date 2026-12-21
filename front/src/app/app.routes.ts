@@ -4,8 +4,14 @@ import { NAVIGATION, accesGuard } from './core/navigation/navigation';
 const enConstruction = () =>
   import('./shared/page-en-construction/page-en-construction').then((m) => m.PageEnConstruction);
 
+/** Rubriques déjà développées : elles ont leurs propres routes ci-dessous. */
+const RUBRIQUES_FAITES = ['/festivals', '/structures'];
+
+/** Entrée de la navigation, pour appliquer la même règle d'accès que le bandeau. */
+const rubrique = (chemin: string) => NAVIGATION.find((e) => e.chemin === chemin)!;
+
 /** Rubriques pas encore développées : même règle d'accès que le bandeau, page d'attente. */
-const rubriquesAVenir: Routes = NAVIGATION.filter((e) => e.chemin !== '/festivals').map(
+const rubriquesAVenir: Routes = NAVIGATION.filter((e) => !RUBRIQUES_FAITES.includes(e.chemin)).map(
   (entree) => ({
     path: entree.chemin.slice(1),
     canMatch: [accesGuard(entree)],
@@ -20,6 +26,12 @@ export const routes: Routes = [
     path: 'festivals',
     loadChildren: () =>
       import('./features/festivals/festivals.routes').then((m) => m.FESTIVALS_ROUTES),
+  },
+  {
+    path: 'structures',
+    canMatch: [accesGuard(rubrique('/structures'))],
+    loadChildren: () =>
+      import('./features/structures/structures.routes').then((m) => m.STRUCTURES_ROUTES),
   },
   {
     path: 'connexion',
