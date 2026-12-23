@@ -6,6 +6,10 @@ import { creerFestivalRoutes } from './routes/festival.routes.js';
 import { creerFestivalService } from './services/festival.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
+import {creerUtilisateurControleur,} from './controleurs/utilisateur.controleur.js';
+import {creerUtilisateurService} from './services/utilisateur.service.js';
+import {creerUtilisateurRoutes} from './routes/utilisateur.routes.js';
+import {creerActualiserCompte} from './middlewares/session-sensible.js';
 
 import helmet from 'helmet';
 
@@ -67,19 +71,20 @@ export function creerApp({
   app.use(cookieParser());
 
   /** Assemblage des couches de l'authentification */
-
-  const service = authService ?? creerAuthService(creerUtilisateurDepot(db), secretJwt);
+  const utilisateurDepot = creerUtilisateurDepot(db);
+  const service = authService ?? creerAuthService(utilisateurDepot, secretJwt);
 
   // Intergiciel à placer devant toute route réservée aux comptes connectés.
 
   const authentifier = creerAuthentifier(service);
 
+  const actualiserCompte = creerActualiserCompte(utilisateurDepot);
   /** Les routes */
 
   app.use('/api/v1/sante', creerSanteRoutes(db));
   app.use(
     '/api/v1/auth',
-    creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier),
+    creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier, actualiserCompte),
   );
 
   // Transaction utilisée par les services qui écrivent dans plusieurs tables (ADR-008).
@@ -87,6 +92,25 @@ export function creerApp({
   const transactionParDefaut: Transactionneur =
     transaction ?? ((travail) => avecTransaction(db as pg.Pool, travail));
 
+  // Assemblage des couches de gestion des utilisateurs
+
+  const utilisateurService = creerUtilisateurService(utilisateurDepot, transactionParDefaut,);
+
+  const utilisateurControleur = creerUtilisateurControleur(utilisateurService,);
+
+  app.use(
+    '/api/v1/utilisateurs',
+    creerUtilisateurRoutes(utilisateurControleur, authentifier,actualiserCompte,),
+  );
+
+  app.use((_req, res) => {
+    res.status(404).json({
+      code: 'INTROUVABLE',
+      message: 'Route inconnue',
+    });
+  });
+
+  app.use(gestionErreurs);
   // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
 
   app.use(

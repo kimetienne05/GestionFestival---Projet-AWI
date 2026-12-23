@@ -7,6 +7,7 @@ import { limiteConnexion } from '../middlewares/limite-connexion.js';
 export function creerAuthRoutes(
   controleur: ReturnType<typeof creerAuthControleur>,
   authentifier: RequestHandler,
+  actualiserCompte: RequestHandler,
 ): Router {
   const routeur = Router();
 
