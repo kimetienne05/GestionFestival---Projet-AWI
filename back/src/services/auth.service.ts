@@ -20,24 +20,26 @@ const HACHE_FACTICE = bcrypt.hashSync('mot-de-passe-factice', COUT_BCRYPT);
  * Le dépôt est passé en paramètre, ce qui permet aux tests de fournir un faux dépôt.
  */
 
-export function creerAuthService(depot: Pick<UtilisateurDepot, 'trouverParLogin'>, secretJwt: string) {
-
+export function creerAuthService(
+  depot: Pick<UtilisateurDepot, 'trouverParLogin'>,
+  secretJwt: string,
+) {
   return {
-
     /** Vérifie login et mot de passe, puis renvoie le profil et un jeton signé. */
 
     async connecter(login: string, motDePasse: string) {
-
       const compte = await depot.trouverParLogin(login);
 
       // bcrypt hache le mot de passe saisi et le compare au haché stocké en base.
       // On ne stocke et ne compare jamais le mot de passe en clair.
 
-      const motDePasseOk = await bcrypt.compare(motDePasse, compte?.motDePasseHash ?? HACHE_FACTICE);
+      const motDePasseOk = await bcrypt.compare(
+        motDePasse,
+        compte?.motDePasseHash ?? HACHE_FACTICE,
+      );
 
       // Même erreur dans les trois cas (login inconnu, mot de passe faux, compte désactivé),
       // pour ne pas révéler lequel est en cause.
-
 
       if (!compte || !motDePasseOk || !compte.actif) {
         throw new ErreurNonAuthentifie('IDENTIFIANTS_INVALIDES', 'Login ou mot de passe incorrect');
@@ -68,19 +70,20 @@ export function creerAuthService(depot: Pick<UtilisateurDepot, 'trouverParLogin'
 
     verifierJeton(jeton: string): UtilisateurConnecte {
       try {
-
         // On impose l'algorithme HS256 : un jeton signé autrement (ou non signé) est refusé.
 
-        const contenu = jwt.verify(jeton, secretJwt, { algorithms: ['HS256'] }) as UtilisateurConnecte;
+        const contenu = jwt.verify(jeton, secretJwt, {
+          algorithms: ['HS256'],
+        }) as UtilisateurConnecte;
 
         // Un jeton bien signé mais au contenu inattendu
         // est refusé : sinon un niveau manquant pourrait passer les contrôles de droits (par exemple niveau = undefined).
 
         const formeValide =
-            typeof contenu.id === 'number' &&
-            typeof contenu.login === 'string' &&
-            [1, 2, 3, 4, 5].includes(contenu.niveau) &&
-            typeof contenu.estTresorier === 'boolean';
+          typeof contenu.id === 'number' &&
+          typeof contenu.login === 'string' &&
+          [1, 2, 3, 4, 5].includes(contenu.niveau) &&
+          typeof contenu.estTresorier === 'boolean';
         if (!formeValide) {
           throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
         }
@@ -94,7 +97,6 @@ export function creerAuthService(depot: Pick<UtilisateurDepot, 'trouverParLogin'
           estTresorier: contenu.estTresorier,
         };
       } catch (erreur) {
-
         // Deux messages différents : le front peut afficher « session expirée » plutôt qu'une erreur.
 
         if (erreur instanceof jwt.TokenExpiredError) {
@@ -102,7 +104,8 @@ export function creerAuthService(depot: Pick<UtilisateurDepot, 'trouverParLogin'
         }
         throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
       }
-    },  };
+    },
+  };
 }
 
 export type AuthService = ReturnType<typeof creerAuthService>;

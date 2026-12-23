@@ -1,0 +1,91 @@
+% Besoins fonctionnels, règles de gestion et cas d'utilisation.
+% Fichier partagé : inclus par DAT.tex (annexe) et par besoin.tex. Ne pas dupliquer.
+\titrebesoin{Besoins fonctionnels}
+\begin{description}[nosep,leftmargin=1.4cm,style=nextline]
+  \item[BF1] Créer, modifier et consulter des festivals (nom unique, lieu obligatoire) ; copier d'un festival précédent les zones tarifaires, le nombre de tables, la taille de table et la liste des exposants (sans les notes) ; sélectionner le festival courant (par défaut le dernier créé).
+  \item[BF2] Définir les zones tarifaires d'un festival (au moins une) : capacité, prix de table, remise de précommande, tables restantes, indicateur « complet ». L'unité est la table ; une surface en m\textsuperscript{2} est convertie en tables.
+  \item[BF3] Définir les zones du plan (au moins une), chacune rattachée à une zone tarifaire.
+  \item[BF4] Gérer les structures et leurs rôles (éditeur, distributeur, exposant), avec tri et recherche.
+  \item[BF5] Gérer les contacts d'une structure, les contacts de suivi datés et les notes propres à chaque festival.
+  \item[BF6] Gérer les jeux : nom, auteurs, éditeur, type, âge minimum et maximum, nombre de joueurs, règles (PDF) ; tri selon critères.
+  \item[BF7] Gérer une réservation : tables par zone, remises, repas, jeux (nombre d'exemplaires, part de table), déplacement de l'exposant, animation par l'association, réservation non facturée pour l'association.
+  \item[BF8] Calculer le prix, appliquer les remises, convertir les m\textsuperscript{2} et calculer les tables et l'espace restants.
+  \item[BF9] Suivre les exposants du festival courant : statut du workflow, date du dernier contact, case « contacté » directement dans la liste, tables et prix si réservé, tri par statut.
+  \item[BF10] Créer les factures PDF d'une réservation, les annuler sans les supprimer, les rembourser, enregistrer les paiements et calculer le reste à payer.
+  \item[BF11] Réserver ces actions de facturation au trésorier ; une facture créée n'est plus modifiée.
+  \item[BF12] Permettre au visiteur de consulter la liste des festivals (cartes : nom, tables disponibles au total et par zone) et leurs détails.
+  \item[BF13] Réserver des repas pour les exposants qui se déplacent.
+  \item[BF14] Authentifier par login et mot de passe ; rôles hiérarchiques et rôle trésorier parallèle.
+  \item[BF15] Passer automatiquement à « considéré absent », à la date du festival, les réservations restées sans réponse.
+  \item[BF16] Valider une réservation, ce qui la rend visible, dans sa forme finale, aux rôles inférieurs.
+  \item[BF17] Masquer les informations commerciales aux rôles qui n'en ont pas besoin.
+  \item[BF18] Suivre la liste des jeux : demandée, obtenue, jeux reçus (dates).
+  \item[BF19] Lister les factures du festival courant avec leur état.
+  \item[BF20] Lister les jeux du festival avec leur zone du plan, triables par nom, auteur, éditeur, zone.
+\end{description}
+
+\titrebesoin{Règles de gestion}
+\begin{description}[nosep,leftmargin=0.5cm,style=nextline]
+  \item[Conversion m\textsuperscript{2} / tables] Nombre de tables = surface demandée / \texttt{taille\_table\_m2} (paramétrable par festival, 4~m\textsuperscript{2} par défaut, Q23), arrondi à l'unité supérieure.
+  \item[Limite de commande] Refus si la réservation dépasse la capacité de la zone ou l'espace restant du festival ; somme des capacités des zones = surface totale / taille de table (Q25) \hypo{interprétation de Q25}.
+  \item[Prix] Somme sur les zones de (tables payantes $\times$ prix de la table), au prix remisé si la réservation est confirmée avant la date limite de la zone ; plus les repas, au prix fixé par le festival (Q27). Chaque zone tarifaire a aussi un prix au m\textsuperscript{2}, par défaut prix de la table $\div$ 4,5 \hypo{4,5 ou 4} (ADR-016) ; son usage dans le prix d'une réservation est encore à définir.
+  \item[Repas] Un festival peut ne proposer aucun repas (prix du repas vide) ; une réservation de repas y sera alors refusée \hypo{règle pas encore codée}.
+  \item[Remises] Trois types : précommande, tables offertes, montant sur le total. Le client a répondu « pas de cumul » (Q19) \hypo{la remise de précommande est-elle aussi exclusive des deux autres ?}.
+  \item[Tables restantes] Capacité moins tables des réservations actives ; les réservations annulées ou absentes libèrent leurs tables.
+  \item[Placement] Un jeu est placé dans une zone du plan liée à une zone tarifaire de sa réservation ; la somme des parts de table ne dépasse ni les tables réservées dans cette zone tarifaire, ni les tables de la zone du plan.
+  \item[Copie d'un festival] À la création, l'administrateur peut choisir un festival source (\texttt{copieDe}). Est recopié tout le paramétrage (Q28) : la surface, la taille de table (conversion des m\textsuperscript{2}), le prix des repas et les zones tarifaires (nom, capacité, prix des tables, taux de remise ; la date limite de remise est à ressaisir). Les zones du plan ne sont pas recopiées \hypo{Q28}. Pour chaque exposant du festival source, un dossier de réservation est créé au statut \texttt{pas\_contacte} (Q10). Ne sont pas recopiés : les notes, les contacts de suivi, les tables réservées, les remises accordées, les jeux placés et les factures. Le tout se fait dans une seule transaction.
+  \item[Suppression d'une zone] Interdite si une réservation la référence.
+  \item[Validation] Voir ADR-002.
+  \item[Factures et paiements] Voir ADR-003 et ADR-007. Reste à payer = somme des factures et des avoirs (montants négatifs) $-$ somme des paiements encaissés. Chèque refusé : paiement marqué refusé, réservation annulée, structure marquée cliente douteuse.
+  \item[Numérotation] Factures et avoirs partagent une numérotation continue et chronologique, dans l'ordre de création (Q30) : \texttt{F-000041}, \texttt{A-000042}\dots. Le numéro est pris dans la même transaction que la création : si elle échoue, il n'est pas consommé et la suite reste sans trou (ADR-014).
+  \item[Annulation] Sans facture : annulation simple. Avec facture : la facture n'est jamais supprimée ; elle est annulée par un \emph{avoir}, une pièce numérotée de montant opposé qui la référence (ADR-014). Si elle était payée, elle passe « à rembourser » puis « remboursée ». Une correction (ajout ou retrait de tables) se fait par un avoir puis une nouvelle facture.
+  \item[Workflow] Statuts \texttt{pas\_contacte}, \texttt{contacte}, \texttt{discussion}, \texttt{sera\_absent}, \texttt{considere\_absent}, \texttt{present}, \texttt{annulee} ; « facturé » et « payé » des notes initiales sont dérivés des factures \hypo{liste exacte}. Changements manuels, sauf le passage automatique (ADR-009).
+\end{description}
+
+\titrebesoin{Cas d'utilisation}
+\begin{description}[nosep,leftmargin=1.4cm,style=nextline]
+  \item[UC1] Créer, modifier ou copier un festival (administrateur).
+  \item[UC2] Consulter les festivals (tous, y compris visiteur).
+  \item[UC3] Gérer les structures (commercial).
+  \item[UC4] Gérer les contacts et contacts de suivi (commercial).
+  \item[UC5] Gérer les jeux (gestionnaire de jeux).
+  \item[UC6] Suivre les exposants du festival courant (commercial).
+  \item[UC7] Gérer une réservation : négociation et validation (commercial), puis jeux et plan (gestionnaire de plan).
+  \item[UC8] Facturer et enregistrer les paiements (trésorier).
+  \item[UC9] Gérer les comptes et les rôles (administrateur).
+  \item[UC10] Consulter les jeux du festival et le plan (membre de l'organisation).
+\end{description}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85, transform shape,
+  uc/.style={draw, ellipse, align=center, font=\small, minimum width=6.6cm, minimum height=0.8cm, fill=white},
+  actor/.style={draw, rounded corners, align=center, fill=softgrey, text width=2.9cm, minimum height=0.9cm, font=\small},
+  >=Stealth]
+% ordre vertical choisi pour limiter les croisements : cas de l'administrateur, du commercial,
+% du gestionnaire de plan, du trésorier, du gestionnaire de jeux, puis du membre et du visiteur
+\foreach \k/\i/\t in {1/1/{Créer, modifier, copier un festival}, 2/9/{Gérer comptes et rôles}, 3/3/{Gérer les structures}, 4/4/{Gérer les contacts}, 5/6/{Suivre les exposants}, 6/7/{Gérer une réservation}, 7/8/{Facturer et encaisser}, 8/5/{Gérer les jeux}, 9/10/{Consulter jeux et plan}, 10/2/{Consulter les festivals}}
+  \node[uc] (u\i) at (0,{-0.98*\k}) {UC\i\ \t};
+\node[draw, dashed, fit=(u1)(u2), inner sep=10pt, label={[font=\small\bfseries]above:Application de gestion de festival}] {};
+\node[actor] (adm) at (-7.2,-1.47) {Administrateur};
+\node[actor] (com) at (-7.2,-4.2) {Commercial};
+\node[actor] (gpl) at (-7.2,-6.2) {Gestionnaire de plan};
+\node[actor] (gje) at (-7.2,-7.9) {Gestionnaire de jeux};
+\node[actor] (mem) at (-7.2,-9.7) {Membre de l'organisation};
+\node[actor] (tre) at (7.2,-6.86) {Trésorier};
+\node[actor] (vis) at (7.2,-9.8) {Visiteur};
+\foreach \a/\b in {adm/com,com/gpl,gpl/gje,gje/mem}
+  \draw[-{Triangle[open,length=8pt,width=8pt]}, thick] (\a.south) -- (\b.north);
+\begin{scope}[on background layer]
+\draw (adm.east) -- (u1.west); \draw (adm.east) -- (u9.west);
+\foreach \i in {3,4,6,7} \draw (com.east) -- (u\i.west);
+\draw (gpl.east) -- (u7.west); \draw (gje.east) -- (u5.west);
+\draw (mem.east) -- (u10.west); \draw (mem.east) -- (u2.west);
+\draw (vis.west) -- (u2.east); \draw (tre.west) -- (u8.east);
+\end{scope}
+\end{tikzpicture}
+\legende{\tikz[baseline=-0.6ex]\node[draw, ellipse, minimum width=0.8cm, minimum height=0.3cm]{}; & cas d'utilisation & \tikz[baseline=-0.6ex]\node[draw, rounded corners=2pt, fill=softgrey, minimum width=0.7cm, minimum height=0.3cm]{}; & acteur\\
+\tikz[baseline=-0.6ex]\draw[-{Triangle[open]}](0,0)--(0.7,0); & héritage des droits (vers le rôle inférieur) & \tikz[baseline=-0.6ex]\draw(0,0)--(0.7,0); & l'acteur réalise le cas\\
+\lgcadre & frontière du système & & \\}
+\caption[Diagramme de cas d'utilisation (UML)]{[Diagramme de cas d'utilisation, UML] Le trésorier, hors hiérarchie, voit aussi ce que voit un membre.}
+\end{figure}

@@ -9,12 +9,10 @@ import type { Executeur } from '../db/pool.js';
  */
 
 export function creerSanteRoutes(db: Executeur): Router {
-
   const routeur = Router();
 
   routeur.get('/', async (_req, res) => {
     try {
-
       await db.query('SELECT 1');
 
       /** C’est la requête SQL la plus légère possible : elle ne lit aucune table et renvoie simplement 1. Elle sert seulement à vérifier
@@ -22,10 +20,11 @@ export function creerSanteRoutes(db: Executeur): Router {
        *  (service indisponible). Une API qui tourne mais ne peut pas parler à sa base est inutilisable : le test doit donc la considérer en panne.
        */
 
-
       res.status(200).json({ statut: 'ok' });
     } catch {
-      res.status(503).json({ code: 'SERVICE_INDISPONIBLE', message: 'Base de données injoignable' });
+      res
+        .status(503)
+        .json({ code: 'SERVICE_INDISPONIBLE', message: 'Base de données injoignable' });
     }
   });
   return routeur;

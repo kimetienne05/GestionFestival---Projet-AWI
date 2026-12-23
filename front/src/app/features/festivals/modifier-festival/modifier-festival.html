@@ -1,0 +1,240 @@
+<section class="mx-auto max-w-4xl px-4 pt-12 pb-20 sm:px-8">
+  <a routerLink="/festivals" class="lien-retour">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M13 8H3M7 4 3 8l4 4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    Retour aux festivals
+  </a>
+  <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Modifier le festival</h1>
+  @if (festival(); as f) {
+    <p class="mt-3 text-lg text-nuit-600">{{ f.nom }}</p>
+  }
+
+  @if (chargement()) {
+    <p role="status" class="mt-10 rounded-2xl border border-trait bg-white p-6">
+      Chargement du festival…
+    </p>
+  } @else if (erreurChargement(); as message) {
+    <div
+      role="alert"
+      class="mt-10 flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+        >!</span
+      >
+      <p>{{ message }}</p>
+    </div>
+  } @else {
+    <form
+      [formGroup]="formulaire"
+      (ngSubmit)="enregistrer()"
+      novalidate
+      class="mt-10 flex flex-col gap-8"
+    >
+      <!-- 1. Informations -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Informations</legend>
+        <div class="mt-2 grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="nom" class="etiquette">Nom du festival</label>
+            <input
+              id="nom"
+              formControlName="nom"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('nom')"
+            />
+            @if (invalide('nom')) {
+              <p class="message-champ">Saisissez un nom (120 caractères au plus).</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="lieu" class="etiquette">Lieu</label>
+            <input
+              id="lieu"
+              formControlName="lieu"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('lieu')"
+            />
+            @if (invalide('lieu')) {
+              <p class="message-champ">Saisissez le lieu.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="date-debut" class="etiquette">Premier jour</label>
+            <input
+              id="date-debut"
+              type="date"
+              formControlName="dateDebut"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('dateDebut')"
+            />
+            @if (invalide('dateDebut')) {
+              <p class="message-champ">Choisissez la date de début.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="date-fin" class="etiquette">Dernier jour</label>
+            <input
+              id="date-fin"
+              type="date"
+              formControlName="dateFin"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('dateFin') || formulaire.hasError('datesInversees')"
+            />
+            @if (invalide('dateFin')) {
+              <p class="message-champ">Choisissez la date de fin.</p>
+            }
+            @if (formulaire.hasError('datesInversees')) {
+              <p class="message-champ">Le dernier jour ne peut pas précéder le premier.</p>
+            }
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 2. Paramètres -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Paramètres</legend>
+        <div class="mt-2 grid gap-5 sm:grid-cols-2">
+          <div class="flex flex-col gap-2">
+            <label for="surface" class="etiquette">Surface totale (m²)</label>
+            <input
+              id="surface"
+              type="number"
+              step="1"
+              inputmode="numeric"
+              formControlName="surfaceTotaleM2"
+              [attr.min]="surfaceMinimale() || 1"
+              [attr.aria-describedby]="surfaceMinimale() > 0 ? 'surface-aide' : null"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('surfaceTotaleM2')"
+            />
+            @if (surfaceMinimale() > 0) {
+              <p id="surface-aide" class="text-[15px] text-nuit-600">
+                Au moins {{ surfaceMinimale() }} m² : les réservations occupent déjà
+                {{ tablesReservees() }} tables.
+              </p>
+            }
+            @if (formulaire.controls.surfaceTotaleM2.hasError('surfaceInsuffisante')) {
+              <p class="message-champ">
+                La surface ne peut pas être inférieure à {{ surfaceMinimale() }} m², l’espace déjà
+                réservé.
+              </p>
+            } @else if (invalide('surfaceTotaleM2')) {
+              <p class="message-champ">Saisissez une surface entière positive.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="taille" class="etiquette">Taille d’une table (m²)</label>
+            <input
+              id="taille"
+              type="number"
+              min="0.5"
+              max="99"
+              step="0.5"
+              inputmode="decimal"
+              formControlName="tailleTableM2"
+              class="champ-saisie"
+              aria-describedby="taille-aide"
+              [attr.aria-invalid]="invalide('tailleTableM2')"
+            />
+            <p id="taille-aide" class="text-[15px] text-nuit-600">
+              @if (tablesReservees() > 0) {
+                Verrouillée : des réservations ont déjà des tables, calculées avec cette taille.
+              } @else {
+                Sert à convertir en tables les surfaces demandées en m².
+              }
+            </p>
+            @if (invalide('tailleTableM2')) {
+              <p class="message-champ">Entre 0,5 et 99 m².</p>
+            }
+          </div>
+        </div>
+
+        <!-- Repas : tous les festivals n'en proposent pas -->
+        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 self-end py-2">
+            <input type="checkbox" formControlName="proposeRepas" class="size-5 accent-nuit-900" />
+            <span class="font-bold">Ce festival propose des repas aux exposants</span>
+          </label>
+          @if (repas()) {
+            <div class="flex flex-col gap-2">
+              <label for="prix-repas" class="etiquette">Prix d’un repas (€)</label>
+              <input
+                id="prix-repas"
+                inputmode="decimal"
+                formControlName="prixRepas"
+                class="champ-saisie"
+                placeholder="14"
+                [attr.aria-invalid]="invalide('prixRepas')"
+              />
+              @if (invalide('prixRepas')) {
+                <p class="message-champ">Un montant comme 12,50.</p>
+              }
+            </div>
+          }
+        </div>
+        @if (tablesSelonSurface(); as max) {
+          <p class="mt-4 text-[15px] text-nuit-600">
+            Cette surface correspond à <strong class="text-nuit-900">{{ max }} tables</strong> au
+            plus ; les zones tarifaires en comptent {{ capaciteZones() }}. Le nombre de tables
+            proposées se règle par la capacité de chaque zone, sur la page des zones.
+          </p>
+        }
+      </fieldset>
+
+      <p class="text-[15px] text-nuit-600">
+        Les zones tarifaires se modifient sur
+        <a [routerLink]="['/festivals', id(), 'zones']" class="font-bold text-nuit-900"
+          >la page des zones</a
+        >.
+      </p>
+
+      <!-- 3. Archivage : simple étiquette sur la carte du festival -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Archivage</legend>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <p class="text-[15px] text-nuit-600">
+            @if (festival()?.estArchive) {
+              Ce festival est <strong class="text-nuit-900">archivé</strong> : sa carte porte
+              l’étiquette « Archivé ». Il reste visible et modifiable.
+            } @else {
+              Archiver ajoute l’étiquette « Archivé » sur la carte du festival. Il reste visible et
+              modifiable.
+            }
+          </p>
+          <button
+            type="button"
+            class="bouton-secondaire"
+            (click)="basculerArchivage()"
+            [disabled]="archivage()"
+          >
+            {{ festival()?.estArchive ? 'Désarchiver' : 'Archiver le festival' }}
+          </button>
+        </div>
+      </fieldset>
+
+      @if (erreur(); as message) {
+        <div
+          role="alert"
+          class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+        >
+          <span
+            aria-hidden="true"
+            class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+            >!</span
+          >
+          <p>{{ message }}</p>
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="submit" class="bouton" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+        </button>
+        <a routerLink="/festivals" class="bouton-annuler">Annuler</a>
+      </div>
+    </form>
+  }
+</section>

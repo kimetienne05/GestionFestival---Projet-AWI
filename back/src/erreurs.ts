@@ -1,4 +1,3 @@
-
 /** Erreurs métier : les services les lèvent, l'intergiciel de gestion des erreurs les traduit en HTTP. */
 
 export class ErreurMetier extends Error {

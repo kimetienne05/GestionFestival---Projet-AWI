@@ -28,9 +28,30 @@ const hache = bcrypt.hashSync(MOT_DE_PASSE, 4);
 // Trois comptes : un commercial (niveau 4), un trésorier de niveau 1, un compte désactivé.
 
 const comptes = [
-  { id: 1, login: 'commercial', motDePasseHash: hache, niveau: 4 as const, estTresorier: false, actif: true },
-  { id: 2, login: 'tresorier', motDePasseHash: hache, niveau: 1 as const, estTresorier: true, actif: true },
-  { id: 3, login: 'ancien', motDePasseHash: hache, niveau: 4 as const, estTresorier: false, actif: false },
+  {
+    id: 1,
+    login: 'commercial',
+    motDePasseHash: hache,
+    niveau: 4 as const,
+    estTresorier: false,
+    actif: true,
+  },
+  {
+    id: 2,
+    login: 'tresorier',
+    motDePasseHash: hache,
+    niveau: 1 as const,
+    estTresorier: true,
+    actif: true,
+  },
+  {
+    id: 3,
+    login: 'ancien',
+    motDePasseHash: hache,
+    niveau: 4 as const,
+    estTresorier: false,
+    actif: false,
+  },
 ];
 
 // Faux dépôt : cherche dans la liste ci-dessus au lieu de la base.
@@ -43,7 +64,12 @@ const authService = creerAuthService(depotFactice, SECRET);
 
 // Application complète, avec une fausse base (seule la route /sante l'utiliserait).
 
-const app = creerApp({ db: { query: async () => ({ rows: [] }) } as never, secretJwt: SECRET, cookieSecurise: true, authService });
+const app = creerApp({
+  db: { query: async () => ({ rows: [] }) } as never,
+  secretJwt: SECRET,
+  cookieSecurise: true,
+  authService,
+});
 
 /** Renvoie l'en-tête Cookie d'un compte connecté, prêt à être joint à une requête. */
 
@@ -56,7 +82,9 @@ async function cookiePour(login: string): Promise<string> {
 
 describe('POST /api/v1/auth/connexion', () => {
   it('connecte et pose un cookie HttpOnly, Secure, SameSite=Strict', async () => {
-    const rep = await request(app).post('/api/v1/auth/connexion').send({ login: 'commercial', motDePasse: MOT_DE_PASSE });
+    const rep = await request(app)
+      .post('/api/v1/auth/connexion')
+      .send({ login: 'commercial', motDePasse: MOT_DE_PASSE });
 
     expect(rep.status).toBe(200);
     // Le front reçoit le profil…
@@ -98,7 +126,9 @@ describe('GET /api/v1/auth/moi', () => {
   });
 
   it('renvoie le profil avec un cookie valide', async () => {
-    const rep = await request(app).get('/api/v1/auth/moi').set('Cookie', await cookiePour('tresorier'));
+    const rep = await request(app)
+      .get('/api/v1/auth/moi')
+      .set('Cookie', await cookiePour('tresorier'));
     expect(rep.status).toBe(200);
     expect(rep.body).toEqual({ id: 2, login: 'tresorier', niveau: 1, tresorier: true });
   });
@@ -111,18 +141,46 @@ describe('exigerNiveau et exigerRole', () => {
   const appDroits = express();
   appDroits.use(cookieParser());
   const authentifier = creerAuthentifier(authService);
-  appDroits.get('/commercial', authentifier, exigerNiveau(4), (_req, res) => { res.sendStatus(200); });
-  appDroits.get('/tresorier', authentifier, exigerRole('tresorier'), (_req, res) => { res.sendStatus(200); });
+  appDroits.get('/commercial', authentifier, exigerNiveau(4), (_req, res) => {
+    res.sendStatus(200);
+  });
+  appDroits.get('/tresorier', authentifier, exigerRole('tresorier'), (_req, res) => {
+    res.sendStatus(200);
+  });
   appDroits.use(gestionErreurs);
 
   it('accepte un niveau suffisant, refuse un niveau trop bas (403)', async () => {
-    expect((await request(appDroits).get('/commercial').set('Cookie', await cookiePour('commercial'))).status).toBe(200);
-    expect((await request(appDroits).get('/commercial').set('Cookie', await cookiePour('tresorier'))).status).toBe(403);
+    expect(
+      (
+        await request(appDroits)
+          .get('/commercial')
+          .set('Cookie', await cookiePour('commercial'))
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(appDroits)
+          .get('/commercial')
+          .set('Cookie', await cookiePour('tresorier'))
+      ).status,
+    ).toBe(403);
   });
 
   it('réserve les routes du trésorier au trésorier', async () => {
-    expect((await request(appDroits).get('/tresorier').set('Cookie', await cookiePour('tresorier'))).status).toBe(200);
-    expect((await request(appDroits).get('/tresorier').set('Cookie', await cookiePour('commercial'))).status).toBe(403);
+    expect(
+      (
+        await request(appDroits)
+          .get('/tresorier')
+          .set('Cookie', await cookiePour('tresorier'))
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(appDroits)
+          .get('/tresorier')
+          .set('Cookie', await cookiePour('commercial'))
+      ).status,
+    ).toBe(403);
   });
 
   it('refuse un jeton falsifié (401)', async () => {
@@ -133,8 +191,12 @@ describe('exigerNiveau et exigerRole', () => {
 
   it('refuse un jeton bien signé mais sans niveau (401)', async () => {
     // Sans cette vérification, un niveau manquant passerait exigerNiveau (undefined < 4 vaut false).
-    const jetonSansNiveau = jwt.sign({ id: 1, login: 'commercial' }, SECRET, { algorithm: 'HS256' });
-    const rep = await request(appDroits).get('/commercial').set('Cookie', `jeton=${jetonSansNiveau}`);
+    const jetonSansNiveau = jwt.sign({ id: 1, login: 'commercial' }, SECRET, {
+      algorithm: 'HS256',
+    });
+    const rep = await request(appDroits)
+      .get('/commercial')
+      .set('Cookie', `jeton=${jetonSansNiveau}`);
     expect(rep.status).toBe(401);
     expect(rep.body.code).toBe('JETON_INVALIDE');
   });

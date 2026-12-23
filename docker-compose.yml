@@ -1,0 +1,62 @@
+# Developpement (DAT section 7). Prod : docker-compose.prod.yml a ecrire plus tard (#81).
+# Healthchecks portés par les Dockerfiles (db, api) ; un compose peut surcharger leurs chiffres si besoin.
+# Pas de « restart » en dev : les conteneurs tournent seulement entre « docker compose up » et « down ».
+name: festival
+
+services:
+  db:
+    build: ./db
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}
+    volumes:
+      # PostgreSQL 18 : on monte /var/lib/postgresql (et non .../data)
+      - pgdata:/var/lib/postgresql
+      # Premier démarrage (volume vide) : migrations puis données de démo, via db/init.sh (dev seulement)
+      - ./db/migrations:/migrations:ro
+      - ./db/seed:/seed:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks: [festival_net]
+
+  api:
+    build:
+      context: ./back
+      target: dev
+    # Variables lues par back/src/config.ts ; l'API refuse de démarrer s'il en manque une
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://festival:${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}@db:5432/festival
+      JWT_SECRET: ${JWT_SECRET:?Variable JWT_SECRET manquante dans le .env}
+      COOKIE_SECURE: "false" # pas de HTTPS en développement : sinon le navigateur refuse le cookie
+    volumes:
+      - ./back:/app
+      - /app/node_modules
+      - regles:/app/regles
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [festival_net]
+
+  front:
+    build:
+      context: ./front
+      target: dev
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [festival_net]
+
+networks:
+  festival_net:
+
+volumes:
+  pgdata:
+  regles:

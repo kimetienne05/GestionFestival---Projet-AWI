@@ -16,9 +16,7 @@ import type { AuthService } from '../services/auth.service.js';
  */
 
 export function creerAuthentifier(authService: AuthService): RequestHandler {
-
   return (req, _res, next) => {
-
     const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
 
     if (typeof jeton !== 'string' || jeton === '') {
@@ -27,6 +25,21 @@ export function creerAuthentifier(authService: AuthService): RequestHandler {
     req.utilisateur = authService.verifierJeton(jeton);
 
     /** passe la main à la fonction d'après : ici exigerNiveau */
+    next();
+  };
+}
+
+/**
+ * Variante pour les routes publiques dont la réponse s'enrichit pour un compte connecté
+ * (GET /festivals/:id/zones-tarifaires : prix dès le niveau membre, annexe G).
+ * Sans cookie : visiteur, on continue sans `req.utilisateur`. Cookie présent mais invalide : 401,
+ * comme authentifier (le front sait alors que la session a expiré).
+ */
+export function creerAuthentifierSiPossible(authService: AuthService): RequestHandler {
+  return (req, _res, next) => {
+    const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
+    if (typeof jeton === 'string' && jeton !== '')
+      req.utilisateur = authService.verifierJeton(jeton);
     next();
   };
 }

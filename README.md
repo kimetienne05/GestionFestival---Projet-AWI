@@ -54,7 +54,7 @@ Docker, avec Docker Compose. Rien d'autre n'est à installer.
 ```bash
 git clone https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines.git
 cd awi_kim_mathieu_ines
-cp .env.example .env      # adapter les valeurs si besoin
+cp .env.example .env      # puis remplir POSTGRES_PASSWORD et JWT_SECRET (voir les commentaires)
 docker compose up --build
 ```
 
@@ -72,6 +72,8 @@ Pour arrêter :
 docker compose down        # ajouter -v pour supprimer aussi le volume de la base
 ```
 
+Pendant la phase de développement uniquement, l'API peut aussi être lancée sans Docker : copier `back/.env.example` en `back/.env`, adapter `DATABASE_URL` si besoin, puis lancer `npm run dev` dans `back/`. La règle du projet reste Docker : cette possibilité n'est pas prévue en production.
+
 ### Lancer les tests
 
 ```bash
@@ -86,6 +88,13 @@ L'application est déployée sur la VM du groupe (`162.38.111.31`), joignable de
 - Sur la VM, Docker fonctionne en mode rootless, sous le compte `mathieu.marty`.
 - Retour arrière : relancer le job manuel `rollback` avec l'étiquette d'une version précédente (`TAG=<sha>`).
 - Sauvegarde : un `pg_dump` quotidien de la base et une archive des PDF de règles, conservés 14 jours.
+- Premier compte administrateur : à créer une seule fois, après le premier déploiement, depuis le dossier du déploiement sur la VM. L'image de production n'a pas `tsx` : on lance la version compilée du script. Commencer la ligne par une espace évite, sur la plupart des configurations, que le mot de passe reste dans l'historique du terminal.
+
+  ```bash
+   docker compose -f docker-compose.prod.yml exec api node dist/scripts/creer-admin.js <identifiant> '<mot de passe de 12 caractères ou plus>'
+  ```
+
+  Cet administrateur crée ensuite les autres comptes depuis l'application.
 
 Le détail est dans les sections 7 et 8 du DAT.
 
