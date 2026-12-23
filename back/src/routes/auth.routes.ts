@@ -14,7 +14,13 @@ export function creerAuthRoutes(
   routeur.post('/connexion', limiteConnexion, controleur.connexion);
   routeur.post('/deconnexion', controleur.deconnexion);
   routeur.get('/moi', authentifier, controleur.moi);
-  routeur.post('/confirmation', limiteConnexion, authentifier, actualiserCompte, controleur.confirmation);
+  routeur.post(
+    '/confirmation',
+    limiteConnexion,
+    authentifier,
+    actualiserCompte,
+    controleur.confirmation,
+  );
 
   // TODO : PATCH /moi/mot-de-passe : en attente de la réponse du client (le membre peut-il modifier son compte ?).
 
