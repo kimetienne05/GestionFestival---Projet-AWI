@@ -58,51 +58,74 @@ export function creerAuthService(
       // Signature avec la clé secrète de l'API (HS256) : toute modification du jeton
       // casse la signature. Le jeton expire au bout de 8 h, sans renouvellement.
 
-      const jeton = jwt.sign(utilisateur, secretJwt, {
-        algorithm: 'HS256',
-        expiresIn: `${DUREE_JETON_HEURES}h`,
-      });
+      const jeton = jwt.sign(
+        {
+          ...utilisateur,
+          authentifie_le: Math.floor(Date.now() / 1000),
+        },
+        secretJwt,
+        {
+          algorithm: 'HS256',
+          expiresIn: `${DUREE_JETON_HEURES}h`,
+        },
+      );
 
       return { utilisateur, jeton };
     },
 
     /** Vérifie la signature et l'expiration du jeton, puis renvoie le compte qu'il décrit. */
 
-    verifierJeton(jeton: string): UtilisateurConnecte {
+    verifierJeton(jeton: string): UtilisateurConnecte & { authentifieLe?: number } {
       try {
-        // On impose l'algorithme HS256 : un jeton signé autrement (ou non signé) est refusé.
-
-        const contenu = jwt.verify(jeton, secretJwt, {
-          algorithms: ['HS256'],
-        }) as UtilisateurConnecte;
-
-        // Un jeton bien signé mais au contenu inattendu
-        // est refusé : sinon un niveau manquant pourrait passer les contrôles de droits (par exemple niveau = undefined).
+        const contenu = jwt.verify(
+          jeton,
+          secretJwt,
+          {
+            algorithms: ['HS256'],
+          },
+        ) as UtilisateurConnecte & {
+          authentifie_le?: number;
+        };
 
         const formeValide =
           typeof contenu.id === 'number' &&
+          Number.isInteger(contenu.id) &&
+          contenu.id > 0 &&
           typeof contenu.login === 'string' &&
           [1, 2, 3, 4, 5].includes(contenu.niveau) &&
           typeof contenu.estTresorier === 'boolean';
-        if (!formeValide) {
-          throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
-        }
 
-        // On ne garde que nos champs (le jeton contient aussi ses dates de création et d'expiration).
+        if (!formeValide) {
+          throw new ErreurNonAuthentifie(
+            'JETON_INVALIDE',
+            'Jeton invalide',
+          );
+        }
 
         return {
           id: contenu.id,
           login: contenu.login,
           niveau: contenu.niveau,
           estTresorier: contenu.estTresorier,
+
+          authentifieLe:
+            typeof contenu.authentifie_le === 'number' &&
+            Number.isSafeInteger(contenu.authentifie_le)
+              ? contenu.authentifie_le
+              : undefined,
         };
       } catch (erreur) {
-        // Deux messages différents : le front peut afficher « session expirée » plutôt qu'une erreur.
-
         if (erreur instanceof jwt.TokenExpiredError) {
-          throw new ErreurNonAuthentifie('JETON_EXPIRE', 'Session expirée, reconnectez-vous');
+          throw new ErreurNonAuthentifie(
+            'JETON_EXPIRE',
+            'Session expirée, reconnectez-vous',
+          );
         }
-        throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
+
+        throw new ErreurNonAuthentifie(
+          'JETON_INVALIDE',
+          'Jeton invalide',
+        );
       }
     },
   };

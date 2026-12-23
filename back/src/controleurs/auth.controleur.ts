@@ -50,6 +50,40 @@ export function creerAuthControleur(authService: AuthService, cookieSecurise: bo
         .json(versProfil(utilisateur));
     },
 
+    async confirmation(req: Request, res: Response,): Promise<void> {
+      if (!req.utilisateur) {
+        throw new ErreurNonAuthentifie();
+      }
+
+      const compteConnecte = req.utilisateur;
+
+      const { motDePasse } = lireConnexion({
+        login: compteConnecte.login,
+        motDePasse: req.body?.motDePasse,
+      });
+
+      const { utilisateur, jeton } =
+        await authService.connecter(
+          compteConnecte.login,
+          motDePasse,
+        );
+
+      if (utilisateur.id !== compteConnecte.id) {
+        throw new ErreurNonAuthentifie(
+          'IDENTIFIANTS_INVALIDES',
+          'Identifiants invalides',
+        );
+      }
+
+      res
+        .cookie(NOM_COOKIE_JETON, jeton, {
+          ...optionsCookie,
+          maxAge: DUREE_JETON_HEURES * 3600 * 1000,
+        })
+        .status(200)
+        .json(versProfil(utilisateur));
+    },
+
     deconnexion(_req: Request, res: Response): void {
       res.clearCookie(NOM_COOKIE_JETON, optionsCookie).status(204).end();
     },

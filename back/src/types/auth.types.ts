@@ -17,6 +17,7 @@ export interface UtilisateurConnecte {
   login: string;
   niveau: Niveau;
   estTresorier: boolean;
+  authentifieLe?: number;
 }
 
 /** Ligne de la table `utilisateur` utile à l'authentification. */
@@ -25,3 +26,8 @@ export interface CompteAuthentification extends UtilisateurConnecte {
   motDePasseHash: string;
   actif: boolean;
 }
+
+/**
+ Compte connecté accompagné de la date de sa dernière authentification.
+ La date est exprimée en secondes Unix.
+ */

@@ -42,3 +42,4 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
 export const DUREE_JETON_HEURES = 8;
 export const NOM_COOKIE_JETON = 'jeton';
 export const COUT_BCRYPT = 12;
+export const DUREE_AUTHENTIFICATION_RECENTE_MINUTES = 15; // vérifier la durée dans le dat
