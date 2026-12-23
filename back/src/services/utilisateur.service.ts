@@ -1,9 +1,6 @@
 import type { Transactionneur } from '../db/transaction.js';
 
-import {
-  creerUtilisateurDepot,
-  type UtilisateurDepot,
-} from '../depots/utilisateur.depot.js';
+import { creerUtilisateurDepot, type UtilisateurDepot } from '../depots/utilisateur.depot.js';
 
 import {
   ErreurConflit,
@@ -24,11 +21,7 @@ import { hacherMotDePasse } from './auth.service.js';
  * Vérifie si une erreur PostgreSQL correspond
  * au code et éventuellement à la contrainte attendus.
  */
-function estErreurSql(
-  erreur: unknown,
-  code: string,
-  contrainte?: string,
-): boolean {
+function estErreurSql(erreur: unknown, code: string, contrainte?: string): boolean {
   if (
     typeof erreur !== 'object' ||
     erreur === null ||
@@ -38,18 +31,11 @@ function estErreurSql(
     return false;
   }
 
-  return (
-    contrainte === undefined ||
-    ('constraint' in erreur &&
-      erreur.constraint === contrainte)
-  );
+  return contrainte === undefined || ('constraint' in erreur && erreur.constraint === contrainte);
 }
 
 function loginDejaUtilise(): ErreurConflit {
-  return new ErreurConflit(
-    'LOGIN_DEJA_UTILISE',
-    'Ce login est déjà utilisé',
-  );
+  return new ErreurConflit('LOGIN_DEJA_UTILISE', 'Ce login est déjà utilisé');
 }
 
 function utilisateurAvecActions(): ErreurConflit {
@@ -62,10 +48,7 @@ function utilisateurAvecActions(): ErreurConflit {
 /**
  * Règles métier de la gestion des comptes.
  */
-export function creerUtilisateurService(
-  depot: UtilisateurDepot,
-  transaction: Transactionneur,
-) {
+export function creerUtilisateurService(depot: UtilisateurDepot, transaction: Transactionneur) {
   /**
    * Récupère un utilisateur sans son mot de passe.
    */
@@ -86,17 +69,11 @@ export function creerUtilisateurService(
    * Vérifie que le compte qui effectue une modification
    * est toujours actif et administrateur.
    */
-  async function verifierAdministrateur(
-    id: number,
-    source: UtilisateurDepot,
-  ): Promise<void> {
+  async function verifierAdministrateur(id: number, source: UtilisateurDepot): Promise<void> {
     const administrateur = await source.trouverProfilParId(id);
 
     if (!administrateur || !administrateur.actif) {
-      throw new ErreurNonAuthentifie(
-        'COMPTE_INACTIF',
-        'Ce compte ne permet plus de se connecter',
-      );
+      throw new ErreurNonAuthentifie('COMPTE_INACTIF', 'Ce compte ne permet plus de se connecter');
     }
 
     if (administrateur.niveau !== 5) {
@@ -139,10 +116,7 @@ export function creerUtilisateurService(
 
       await ecriture.verrouillerComptes();
 
-      await verifierAdministrateur(
-        administrateurId,
-        ecriture,
-      );
+      await verifierAdministrateur(administrateurId, ecriture);
 
       return travail(ecriture);
     });
@@ -166,44 +140,28 @@ export function creerUtilisateurService(
     /**
      * Crée un nouveau compte.
      */
-    async creer(
-      creation: CreationUtilisateur,
-      administrateurId: number,
-    ): Promise<Utilisateur> {
-      const motDePasseHash = await hacherMotDePasse(
-        creation.motDePasse,
-      );
+    async creer(creation: CreationUtilisateur, administrateurId: number): Promise<Utilisateur> {
+      const motDePasseHash = await hacherMotDePasse(creation.motDePasse);
 
       try {
-        return await ecrire(
-          administrateurId,
-          async (ecriture) => {
-            const existant = await ecriture.trouverParLogin(
-              creation.login,
-            );
+        return await ecrire(administrateurId, async (ecriture) => {
+          const existant = await ecriture.trouverParLogin(creation.login);
 
-            if (existant) {
-              throw loginDejaUtilise();
-            }
+          if (existant) {
+            throw loginDejaUtilise();
+          }
 
-            const id = await ecriture.creer(
-              creation.login,
-              motDePasseHash,
-              creation.niveau,
-              creation.estTresorier,
-            );
+          const id = await ecriture.creer(
+            creation.login,
+            motDePasseHash,
+            creation.niveau,
+            creation.estTresorier,
+          );
 
-            return trouverUtilisateur(id, ecriture);
-          },
-        );
+          return trouverUtilisateur(id, ecriture);
+        });
       } catch (erreur) {
-        if (
-          estErreurSql(
-            erreur,
-            '23505',
-            'utilisateur_login_key',
-          )
-        ) {
+        if (estErreurSql(erreur, '23505', 'utilisateur_login_key')) {
           throw loginDejaUtilise();
         }
 
@@ -220,53 +178,31 @@ export function creerUtilisateurService(
       administrateurId: number,
     ): Promise<Utilisateur> {
       try {
-        return await ecrire(
-          administrateurId,
-          async (ecriture) => {
-            const utilisateur = await trouverUtilisateur(
-              id,
-              ecriture,
-            );
+        return await ecrire(administrateurId, async (ecriture) => {
+          const utilisateur = await trouverUtilisateur(id, ecriture);
 
-            const existant = await ecriture.trouverParLogin(
-              modification.login,
-            );
+          const existant = await ecriture.trouverParLogin(modification.login);
 
-            if (existant && existant.id !== id) {
-              throw loginDejaUtilise();
-            }
+          if (existant && existant.id !== id) {
+            throw loginDejaUtilise();
+          }
 
-            // Une rétrogradation peut faire perdre
-            // le dernier administrateur actif.
-            if (modification.niveau !== 5) {
-              await verifierDernierAdministrateur(
-                utilisateur,
-                ecriture,
-              );
-            }
+          // Une rétrogradation peut faire perdre
+          // le dernier administrateur actif.
+          if (modification.niveau !== 5) {
+            await verifierDernierAdministrateur(utilisateur, ecriture);
+          }
 
-            const resultat = await ecriture.modifier(
-              id,
-              modification,
-            );
+          const resultat = await ecriture.modifier(id, modification);
 
-            if (!resultat) {
-              throw new ErreurIntrouvable(
-                'Utilisateur introuvable',
-              );
-            }
+          if (!resultat) {
+            throw new ErreurIntrouvable('Utilisateur introuvable');
+          }
 
-            return resultat;
-          },
-        );
+          return resultat;
+        });
       } catch (erreur) {
-        if (
-          estErreurSql(
-            erreur,
-            '23505',
-            'utilisateur_login_key',
-          )
-        ) {
+        if (estErreurSql(erreur, '23505', 'utilisateur_login_key')) {
           throw loginDejaUtilise();
         }
 
@@ -277,69 +213,41 @@ export function creerUtilisateurService(
     /**
      * Désactive un compte sans supprimer son historique.
      */
-    async desactiver(
-      id: number,
-      administrateurId: number,
-    ): Promise<Utilisateur> {
-      return ecrire(
-        administrateurId,
-        async (ecriture) => {
-          const utilisateur = await trouverUtilisateur(
-            id,
-            ecriture,
-          );
+    async desactiver(id: number, administrateurId: number): Promise<Utilisateur> {
+      return ecrire(administrateurId, async (ecriture) => {
+        const utilisateur = await trouverUtilisateur(id, ecriture);
 
-          await verifierDernierAdministrateur(
-            utilisateur,
-            ecriture,
-          );
+        await verifierDernierAdministrateur(utilisateur, ecriture);
 
-          const resultat = await ecriture.desactiver(id);
+        const resultat = await ecriture.desactiver(id);
 
-          if (!resultat) {
-            throw new ErreurIntrouvable(
-              'Utilisateur introuvable',
-            );
-          }
+        if (!resultat) {
+          throw new ErreurIntrouvable('Utilisateur introuvable');
+        }
 
-          return resultat;
-        },
-      );
+        return resultat;
+      });
     },
 
     /**
      * Supprime un compte uniquement s'il ne possède
      * aucune action enregistrée.
      */
-    async supprimer(
-      id: number,
-      administrateurId: number,
-    ): Promise<void> {
+    async supprimer(id: number, administrateurId: number): Promise<void> {
       try {
-        await ecrire(
-          administrateurId,
-          async (ecriture) => {
-            const utilisateur = await trouverUtilisateur(
-              id,
-              ecriture,
-            );
+        await ecrire(administrateurId, async (ecriture) => {
+          const utilisateur = await trouverUtilisateur(id, ecriture);
 
-            await verifierDernierAdministrateur(
-              utilisateur,
-              ecriture,
-            );
+          await verifierDernierAdministrateur(utilisateur, ecriture);
 
-            if (await ecriture.possedeActions(id)) {
-              throw utilisateurAvecActions();
-            }
+          if (await ecriture.possedeActions(id)) {
+            throw utilisateurAvecActions();
+          }
 
-            if (!(await ecriture.supprimer(id))) {
-              throw new ErreurIntrouvable(
-                'Utilisateur introuvable',
-              );
-            }
-          },
-        );
+          if (!(await ecriture.supprimer(id))) {
+            throw new ErreurIntrouvable('Utilisateur introuvable');
+          }
+        });
       } catch (erreur) {
         // Une référence peut empêcher la suppression,
         // même si la vérification précédente a réussi.
@@ -353,6 +261,4 @@ export function creerUtilisateurService(
   };
 }
 
-export type UtilisateurService = ReturnType<
-  typeof creerUtilisateurService
->;
+export type UtilisateurService = ReturnType<typeof creerUtilisateurService>;

@@ -50,7 +50,7 @@ export function creerAuthControleur(authService: AuthService, cookieSecurise: bo
         .json(versProfil(utilisateur));
     },
 
-    async confirmation(req: Request, res: Response,): Promise<void> {
+    async confirmation(req: Request, res: Response): Promise<void> {
       if (!req.utilisateur) {
         throw new ErreurNonAuthentifie();
       }
@@ -62,17 +62,10 @@ export function creerAuthControleur(authService: AuthService, cookieSecurise: bo
         motDePasse: req.body?.motDePasse,
       });
 
-      const { utilisateur, jeton } =
-        await authService.connecter(
-          compteConnecte.login,
-          motDePasse,
-        );
+      const { utilisateur, jeton } = await authService.connecter(compteConnecte.login, motDePasse);
 
       if (utilisateur.id !== compteConnecte.id) {
-        throw new ErreurNonAuthentifie(
-          'IDENTIFIANTS_INVALIDES',
-          'Identifiants invalides',
-        );
+        throw new ErreurNonAuthentifie('IDENTIFIANTS_INVALIDES', 'Identifiants invalides');
       }
 
       res

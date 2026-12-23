@@ -1,6 +1,6 @@
 import type { Executeur } from '../db/pool.js';
 import type { CompteAuthentification, Niveau } from '../types/auth.types.js';
-import type {Utilisateur, ModificationUtilisateur} from '../types/utilisateurs.type.js';
+import type { Utilisateur, ModificationUtilisateur } from '../types/utilisateurs.type.js';
 
 interface LigneUtilisateur {
   id: number;
@@ -71,29 +71,28 @@ export function creerUtilisateurDepot(db: Executeur) {
       return res.rows[0]!.id;
     },
 
-    async trouverTous(): Promise<Utilisateur[]>{
+    async trouverTous(): Promise<Utilisateur[]> {
       const res = await db.query<LigneProfilUtilisateur>(
         `SELECT id, login, niveau, est_tresorier, actif
           FROM utilisateur
-          ORDER BY id`
+          ORDER BY id`,
       );
       return res.rows.map(versUtilisateur);
     },
 
     async trouverProfilParId(id: number): Promise<Utilisateur | null> {
-
       const res = await db.query<LigneProfilUtilisateur>(
         `SELECT id, login, niveau, est_tresorier, actif
           FROM utilisateur
           WHERE id = $1`,
-        [id]
+        [id],
       );
 
       const ligne = res.rows[0];
 
       return ligne ? versUtilisateur(ligne) : null;
     },
-    async modifier(id: number,modification: ModificationUtilisateur): Promise<Utilisateur | null> {
+    async modifier(id: number, modification: ModificationUtilisateur): Promise<Utilisateur | null> {
       const res = await db.query<LigneProfilUtilisateur>(
         `UPDATE utilisateur
             SET login = $1,
@@ -101,7 +100,7 @@ export function creerUtilisateurDepot(db: Executeur) {
                 est_tresorier = $3
           WHERE id = $4
           RETURNING id, login, niveau, est_tresorier, actif`,
-        [modification.login,modification.niveau,modification.estTresorier,id]
+        [modification.login, modification.niveau, modification.estTresorier, id],
       );
 
       const ligne = res.rows[0];
@@ -110,13 +109,12 @@ export function creerUtilisateurDepot(db: Executeur) {
       return ligne ? versUtilisateur(ligne) : null;
     },
     async desactiver(id: number): Promise<Utilisateur | null> {
-
       const res = await db.query<LigneProfilUtilisateur>(
         `UPDATE utilisateur
             SET actif = FALSE
           WHERE id = $1
           RETURNING id, login, niveau, est_tresorier, actif`,
-        [id]
+        [id],
       );
 
       const ligne = res.rows[0];
@@ -125,11 +123,10 @@ export function creerUtilisateurDepot(db: Executeur) {
     },
 
     async supprimer(id: number): Promise<boolean> {
-
       const res = await db.query(
         `DELETE FROM utilisateur
           WHERE id = $1`,
-        [id]
+        [id],
       );
 
       // true si un utilisateur a été supprimé false sinon.
@@ -140,12 +137,11 @@ export function creerUtilisateurDepot(db: Executeur) {
       à utiliser dans le cas d'une supression ou modification d'un utilisateur
     */
     async compterAdministrateursActifs(): Promise<number> {
-
       const res = await db.query<{ nombre: number }>(
         `SELECT COUNT(*)::int AS nombre
           FROM utilisateur
           WHERE niveau = 5
-            AND actif = TRUE`
+            AND actif = TRUE`,
       );
 
       return res.rows[0]!.nombre;
@@ -155,7 +151,6 @@ export function creerUtilisateurDepot(db: Executeur) {
       si c'est le cas on ne pas le supprimer, car impact la traçabilité
     */
     async possedeActions(id: number): Promise<boolean> {
-
       const res = await db.query<{ possede_actions: boolean }>(
         `SELECT (
             EXISTS (
@@ -179,7 +174,7 @@ export function creerUtilisateurDepot(db: Executeur) {
               WHERE enregistre_par = $1
             )
         ) AS possede_actions`,
-        [id]
+        [id],
       );
 
       // La requête retourne une seule ligne contenant
@@ -189,25 +184,19 @@ export function creerUtilisateurDepot(db: Executeur) {
     },
 
     async verrouillerComptes(): Promise<void> {
-      await db.query(
-        'LOCK TABLE utilisateur IN SHARE ROW EXCLUSIVE MODE',
-      );
+      await db.query('LOCK TABLE utilisateur IN SHARE ROW EXCLUSIVE MODE');
     },
-
   };
 }
 
 function versUtilisateur(ligne: LigneProfilUtilisateur): Utilisateur {
-
   return {
     id: ligne.id,
     login: ligne.login,
     niveau: ligne.niveau as Niveau,
     estTresorier: ligne.est_tresorier,
-    actif: ligne.actif
+    actif: ligne.actif,
   };
 }
 
-
 export type UtilisateurDepot = ReturnType<typeof creerUtilisateurDepot>;
-

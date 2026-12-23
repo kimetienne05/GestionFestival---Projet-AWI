@@ -20,4 +20,3 @@ export function creerAuthRoutes(
 
   return routeur;
 }
-

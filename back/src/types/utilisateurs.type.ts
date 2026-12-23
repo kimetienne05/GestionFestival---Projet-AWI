@@ -1,7 +1,4 @@
-import type {
-  Niveau,
-  UtilisateurConnecte
-} from './auth.types.js';
+import type { Niveau, UtilisateurConnecte } from './auth.types.js';
 
 export interface Utilisateur extends UtilisateurConnecte {
   actif: boolean;

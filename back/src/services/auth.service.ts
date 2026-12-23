@@ -77,13 +77,9 @@ export function creerAuthService(
 
     verifierJeton(jeton: string): UtilisateurConnecte & { authentifieLe?: number } {
       try {
-        const contenu = jwt.verify(
-          jeton,
-          secretJwt,
-          {
-            algorithms: ['HS256'],
-          },
-        ) as UtilisateurConnecte & {
+        const contenu = jwt.verify(jeton, secretJwt, {
+          algorithms: ['HS256'],
+        }) as UtilisateurConnecte & {
           authentifie_le?: number;
         };
 
@@ -96,10 +92,7 @@ export function creerAuthService(
           typeof contenu.estTresorier === 'boolean';
 
         if (!formeValide) {
-          throw new ErreurNonAuthentifie(
-            'JETON_INVALIDE',
-            'Jeton invalide',
-          );
+          throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
         }
 
         return {
@@ -116,16 +109,10 @@ export function creerAuthService(
         };
       } catch (erreur) {
         if (erreur instanceof jwt.TokenExpiredError) {
-          throw new ErreurNonAuthentifie(
-            'JETON_EXPIRE',
-            'Session expirée, reconnectez-vous',
-          );
+          throw new ErreurNonAuthentifie('JETON_EXPIRE', 'Session expirée, reconnectez-vous');
         }
 
-        throw new ErreurNonAuthentifie(
-          'JETON_INVALIDE',
-          'Jeton invalide',
-        );
+        throw new ErreurNonAuthentifie('JETON_INVALIDE', 'Jeton invalide');
       }
     },
   };

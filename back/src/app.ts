@@ -6,10 +6,10 @@ import { creerFestivalRoutes } from './routes/festival.routes.js';
 import { creerFestivalService } from './services/festival.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
-import {creerUtilisateurControleur,} from './controleurs/utilisateur.controleur.js';
-import {creerUtilisateurService} from './services/utilisateur.service.js';
-import {creerUtilisateurRoutes} from './routes/utilisateur.routes.js';
-import {creerActualiserCompte} from './middlewares/session-sensible.js';
+import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur.js';
+import { creerUtilisateurService } from './services/utilisateur.service.js';
+import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
+import { creerActualiserCompte } from './middlewares/session-sensible.js';
 
 import helmet from 'helmet';
 
@@ -94,13 +94,13 @@ export function creerApp({
 
   // Assemblage des couches de gestion des utilisateurs
 
-  const utilisateurService = creerUtilisateurService(utilisateurDepot, transactionParDefaut,);
+  const utilisateurService = creerUtilisateurService(utilisateurDepot, transactionParDefaut);
 
-  const utilisateurControleur = creerUtilisateurControleur(utilisateurService,);
+  const utilisateurControleur = creerUtilisateurControleur(utilisateurService);
 
   app.use(
     '/api/v1/utilisateurs',
-    creerUtilisateurRoutes(utilisateurControleur, authentifier,actualiserCompte,),
+    creerUtilisateurRoutes(utilisateurControleur, authentifier, actualiserCompte),
   );
 
   app.use((_req, res) => {
