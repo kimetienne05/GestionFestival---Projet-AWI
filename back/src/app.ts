@@ -103,14 +103,6 @@ export function creerApp({
     creerUtilisateurRoutes(utilisateurControleur, authentifier, actualiserCompte),
   );
 
-  app.use((_req, res) => {
-    res.status(404).json({
-      code: 'INTROUVABLE',
-      message: 'Route inconnue',
-    });
-  });
-
-  app.use(gestionErreurs);
   // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
 
   app.use(
