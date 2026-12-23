@@ -187,6 +187,13 @@ export function creerUtilisateurDepot(db: Executeur) {
 
       return res.rows[0]!.possede_actions;
     },
+
+    async verrouillerComptes(): Promise<void> {
+      await db.query(
+        'LOCK TABLE utilisateur IN SHARE ROW EXCLUSIVE MODE',
+      );
+    },
+
   };
 }
 
