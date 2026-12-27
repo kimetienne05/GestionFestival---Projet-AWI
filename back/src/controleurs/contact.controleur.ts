@@ -29,7 +29,7 @@ export function lireContact(corps: unknown): ContactSaisi {
   const nom = lireTexteFacultatif(c['nom'], 'nom', 80);
   if (nom === null) throw invalide('« nom » est obligatoire (80 caractères au plus)');
   const email = lireTexteFacultatif(c['email'], 'email', 160);
-  if (email !== null && !/^[^\s@]+@[^\s@]+$/.test(email)) {
+  if (email !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw invalide('« email » doit être une adresse électronique valide');
   }
   return {

@@ -158,6 +158,7 @@ describe('gestion des contacts', () => {
     ['nom vide', { ...COMPLET, nom: '   ' }],
     ['nom trop long', { ...COMPLET, nom: 'a'.repeat(81) }],
     ['e-mail invalide', { ...COMPLET, email: 'pas-une-adresse' }],
+    ['e-mail sans point dans le domaine', { ...COMPLET, email: 'paul@editeur' }],
     ['téléphone trop long', { ...COMPLET, telMobile: '0'.repeat(31) }],
     ['fonction qui n’est pas un texte', { ...COMPLET, fonction: 12 }],
   ])('refuse des données invalides à l’ajout et à la modification : %s (400)', async (_, corps) => {
