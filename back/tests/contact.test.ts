@@ -153,6 +153,29 @@ describe('gestion des contacts', () => {
     expect(reste.body.map((c: { nom: string }) => c.nom)).toEqual(['Bernard']);
   });
 
+  it('trie par nom puis prénom, sans tenir compte des majuscules', async () => {
+    const s = await structureNeuve('Structure triée');
+    const cookie = cookies['commercial']!;
+    for (const [nom, prenom] of [
+      ['Zola', 'Emma'],
+      ['dupont', 'marc'],
+      ['Garnier', 'Lou'],
+      ['Dupont', 'Zoé'],
+      ['DUPONT', 'Alice'],
+    ]) {
+      const cree = await request(app).post(url(s)).set('Cookie', cookie).send({ nom, prenom });
+      expect(cree.status).toBe(201);
+    }
+    const liste = await request(app).get(url(s)).set('Cookie', cookie);
+    expect(liste.body.map((c: { prenom: string }) => c.prenom)).toEqual([
+      'Alice',
+      'marc',
+      'Zoé',
+      'Lou',
+      'Emma',
+    ]);
+  });
+
   it.each([
     ['sans nom', { ...COMPLET, nom: undefined }],
     ['nom vide', { ...COMPLET, nom: '   ' }],

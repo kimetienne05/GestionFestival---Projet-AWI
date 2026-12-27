@@ -25,7 +25,7 @@ export function creerContactDepot(db: Executeur) {
 
     async listerParStructure(structureId: number): Promise<LigneContact[]> {
       const res = await db.query<LigneContact>(
-        `SELECT ${COLONNES} FROM contact WHERE structure_id = $1 ORDER BY nom, prenom, id`,
+        `SELECT ${COLONNES} FROM contact WHERE structure_id = $1 ORDER BY lower(nom), lower(prenom), id`,
         [structureId],
       );
       return res.rows;
