@@ -16,17 +16,29 @@
 
     @if (session.profil(); as profil) {
       <div class="flex flex-wrap items-center gap-3">
-        <!-- Festival courant (#64) : rappel permanent, un clic ramène à la liste pour en changer -->
+        <!-- Festival courant (#64) : rappel permanent, modifiable depuis toutes les pages -->
         @if (courant.festivalCourant(); as festival) {
-          <a
-            routerLink="/festivals"
-            title="Changer de festival"
-            class="flex items-center gap-2 rounded-xl bg-papier-50/10 px-3 py-1.5 text-sm text-papier-50 no-underline hover:bg-papier-50/20"
+          <label
+            class="flex items-center gap-2 rounded-xl bg-papier-50/10 px-3 py-1.5 text-sm text-papier-50 hover:bg-papier-50/20"
           >
             <span aria-hidden="true" class="size-2.5 rounded-sm bg-menthe-500"></span>
-            <span class="font-normal text-papier-100">Festival :</span>
-            <span class="max-w-[22ch] truncate font-bold">{{ festival.nom }}</span>
-          </a>
+            <span class="text-papier-100">Festival :</span>
+            <select
+              #choix
+              class="max-w-[22ch] cursor-pointer truncate bg-transparent font-bold text-papier-50"
+              (change)="changerFestival(choix.value)"
+            >
+              @for (f of festivals.festivals(); track f.id) {
+                <option
+                  class="bg-white text-nuit-900"
+                  [value]="f.id"
+                  [selected]="f.id === festival.id"
+                >
+                  {{ f.nom }}
+                </option>
+              }
+            </select>
+          </label>
         }
 
         <!-- Menu du compte : bulle native (popover), fermée par Échap ou un clic à côté -->

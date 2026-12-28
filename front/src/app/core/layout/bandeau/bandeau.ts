@@ -45,6 +45,11 @@ export class Bandeau {
     });
   }
 
+  /** Change le festival courant ; les pages qui en dépendent suivent le signal. */
+  changerFestival(id: string): void {
+    this.courant.choisir(Number(id));
+  }
+
   deconnecter(): void {
     this.menuCompte()?.nativeElement.hidePopover();
     this.session.deconnecter().subscribe(() => void this.routeur.navigateByUrl('/festivals'));
