@@ -6,10 +6,12 @@ import {
 } from '@angular/common/http';
 import { Observable, delay, of, throwError } from 'rxjs';
 import {
+  Compte,
   Contact,
   Festival,
   FestivalDetaille,
   Liste,
+  Niveau,
   Profil,
   Structure,
   ZoneTarifaire,
@@ -23,12 +25,31 @@ import {
  * Comptes : admin, claire.commerciale, paul.tresorier, marie.membre ; mot de passe : demo.
  */
 
-const COMPTES: (Profil & { motDePasse: string })[] = [
+const COMPTES: (Profil & { motDePasse: string; inactif?: boolean })[] = [
   { id: 1, login: 'admin', motDePasse: 'demo', niveau: 5, tresorier: false },
   { id: 2, login: 'claire.commerciale', motDePasse: 'demo', niveau: 4, tresorier: false },
   { id: 3, login: 'paul.tresorier', motDePasse: 'demo', niveau: 1, tresorier: true },
   { id: 4, login: 'marie.membre', motDePasse: 'demo', niveau: 1, tresorier: false },
+  {
+    id: 5,
+    login: 'ancien.benevole',
+    motDePasse: 'demo',
+    niveau: 2,
+    tresorier: false,
+    inactif: true,
+  },
 ];
+
+/** Compte sans son mot de passe, comme GET /utilisateurs. */
+function versCompte(c: (typeof COMPTES)[number]): Compte {
+  return {
+    id: c.id,
+    login: c.login,
+    niveau: c.niveau,
+    estTresorier: c.tresorier,
+    actif: !c.inactif,
+  };
+}
 
 /** Structure simulée : champs absents à null, aucun rôle par défaut. */
 function structure(id: number, nom: string, champs: Partial<Structure>): Structure {
@@ -223,6 +244,10 @@ function prixM2Defaut(prixTable: string): string {
 
 let connecte: Profil | null = null;
 
+/** Dernière saisie du mot de passe : la gestion des comptes exige moins de 15 min (ADR-006). */
+let authentifieLe = 0;
+const DUREE_AUTHENTIFICATION_RECENTE_MS = 15 * 60 * 1000;
+
 function ok<T>(corps: T, statut = 200): Observable<HttpResponse<T>> {
   return of(new HttpResponse({ status: statut, body: corps })).pipe(delay(350));
 }
@@ -296,11 +321,12 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
 
   if (method === 'POST' && url === '/api/v1/auth/connexion') {
     const compte = COMPTES.find(
-      (c) => c.login === corps['login'] && c.motDePasse === corps['motDePasse'],
+      (c) => !c.inactif && c.login === corps['login'] && c.motDePasse === corps['motDePasse'],
     );
     if (!compte) return erreur(401, 'IDENTIFIANTS_INVALIDES', 'Login ou mot de passe incorrect');
-    const { motDePasse: _m, ...profil } = compte;
+    const { motDePasse: _m, inactif: _i, ...profil } = compte;
     connecte = profil;
+    authentifieLe = Date.now();
     return ok(profil);
   }
   if (method === 'GET' && url === '/api/v1/auth/moi') {
@@ -521,6 +547,71 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
         return erreur(409, 'DERNIERE_ZONE', 'Un festival a au moins une zone tarifaire');
       festival.zones.splice(rang, 1);
       return ok(null, 204);
+    }
+  }
+
+  // ---------- Comptes (administrateur, mot de passe saisi depuis moins de 15 min) ----------
+  if (method === 'POST' && url === '/api/v1/auth/confirmation') {
+    const compte = COMPTES.find((c) => c.id === connecte?.id);
+    if (!compte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
+    if (compte.motDePasse !== corps['motDePasse'])
+      return erreur(401, 'IDENTIFIANTS_INVALIDES', 'Identifiants invalides');
+    authentifieLe = Date.now();
+    return ok(connecte);
+  }
+  const routeComptes = /^\/api\/v1\/utilisateurs(?:\/(\d+)(\/desactivation)?)?$/.exec(url);
+  if (routeComptes) {
+    if (!connecte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
+    if (connecte.niveau !== 5) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
+    if (Date.now() - authentifieLe >= DUREE_AUTHENTIFICATION_RECENTE_MS)
+      return erreur(401, 'REAUTHENTIFICATION_REQUISE', 'Veuillez confirmer votre mot de passe');
+
+    const compteId = routeComptes[1] ? Number(routeComptes[1]) : null;
+    const login = String(corps['login'] ?? '').trim();
+    const loginPris = COMPTES.some((c) => c.id !== compteId && c.login === login);
+
+    if (compteId === null) {
+      if (method === 'GET') {
+        const page = Number(requete.params.get('page') ?? 1);
+        const taille = Number(requete.params.get('taille') ?? 25);
+        const elements = COMPTES.slice((page - 1) * taille, page * taille).map(versCompte);
+        return ok({ elements, total: COMPTES.length });
+      }
+      if (method === 'POST') {
+        if (loginPris) return erreur(409, 'LOGIN_DEJA_UTILISE', 'Ce login est déjà utilisé');
+        const nouveau = {
+          id: Math.max(...COMPTES.map((c) => c.id)) + 1,
+          login,
+          motDePasse: String(corps['motDePasse']),
+          niveau: corps['niveau'] as Niveau,
+          tresorier: corps['estTresorier'] === true,
+        };
+        COMPTES.push(nouveau);
+        return ok(versCompte(nouveau), 201);
+      }
+    }
+
+    const compte = COMPTES.find((c) => c.id === compteId);
+    if (!compte) return erreur(404, 'INTROUVABLE', 'Utilisateur introuvable');
+    if (method === 'GET') return ok(versCompte(compte));
+    const dernierAdministrateur =
+      compte.niveau === 5 &&
+      !compte.inactif &&
+      COMPTES.filter((c) => c.niveau === 5 && !c.inactif).length <= 1;
+    const refusDernier = () =>
+      erreur(409, 'DERNIER_ADMINISTRATEUR', 'Le dernier administrateur actif doit être conservé');
+    if (method === 'PUT') {
+      if (loginPris) return erreur(409, 'LOGIN_DEJA_UTILISE', 'Ce login est déjà utilisé');
+      if (corps['niveau'] !== 5 && dernierAdministrateur) return refusDernier();
+      compte.login = login;
+      compte.niveau = corps['niveau'] as Niveau;
+      compte.tresorier = corps['estTresorier'] === true;
+      return ok(versCompte(compte));
+    }
+    if (method === 'PATCH' && routeComptes[2]) {
+      if (dernierAdministrateur) return refusDernier();
+      compte.inactif = true;
+      return ok(versCompte(compte));
     }
   }
 

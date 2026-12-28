@@ -1,0 +1,121 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Compte } from '../../../core/models/api.types';
+import { SessionService } from '../../../core/services/session.service';
+import { FicheCompte } from './fiche-compte';
+
+const URL = '/api/v1/utilisateurs';
+const ADMIN: Compte = { id: 1, login: 'admin', niveau: 5, estTresorier: false, actif: true };
+const PAUL: Compte = { id: 2, login: 'paul', niveau: 1, estTresorier: true, actif: true };
+
+/** Page ouverte par l'administrateur n° 1 ; sans compte : création. */
+async function ouvrir(compte?: Compte) {
+  TestBed.configureTestingModule({
+    imports: [FicheCompte],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+  });
+  const http = TestBed.inject(HttpTestingController);
+  TestBed.inject(SessionService).restaurer().subscribe();
+  http.expectOne('/api/v1/auth/moi').flush({ id: 1, login: 'admin', niveau: 5, tresorier: false });
+  const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const fixture = TestBed.createComponent(FicheCompte);
+  if (compte) {
+    fixture.componentRef.setInput('id', String(compte.id));
+    TestBed.tick();
+    http.expectOne(`${URL}/${compte.id}`).flush(compte);
+  }
+  await fixture.whenStable();
+  const page = fixture.componentInstance;
+  const element = fixture.nativeElement as HTMLElement;
+  return { fixture, http, naviguer, page, element };
+}
+
+describe('FicheCompte', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('crée un compte avec son niveau et l’indicateur trésorier', async () => {
+    const { http, naviguer, page } = await ouvrir();
+    page['formulaire'].setValue({
+      login: ' lea ',
+      motDePasse: 'secret',
+      niveau: 4,
+      estTresorier: true,
+    });
+    page.enregistrer();
+    const requete = http.expectOne({ method: 'POST', url: URL });
+    expect(requete.request.body).toEqual({
+      login: 'lea',
+      motDePasse: 'secret',
+      niveau: 4,
+      estTresorier: true,
+    });
+    requete.flush({ id: 3, login: 'lea', niveau: 4, estTresorier: true, actif: true });
+    expect(naviguer).toHaveBeenCalledWith(['/comptes']);
+  });
+
+  it('n’envoie rien sans login ni mot de passe', async () => {
+    const { fixture, http, page, element } = await ouvrir();
+    page.enregistrer();
+    await fixture.whenStable();
+    http.expectNone(URL);
+    expect(element.querySelectorAll('.message-champ')).toHaveLength(2);
+  });
+
+  it('modifie un compte, sans champ mot de passe', async () => {
+    const { fixture, http, page, element } = await ouvrir(PAUL);
+    expect(element.querySelector('#mot-de-passe')).toBeNull();
+    page['formulaire'].patchValue({ niveau: 3 });
+    page.enregistrer();
+    const requete = http.expectOne({ method: 'PUT', url: `${URL}/2` });
+    expect(requete.request.body).toEqual({ login: 'paul', niveau: 3, estTresorier: true });
+    requete.flush({ ...PAUL, niveau: 3 });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('enregistrées');
+  });
+
+  it('explique pourquoi le dernier administrateur ne peut pas être rétrogradé', async () => {
+    const { fixture, http, naviguer, page, element } = await ouvrir(ADMIN);
+    page['formulaire'].patchValue({ niveau: 1 });
+    page.enregistrer();
+    http
+      .expectOne(`${URL}/1`)
+      .flush({ code: 'DERNIER_ADMINISTRATEUR', message: '' }, { status: 409, statusText: '' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'dernier administrateur actif',
+    );
+    expect(naviguer).not.toHaveBeenCalled();
+  });
+
+  it('demande de se reconnecter après avoir modifié son propre compte', async () => {
+    const { http, naviguer, page } = await ouvrir(ADMIN);
+    page['formulaire'].patchValue({ login: 'admin2' });
+    page.enregistrer();
+    http.expectOne(`${URL}/1`).flush({ ...ADMIN, login: 'admin2' });
+    http.expectOne('/api/v1/auth/deconnexion').flush(null);
+    expect(naviguer).toHaveBeenCalledWith(['/connexion']);
+  });
+
+  it('désactive un compte après confirmation', async () => {
+    const { fixture, http, page, element } = await ouvrir(PAUL);
+    const confirmer = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    page.desactiver();
+    http.expectNone(`${URL}/2/desactivation`);
+
+    confirmer.mockReturnValue(true);
+    page.desactiver();
+    http
+      .expectOne({ method: 'PATCH', url: `${URL}/2/desactivation` })
+      .flush({ ...PAUL, actif: false });
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Le compte est désactivé.');
+    expect(element.textContent).not.toContain('Désactiver le compte');
+  });
+
+  it('ne propose pas de désactiver son propre compte', async () => {
+    const { element } = await ouvrir(ADMIN);
+    expect(element.textContent).not.toContain('Désactiver le compte');
+  });
+});

@@ -28,6 +28,24 @@ export interface Profil {
   tresorier: boolean;
 }
 
+/** Compte géré par l'administrateur (GET /utilisateurs, ADR-013). Jamais de mot de passe dans une réponse. */
+
+export interface Compte {
+  id: number;
+  login: string;
+  niveau: Niveau;
+  estTresorier: boolean;
+  actif: boolean; // faux : le compte ne peut plus se connecter, son historique est gardé
+}
+
+/** Compte à modifier (PUT /utilisateurs/:id, administrateur). */
+
+export type CompteModifie = Pick<Compte, 'login' | 'niveau' | 'estTresorier'>;
+
+/** Compte à créer (POST /utilisateurs, administrateur). */
+
+export type NouveauCompte = CompteModifie & { motDePasse: string };
+
 /** Disponibilité d'une zone tarifaire, sans prix ni remise : forme publique visible du visiteur. */
 
 export interface ZoneDisponibilite {

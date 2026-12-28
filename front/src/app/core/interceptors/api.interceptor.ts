@@ -6,7 +6,11 @@ import { SessionService } from '../services/session.service';
 
 /** Routes où un 401 est une réponse attendue, pas une session expirée. */
 
-const ROUTES_SANS_REDIRECTION = ['/api/v1/auth/connexion', '/api/v1/auth/moi'];
+const ROUTES_SANS_REDIRECTION = [
+  '/api/v1/auth/connexion',
+  '/api/v1/auth/moi',
+  '/api/v1/auth/confirmation',
+];
 
 /**
  * Intercepteur appelé automatiquement sur chaque requête HTTP (DAT, section 4.1) :
