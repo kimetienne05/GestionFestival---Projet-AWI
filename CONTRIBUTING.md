@@ -35,6 +35,10 @@ back/src/types/reservation.types.ts
 - Clé primaire `id` ; clé étrangère `<table>_id` (`festival_id`) ; booléens `est_…` (`est_tresorier`).
 - Horodatages `…_le` (`validee_le`, `cree_le`) ; dates calendaires `date_…` (`date_paiement`).
 - Migrations : `db/migrations/NNN_description.sql` (`003_ajout_index_suivi.sql`).
+  - L'API applique à son démarrage celles qui manquent, dans l'ordre des numéros, et les note dans `schema_migrations`. En développement, relancer l'API après en avoir ajouté une : `docker compose restart api`.
+  - Chaque migration s'exécute dans sa propre transaction : ne pas y écrire `BEGIN` ni `COMMIT`. Si elle échoue, elle est annulée et l'API ne démarre pas (`docker compose logs api`).
+  - Une migration déjà appliquée n'est jamais rejouée : pour corriger, écrire la suivante.
+  - Deux branches qui prennent le même numéro : la seconde fusionnée renumérote la sienne (l'API refuse les doublons).
 
 ### API
 

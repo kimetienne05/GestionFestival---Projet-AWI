@@ -11,10 +11,8 @@ services:
     volumes:
       # PostgreSQL 18 : on monte /var/lib/postgresql (et non .../data)
       - pgdata:/var/lib/postgresql
-      # Premier démarrage (volume vide) : migrations puis données de démo, via db/init.sh (dev seulement)
-      - ./db/migrations:/migrations:ro
+      # Données de démonstration, à charger à la main (README) ; le schéma est créé par l'API
       - ./db/seed:/seed:ro
-      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     ports:
       - "127.0.0.1:5432:5432"
     networks: [festival_net]
@@ -32,6 +30,8 @@ services:
     volumes:
       - ./back:/app
       - /app/node_modules
+      # Migrations appliquées par l'API à son démarrage (#67)
+      - ./db/migrations:/db/migrations:ro
       - regles:/app/regles
     ports:
       - "127.0.0.1:3000:3000"
