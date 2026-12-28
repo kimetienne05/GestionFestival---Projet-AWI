@@ -50,7 +50,7 @@ Types partagés : `back/src/types/<ressource>.types.ts`. Erreurs métier : `Erre
 - Les droits sont **toujours** vérifiés dans l'API, selon la matrice de l'annexe C.
 - Données commerciales masquées par **liste blanche** (ADR-002) : construire la réponse publique en recopiant seulement les champs autorisés, jamais en supprimant des champs d'un objet complet.
 - Mots de passe hachés avec `bcrypt` (coût 12). Même message 401 pour un login inconnu et un mauvais mot de passe.
-- JWT (8 h) dans un cookie `HttpOnly; Secure; SameSite=Strict`, jamais dans le corps ni dans `localStorage` (ADR-006).
+- JWT (2 h) dans un cookie `HttpOnly; Secure; SameSite=Strict`, jamais dans le corps ni dans `localStorage` (ADR-006).
 - `helmet` ; au plus 10 essais de connexion par minute et par IP ; PDF de règles limités en taille et en type, enregistrés sous un nom généré (jamais le nom envoyé).
 - Une erreur 500 est journalisée côté serveur sans aucun détail interne dans la réponse (ni pile, ni SQL).
 - Configuration lue dans les variables d'environnement, jamais écrite dans le code : `PORT`, `DATABASE_URL`, `JWT_SECRET` (32 caractères au moins), `COOKIE_SECURE` (`false` seulement en développement sans HTTPS). Mot de passe de la base : `POSTGRES_PASSWORD`. Ne pas inventer d'autres noms (`DB_HOST`, `DB_PASSWORD`…).

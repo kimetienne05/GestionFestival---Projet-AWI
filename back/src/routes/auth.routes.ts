@@ -14,7 +14,8 @@ export function creerAuthRoutes(
   routeur.post('/deconnexion', controleur.deconnexion);
   routeur.get('/moi', authentifier, controleur.moi);
 
-  // TODO : PATCH /moi/mot-de-passe : en attente de la réponse du client (le membre peut-il modifier son compte ?).
+  // Tout compte change son propre mot de passe ; mêmes essais limités que la connexion, car l'actuel est vérifié.
+  routeur.patch('/moi/mot-de-passe', authentifier, limiteConnexion, controleur.changerMotDePasse);
 
   return routeur;
 }

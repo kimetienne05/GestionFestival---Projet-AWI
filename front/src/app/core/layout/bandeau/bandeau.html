@@ -60,6 +60,13 @@
             </p>
           </div>
           <hr class="my-1 border-trait" />
+          <a
+            routerLink="/mot-de-passe"
+            (click)="menuCompte.hidePopover()"
+            class="block rounded-xl px-3 py-2 font-bold text-nuit-900 no-underline hover:bg-moutarde-100"
+          >
+            Changer mon mot de passe
+          </a>
           <button
             type="button"
             (click)="deconnecter()"

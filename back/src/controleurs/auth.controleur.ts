@@ -21,6 +21,33 @@ function lireConnexion(corps: unknown): { login: string; motDePasse: string } {
   return { login: login.trim(), motDePasse };
 }
 
+/** Vérifie le corps d'un changement de mot de passe. bcrypt ignore ce qui dépasse 72 octets : refusé. */
+
+function lireChangementMotDePasse(corps: unknown): { actuel: string; nouveau: string } {
+  const { motDePasseActuel, nouveauMotDePasse } = (corps ?? {}) as Record<string, unknown>;
+
+  if (
+    typeof motDePasseActuel !== 'string' ||
+    motDePasseActuel === '' ||
+    motDePasseActuel.length > 200
+  ) {
+    throw new ErreurMetier(400, 'DONNEES_INVALIDES', 'Mot de passe actuel manquant ou trop long');
+  }
+  if (
+    typeof nouveauMotDePasse !== 'string' ||
+    nouveauMotDePasse === '' ||
+    Buffer.byteLength(nouveauMotDePasse, 'utf8') > 72
+  ) {
+    throw new ErreurMetier(
+      400,
+      'DONNEES_INVALIDES',
+      'Le nouveau mot de passe doit contenir entre 1 et 72 octets',
+    );
+  }
+
+  return { actuel: motDePasseActuel, nouveau: nouveauMotDePasse };
+}
+
 /** Ce que le front reçoit : le profil, jamais le jeton (ADR-006). */
 
 function versProfil(u: UtilisateurConnecte) {
@@ -57,6 +84,14 @@ export function creerAuthControleur(authService: AuthService, cookieSecurise: bo
     moi(req: Request, res: Response): void {
       if (!req.utilisateur) throw new ErreurNonAuthentifie();
       res.status(200).json(versProfil(req.utilisateur));
+    },
+
+    /** PATCH /auth/moi/mot-de-passe (tout compte connecté, pour lui-même). */
+    async changerMotDePasse(req: Request, res: Response): Promise<void> {
+      if (!req.utilisateur) throw new ErreurNonAuthentifie();
+      const { actuel, nouveau } = lireChangementMotDePasse(req.body);
+      await authService.changerMotDePasse(req.utilisateur.id, actuel, nouveau);
+      res.status(204).end();
     },
   };
 }
