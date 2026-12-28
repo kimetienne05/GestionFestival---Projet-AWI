@@ -268,6 +268,29 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
     },
 
     /**
+     * Supprime un festival et ses zones (BF1, administrateur). Refusé dès qu'une réservation existe,
+     * quel que soit son statut (annexe G) : un dossier porte l'historique du suivi, parfois une facture.
+     * Le festival est verrouillé pendant la vérification (ADR-008) : aucune réservation ne s'ajoute entre-temps.
+     */
+    async supprimer(id: number): Promise<void> {
+      await transaction(async (client) => {
+        const ecriture = creerFestivalDepot(client);
+        if (!(await ecriture.verrouillerFestival(id)))
+          throw new ErreurIntrouvable('Festival introuvable');
+        const nbReservations = await ecriture.compterReservations(id);
+        if (nbReservations > 0) {
+          throw new ErreurConflit(
+            'FESTIVAL_RESERVE',
+            'Ce festival a des dossiers de réservation : il ne peut pas être supprimé',
+            { nbReservations },
+          );
+        }
+        await ecriture.supprimerZonesPlan(id);
+        await ecriture.supprimer(id);
+      });
+    },
+
+    /**
      * Zones tarifaires d'un festival. Le visiteur n'en voit que la forme publique (ADR-002) ;
      * un compte connecté voit aussi les prix et la remise (annexe G).
      */

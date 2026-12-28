@@ -204,6 +204,12 @@ export function creerFestivalControleur(service: FestivalService) {
       res.status(200).json(await service.modifier(id, lireFestivalModifie(req.body)));
     },
 
+    /** DELETE /festivals/:id (administrateur) ; 409 si des réservations existent. */
+    async supprimer(req: Request, res: Response): Promise<void> {
+      await service.supprimer(lireId(req.params['id']));
+      res.status(204).end();
+    },
+
     /** PATCH /festivals/:id/archivage (administrateur). */
     async changerArchivage(req: Request, res: Response): Promise<void> {
       const id = lireId(req.params['id']);
