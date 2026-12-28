@@ -64,6 +64,11 @@ export class FestivalService {
       .pipe(tap(() => this.charger()));
   }
 
+  /** Supprime un festival sans réservation (administrateur) ; l'API répond 409 sinon. */
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/festivals/${id}`).pipe(tap(() => this.charger()));
+  }
+
   /** Zones tarifaires d'un festival, avec prix (compte connecté). */
   zones(festivalId: number): Observable<ZoneTarifaire[]> {
     return this.http.get<ZoneTarifaire[]>(`/api/v1/festivals/${festivalId}/zones-tarifaires`);

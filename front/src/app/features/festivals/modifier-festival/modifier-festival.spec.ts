@@ -108,6 +108,42 @@ describe('ModifierFestivalPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Désarchiver');
   });
 
+  it('supprime le festival après confirmation, puis revient à la liste', async () => {
+    const { page, http, fixture } = await creerPage();
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    page.supprimer();
+    expect(confirmation).toHaveBeenCalledWith(expect.stringContaining('Festival du Jeu 2027'));
+    http
+      .expectOne({ method: 'DELETE', url: '/api/v1/festivals/3' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/festivals').flush({ elements: [], total: 0 }); // liste rechargée
+    await fixture.whenStable();
+    expect(navigation).toHaveBeenCalledWith('/festivals');
+  });
+
+  it('ne supprime rien sans confirmation', async () => {
+    const { page, http } = await creerPage();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    page.supprimer();
+    http.expectNone({ method: 'DELETE', url: '/api/v1/festivals/3' });
+  });
+
+  it('explique le refus quand le festival a des réservations (409)', async () => {
+    const { page, http, fixture } = await creerPage();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    page.supprimer();
+    http
+      .expectOne({ method: 'DELETE', url: '/api/v1/festivals/3' })
+      .flush({ code: 'FESTIVAL_RESERVE', message: '…' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'il ne peut pas être supprimé',
+    );
+    expect(page['suppression']()).toBe(false);
+  });
+
   it('affiche un message clair si le nom est déjà pris', async () => {
     const { page, http, fixture } = await creerPage();
     page.enregistrer();
