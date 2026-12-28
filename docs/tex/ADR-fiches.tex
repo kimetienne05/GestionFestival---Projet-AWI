@@ -151,3 +151,12 @@
 \par\textbf{C. Colonne \texttt{prix\_m2 NOT NULL} et déclencheur} \texttt{BEFORE INSERT} qui pose \texttt{round(prix\_table / 4,5, 2)} quand le prix n'est pas donné ; l'API et le front proposent la même valeur à la saisie.}
 {Option C (migration \texttt{002\_prix\_m2\_repas\_facultatif.sql}). Les zones existantes reçoivent la valeur par défaut. Le calcul se fait en centimes entiers dans l'API et le front.}
 {\textit{Positives} : saisie libre ; garantie en base ; la copie d'un festival reprend le prix au m\textsuperscript{2}. \textit{Négatives} : le diviseur 4,5 est écrit à trois endroits (déclencheur, \texttt{festival.service.ts}, \texttt{montants.ts}), à changer ensemble ; un déclencheur de plus à connaître. Le diviseur reste \hypo{à confirmer avec le client : 4,5 ou 4}. L'usage du prix au m\textsuperscript{2} dans le calcul du prix d'une réservation est encore à définir.}
+
+\adr{ADR-017}{Archivage d'un festival par une simple étiquette}{Proposée}{28/12/2026}
+{Les festivals passés restent dans la liste et se mélangent à ceux en préparation. Un festival qui a des réservations ne peut pas être supprimé, et ses factures doivent rester consultables. L'équipe a décidé le 27/11/2026 d'ajouter un archivage ; il est codé (migration 003), cette fiche l'écrit après coup.}
+{(1) Distinguer les festivals passés dans la liste ; (2) ne perdre aucune donnée ; (3) pouvoir revenir en arrière ; (4) migration additive (ADR-010) ; (5) simplicité.}
+{\textbf{A. Déduire l'archivage de la date de fin}, sans colonne : rien à stocker, mais l'administrateur ne choisit pas le moment, et un festival terminé dont il reste des factures à suivre serait archivé d'office (3).
+\par\textbf{B. Étiquette} \texttt{est\_archive} posée et retirée par l'administrateur, sans autre effet : le festival reste visible et modifiable.
+\par\textbf{C. Archivage qui verrouille} le festival en lecture seule : protège l'historique, mais chaque route d'écriture (zones, réservations, paiements) devrait vérifier l'état du festival (5), et un paiement tardif obligerait à désarchiver.}
+{Option B. Colonne \texttt{est\_archive BOOLEAN NOT NULL DEFAULT false} et route \texttt{PATCH /festivals/:id/archivage}, réservée à l'administrateur. L'indicateur est public : ce n'est pas une donnée commerciale (ADR-002).}
+{\textit{Positives} : aucune donnée perdue ; réversible ; une colonne et une route. \textit{Négatives} : l'étiquette ne protège pas un festival archivé d'une modification par erreur ; l'administrateur doit penser à archiver.}

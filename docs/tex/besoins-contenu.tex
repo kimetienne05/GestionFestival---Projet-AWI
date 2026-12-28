@@ -2,7 +2,7 @@
 % Fichier partagé : inclus par DAT.tex (annexe) et par besoin.tex. Ne pas dupliquer.
 \titrebesoin{Besoins fonctionnels}
 \begin{description}[nosep,leftmargin=1.4cm,style=nextline]
-  \item[BF1] Créer, modifier et consulter des festivals (nom unique, lieu obligatoire) ; copier d'un festival précédent les zones tarifaires, le nombre de tables, la taille de table et la liste des exposants (sans les notes) ; sélectionner le festival courant (par défaut le dernier créé).
+  \item[BF1] Créer, modifier et consulter des festivals (nom unique, lieu obligatoire) ; copier d'un festival précédent les zones tarifaires, le nombre de tables, la taille de table et la liste des exposants (sans les notes) ; sélectionner le festival courant (par défaut le dernier créé) ; archiver un festival passé, par une simple étiquette (ADR-017).
   \item[BF2] Définir les zones tarifaires d'un festival (au moins une) : capacité, prix de table, remise de précommande, tables restantes, indicateur « complet ». L'unité est la table ; une surface en m\textsuperscript{2} est convertie en tables.
   \item[BF3] Définir les zones du plan (au moins une), chacune rattachée à une zone tarifaire.
   \item[BF4] Gérer les structures et leurs rôles (éditeur, distributeur, exposant), avec tri et recherche.
@@ -13,7 +13,7 @@
   \item[BF9] Suivre les exposants du festival courant : statut du workflow, date du dernier contact, case « contacté » directement dans la liste, tables et prix si réservé, tri par statut.
   \item[BF10] Créer les factures PDF d'une réservation, les annuler sans les supprimer, les rembourser, enregistrer les paiements et calculer le reste à payer.
   \item[BF11] Réserver ces actions de facturation au trésorier ; une facture créée n'est plus modifiée.
-  \item[BF12] Permettre au visiteur de consulter la liste des festivals (cartes : nom, tables disponibles au total et par zone) et leurs détails.
+  \item[BF12] Permettre au visiteur de consulter la liste des festivals (cartes : nom, tables disponibles au total et par zone, étiquette « archivé ») et leurs détails.
   \item[BF13] Réserver des repas pour les exposants qui se déplacent.
   \item[BF14] Authentifier par login et mot de passe ; rôles hiérarchiques et rôle trésorier parallèle.
   \item[BF15] Passer automatiquement à « considéré absent », à la date du festival, les réservations restées sans réponse.
@@ -27,7 +27,7 @@
 \titrebesoin{Règles de gestion}
 \begin{description}[nosep,leftmargin=0.5cm,style=nextline]
   \item[Conversion m\textsuperscript{2} / tables] Nombre de tables = surface demandée / \texttt{taille\_table\_m2} (paramétrable par festival, 4~m\textsuperscript{2} par défaut, Q23), arrondi à l'unité supérieure.
-  \item[Limite de commande] Refus si la réservation dépasse la capacité de la zone ou l'espace restant du festival ; somme des capacités des zones = surface totale / taille de table (Q25) \hypo{interprétation de Q25}.
+  \item[Limite de commande] Refus si la réservation dépasse la capacité de la zone ou l'espace restant du festival ; somme des capacités des zones = surface totale / taille de table (Q25) \hypo{interprétation de Q25}. Une modification ne descend jamais sous ce qui est déjà réservé : ni la surface du festival (tables réservées $\times$ taille de table), ni la capacité d'une zone. La taille de table ne change plus dès qu'une réservation active a des tables \hypo{choix de l'équipe, à valider}.
   \item[Prix] Somme sur les zones de (tables payantes $\times$ prix de la table), au prix remisé si la réservation est confirmée avant la date limite de la zone ; plus les repas, au prix fixé par le festival (Q27). Chaque zone tarifaire a aussi un prix au m\textsuperscript{2}, par défaut prix de la table $\div$ 4,5 \hypo{4,5 ou 4} (ADR-016) ; son usage dans le prix d'une réservation est encore à définir.
   \item[Repas] Un festival peut ne proposer aucun repas (prix du repas vide) ; une réservation de repas y sera alors refusée \hypo{règle pas encore codée}.
   \item[Remises] Trois types : précommande, tables offertes, montant sur le total. Le client a répondu « pas de cumul » (Q19) \hypo{la remise de précommande est-elle aussi exclusive des deux autres ?}.
