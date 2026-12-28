@@ -4,7 +4,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small DAT - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.7}}
+\fancyhead[R]{\small \texttt{dat-v1.8}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -39,8 +39,8 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Version :} & initiale (cible), \texttt{dat-v1.7}\\
-  \textbf{Date :} & 26/11/2026\\
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.8}\\
+  \textbf{Date :} & 28/12/2026\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} &
@@ -681,7 +681,7 @@ POST & /auth/\allowbreak connexion & Connexion, pose le cookie (public) & 200, 4
 POST & /auth/\allowbreak deconnexion & Déconnexion, efface le cookie & 204 \\
 GET & /auth/\allowbreak moi & Profil du compte connecté (login, niveau, trésorier) & 200, 401 \\
 POST & /auth/\allowbreak confirmation & Ressaisie du mot de passe avant une opération sensible ; renvoie un nouveau jeton (ADR-006) & 200, 400, 401, 429 \\
-PATCH & /auth/\allowbreak moi/\allowbreak mot-de-passe & Changement de son propre mot de passe (tout compte connecté) \hypo{le membre peut-il modifier lui-même son compte ?} & 204, 400, 401 \\
+PATCH & /auth/\allowbreak moi/\allowbreak mot-de-passe & Changement de son propre mot de passe (tout compte connecté), après vérification de l'actuel ; au plus 10 essais par minute et par IP & 204, 400, 401, 429 \\
 \addlinespace
 \multicolumn{4}{@{}l}{\textbf{Comptes (ADR-013)}} \\*
 GET, POST & /utilisateurs & Liste ; création d'un compte avec son niveau et l'indicateur trésorier (admin) & 200, 201, 400, 401, 403, 409 \\
@@ -825,7 +825,11 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \addlinespace
 \texttt{dat-v1.6} & 26/11/2026 & Écart : les migrations ne sont pas appliquées au démarrage de l'API, il n'existe ni lanceur ni table \texttt{schema\_migrations} & Cause : lanceur non développé, migrations passées à la main. Conséquence : une base sans la migration 002 fait échouer l'API (500). Retour au plan : écrire le lanceur prévu en section 4.2 & écart subi \\
 \texttt{dat-v1.7} & 15/12/2026 & VM préparée : Docker rootless 29 installé sous \texttt{mathieu.marty} (Debian 13), linger activé ; port HTTPS 8443 confirmé (\texttt{ip\_unprivileged\_port\_start} = 1024, joignable par VPN). L'hypothèse « linger autorisé » est levée & Mise en place de la VM (issue \#70) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Chaque compte peut changer lui-même son mot de passe : l'hypothèse de l'annexe G est levée, le mot de passe actuel est vérifié et les essais sont limités (429). Session de 2~h confirmée (ADR-006) ; le délai de 15~min reste à confirmer & Accord de l'équipe (issue \#45) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Écart : le code donnait au jeton une durée de 8~h au lieu des 2~h de l'ADR-006 révisé & Cause : constante non mise à jour après la révision du 10/11/2026. Conséquence : un compte désactivé gardait l'accès aux routes non sensibles jusqu'à 8~h. Retour au plan : durée ramenée à 2~h et vérifiée par un test (issue \#45) & écart subi \\
 \end{xltabular}}
-Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}). Un écart subi est noté en \texttt{dat-v1.6} (lanceur de migrations) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}, \texttt{dat-v1.8}). Des écarts subis sont notés en \texttt{dat-v1.6} (lanceur de migrations) et en \texttt{dat-v1.8} (durée du jeton) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
 
 \end{document}
