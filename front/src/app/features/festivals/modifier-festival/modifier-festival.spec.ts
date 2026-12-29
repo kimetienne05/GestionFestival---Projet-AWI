@@ -46,6 +46,19 @@ describe('ModifierFestivalPage', () => {
     expect(formulaire.controls.prixRepas.enabled).toBe(true);
   });
 
+  it('charge le nouveau festival quand l’adresse change, et abandonne la requête précédente', async () => {
+    const { fixture, http, formulaire } = await creerPage();
+    fixture.componentRef.setInput('id', '4');
+    fixture.detectChanges();
+    const abandonnee = http.expectOne('/api/v1/festivals/4');
+    fixture.componentRef.setInput('id', '5');
+    fixture.detectChanges();
+    expect(abandonnee.cancelled).toBe(true);
+    http.expectOne('/api/v1/festivals/5').flush({ ...FESTIVAL, id: 5, nom: 'Festival 5' });
+    await fixture.whenStable();
+    expect(formulaire.getRawValue().nom).toBe('Festival 5');
+  });
+
   it('désactive le prix du repas pour un festival sans repas', async () => {
     const { formulaire } = await creerPage({ ...FESTIVAL, prixRepas: null });
     expect(formulaire.controls.proposeRepas.value).toBe(false);

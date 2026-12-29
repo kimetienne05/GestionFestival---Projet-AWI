@@ -9,6 +9,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ErreurApi, FestivalDetaille, FestivalModifie } from '../../../core/models/api.types';
 import { FestivalService } from '../festival.service';
 import { MONTANT, versMontant } from '../montants';
@@ -104,17 +105,22 @@ export class ModifierFestivalPage {
   );
 
   constructor() {
-    effect(() => this.charger(this.id()));
+    // Au changement de festival, la requête précédente est annulée : elle n'écrase pas la nouvelle.
+    effect((nettoyer) => {
+      const requete = this.charger(this.id());
+      nettoyer(() => requete.unsubscribe());
+    });
     this.formulaire.controls.proposeRepas.valueChanges.subscribe((oui) => {
       if (oui) this.formulaire.controls.prixRepas.enable();
       else this.formulaire.controls.prixRepas.disable();
     });
   }
 
-  private charger(id: number): void {
+  private charger(id: number): Subscription {
     this.chargement.set(true);
     this.erreurChargement.set(null);
-    this.service.detail(id).subscribe({
+    this.erreur.set(null);
+    return this.service.detail(id).subscribe({
       next: (f) => {
         this.festival.set(f);
         this.formulaire.reset({

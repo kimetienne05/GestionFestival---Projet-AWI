@@ -77,4 +77,17 @@ describe('ZonesTarifairesPage : modification d’une zone', () => {
     expect(page['zones']()[0]).toMatchObject({ capacite: 50, tablesRestantes: 13 });
     expect(page['enEdition']()).toBeNull();
   });
+
+  it('recharge les zones et ferme la modification quand on change de festival', async () => {
+    const { page, http, fixture } = await creerPage();
+    page.modifier(MEZZANINE);
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    expect(page['enEdition']()).toBeNull();
+    http
+      .expectOne('/api/v1/festivals/2/zones-tarifaires')
+      .flush([{ ...MEZZANINE, id: 5, nom: 'Salle principale' }]);
+    await fixture.whenStable();
+    expect(page['zones']().map((z) => z.nom)).toEqual(['Salle principale']);
+  });
 });

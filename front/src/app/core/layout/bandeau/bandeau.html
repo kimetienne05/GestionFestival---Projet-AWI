@@ -15,30 +15,68 @@
     </a>
 
     @if (session.profil(); as profil) {
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex w-full items-center gap-3 sm:w-auto">
         <!-- Festival courant (#64) : rappel permanent, modifiable depuis toutes les pages -->
         @if (courant.festivalCourant(); as festival) {
-          <label
-            class="flex items-center gap-2 rounded-xl bg-papier-50/10 px-3 py-1.5 text-sm text-papier-50 hover:bg-papier-50/20"
+          <button
+            type="button"
+            popovertarget="menu-festival"
+            data-test="festival-courant"
+            class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl bg-papier-50/10 px-4 py-1.5 text-left text-papier-50 hover:bg-papier-50/20 sm:w-80 sm:flex-none"
           >
-            <span aria-hidden="true" class="size-2.5 rounded-sm bg-menthe-500"></span>
-            <span class="text-papier-100">Festival :</span>
-            <select
-              #choix
-              class="max-w-[22ch] cursor-pointer truncate bg-transparent font-bold text-papier-50"
-              (change)="changerFestival(choix.value)"
-            >
+            <span aria-hidden="true" class="size-3 flex-none rounded-sm bg-menthe-500"></span>
+            <span class="min-w-0 flex-1 leading-tight">
+              <span class="block text-sm text-papier-100">Festival courant</span>
+              <span class="block truncate font-bold">{{ festival.nom }}</span>
+            </span>
+            <span aria-hidden="true" class="text-xs">▾</span>
+          </button>
+          <!-- Même bulle que le menu du compte, placée sous son bouton (à droite si le navigateur ne sait pas l'ancrer) -->
+          <div
+            #menuFestival
+            id="menu-festival"
+            popover
+            class="fixed inset-auto top-[4.25rem] right-4 m-0 max-h-[60vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-trait bg-white p-2 text-nuit-900 shadow-lg supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:mt-2 supports-[position-area:bottom]:[position-area:bottom_span-right]"
+          >
+            <p class="px-3 py-2 text-sm text-nuit-600">Changer de festival</p>
+            <hr class="my-1 border-trait" />
+            <ul class="list-none p-0" aria-label="Festivals">
               @for (f of festivals.festivals(); track f.id) {
-                <option
-                  class="bg-white text-nuit-900"
-                  [value]="f.id"
-                  [selected]="f.id === festival.id"
-                >
-                  {{ f.nom }}
-                </option>
+                <li>
+                  <button
+                    type="button"
+                    (click)="changerFestival(f.id)"
+                    [attr.aria-current]="f.id === festival.id ? 'true' : null"
+                    class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-moutarde-100"
+                  >
+                    <span class="min-w-0 flex-1 leading-snug">
+                      <span class="block font-bold break-words">{{ f.nom }}</span>
+                      <span class="block text-sm text-nuit-600"
+                        >{{ f.lieu }}, {{ f.dateDebut | date: 'MMMM y'
+                        }}{{ f.estArchive ? ' (archivé)' : '' }}</span
+                      >
+                    </span>
+                    @if (f.id === festival.id) {
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        class="size-4 flex-none text-menthe-800"
+                      >
+                        <path
+                          d="m3 8.5 3.5 3.5L13 5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    }
+                  </button>
+                </li>
               }
-            </select>
-          </label>
+            </ul>
+          </div>
         }
 
         <!-- Menu du compte : bulle native (popover), fermée par Échap ou un clic à côté -->
@@ -60,7 +98,7 @@
           #menuCompte
           id="menu-compte"
           popover
-          class="fixed inset-auto top-[4.25rem] right-4 m-0 w-64 rounded-2xl border border-trait bg-white p-2 text-nuit-900 shadow-lg"
+          class="fixed inset-auto top-[4.25rem] right-4 m-0 w-64 rounded-2xl border border-trait bg-white p-2 text-nuit-900 shadow-lg supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:mt-2 supports-[position-area:bottom]:[position-area:bottom_span-left]"
         >
           <div class="px-3 py-2">
             <p class="font-bold">{{ profil.login }}</p>
