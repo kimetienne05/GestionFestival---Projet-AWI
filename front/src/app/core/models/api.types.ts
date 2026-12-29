@@ -71,6 +71,20 @@ export interface ZoneTarifaire extends ZoneDisponibilite {
   nbReservations: number; // la zone n'est supprimable que sans réservation
 }
 
+/** Zone du plan à créer ou à modifier (POST, PUT /festivals/:id/zones-plan, administrateur). */
+
+export interface NouvelleZonePlan {
+  nom: string;
+  nbTables: number;
+  zoneTarifaireId: number; // zone tarifaire du même festival
+}
+
+/** Zone du plan : emplacement où l'on place les jeux (GET /festivals/:id/zones-plan). */
+
+export interface ZonePlan extends NouvelleZonePlan {
+  id: number;
+}
+
 /**
  * Festival à créer (POST /festivals, administrateur).
  * Avec copieDe, le paramétrage et les zones sont repris du festival source (règle « Copie d'un festival »).
