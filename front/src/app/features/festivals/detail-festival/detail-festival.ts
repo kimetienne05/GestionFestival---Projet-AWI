@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Festival } from '../../../core/models/api.types';
+import { ContactMail } from '../../../shared/contact-mail/contact-mail';
 import { Periode, periodeDe } from '../../../shared/periode/periode';
 import { FestivalService } from '../festival.service';
 
@@ -18,7 +19,7 @@ const LIBELLES_PERIODE: Record<Periode, string> = {
  * même à un compte connecté. Un festival archivé est introuvable pour le visiteur.
  */
 @Component({
-  imports: [DatePipe, RouterLink],
+  imports: [ContactMail, DatePipe, RouterLink],
   templateUrl: './detail-festival.html',
 })
 export class DetailFestival {

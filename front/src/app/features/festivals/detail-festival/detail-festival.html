@@ -57,7 +57,7 @@
         } @else {
           {{ tablesRestantes() }}
           {{ tablesRestantes() > 1 ? 'tables sont encore libres' : 'table est encore libre' }}
-          pour les exposants : éditeurs et prestataires les réservent auprès de l’association.
+          pour les exposants : éditeurs et prestataires les réservent par mail.
         }
       </p>
     }
@@ -90,6 +90,12 @@
         </li>
       }
     </ul>
+
+    <app-contact-mail
+      class="mt-12 block"
+      [festival]="f.nom"
+      [reservable]="!termine() && tablesRestantes() > 0"
+    />
   } @else if (introuvable()) {
     <div class="mt-6 rounded-2xl border border-trait bg-white p-6">
       <h1 class="font-titre text-3xl font-extrabold tracking-tight">Festival introuvable</h1>

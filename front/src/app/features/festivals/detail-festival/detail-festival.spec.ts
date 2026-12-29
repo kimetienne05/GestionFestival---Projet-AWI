@@ -55,6 +55,8 @@ describe('DetailFestival', () => {
     const zones = [...element.querySelectorAll('[data-test="zone"]')].map((z) => z.textContent);
     expect(zones[0]).toMatch(/64\s+libres sur 120/);
     expect(zones[1]).toContain('Complet');
+    const mail = element.querySelector<HTMLAnchorElement>('[data-test="mail-reservation"]');
+    expect(decodeURIComponent(mail?.href ?? '')).toContain('Festival du Jeu 2999');
   });
 
   it('n’affiche jamais de prix, même si l’API en envoie à un compte connecté', async () => {
@@ -74,6 +76,8 @@ describe('DetailFestival', () => {
     await fixture.whenStable();
     expect(element.querySelector('[data-test="periode"]')?.textContent).toContain('Terminé');
     expect(element.textContent).not.toMatch(/libres?|Complet/);
+    expect(element.querySelector('[data-test="mail-reservation"]')).toBeNull();
+    expect(element.querySelector('[data-test="mail-question"]')).not.toBeNull();
   });
 
   it('explique un festival introuvable (404 ou adresse invalide)', async () => {

@@ -15,7 +15,23 @@
         Venez découvrir et essayer des jeux de société, autour de tables animées par des bénévoles
         et par les éditeurs.
       </p>
-      <a routerLink="/festivals" class="bouton mt-8">Voir les festivals</a>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a routerLink="/festivals" class="bouton">Voir les festivals</a>
+        <a [href]="lienQuestion" class="bouton-secondaire">Écrire à l’association</a>
+      </div>
+      @if (prochains()[0]; as prochain) {
+        <p data-test="prochain" class="mt-8 max-w-[46ch] border-l-4 border-tomate-500 pl-4">
+          {{ enCours() ? 'En ce moment' : 'Prochain rendez-vous' }} :
+          <a [routerLink]="['/festivals', prochain.id]" class="font-bold">{{ prochain.nom }}</a>,
+          @if (prochain.dateDebut === prochain.dateFin) {
+            le {{ prochain.dateDebut | date: 'd MMMM y' }}
+          } @else {
+            du {{ prochain.dateDebut | date: 'd MMMM' }} au
+            {{ prochain.dateFin | date: 'd MMMM y' }}
+          }
+          ({{ prochain.lieu }}).
+        </p>
+      }
     </div>
     <img
       src="logo/logo-tuiles.svg"
@@ -87,28 +103,20 @@
   </div>
 </section>
 
-<section class="mx-auto grid max-w-7xl gap-12 px-4 pt-20 pb-24 sm:px-8 lg:grid-cols-[1.5fr_1fr]">
-  <div>
-    <h2 class="font-titre text-4xl font-extrabold tracking-tight">Qui allez-vous rencontrer ?</h2>
-    <dl class="mt-6 divide-y divide-trait border-y border-trait">
-      @for (acteur of acteurs; track acteur.nom) {
-        <div class="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
-          <dt class="font-titre text-xl font-bold">{{ acteur.nom }}</dt>
-          <dd>{{ acteur.role }}</dd>
-        </div>
-      }
-    </dl>
-  </div>
-  <aside
-    class="self-start rounded-2xl border border-trait bg-white p-6"
-    aria-labelledby="titre-exposants"
-  >
-    <h2 id="titre-exposants" class="font-titre text-2xl font-bold tracking-tight">
-      Vous êtes éditeur ou prestataire ?
-    </h2>
-    <p class="mt-3">
-      L’association loue des tables aux exposants. La page de chaque festival indique celles qui
-      restent, espace par espace. La réservation se fait auprès de l’association.
-    </p>
-  </aside>
+<section class="mx-auto max-w-7xl px-4 pt-20 sm:px-8" aria-labelledby="titre-acteurs">
+  <h2 id="titre-acteurs" class="font-titre text-4xl font-extrabold tracking-tight">
+    Qui allez-vous rencontrer ?
+  </h2>
+  <dl class="mt-6 grid gap-x-12 border-t border-trait md:grid-cols-2">
+    @for (acteur of acteurs; track acteur.nom) {
+      <div class="border-b border-trait py-5">
+        <dt class="font-titre text-xl font-bold">{{ acteur.nom }}</dt>
+        <dd class="mt-1 max-w-[52ch]">{{ acteur.role }}</dd>
+      </div>
+    }
+  </dl>
 </section>
+
+<div class="mx-auto max-w-7xl px-4 pt-20 pb-24 sm:px-8">
+  <app-contact-mail />
+</div>

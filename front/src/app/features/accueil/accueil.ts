@@ -1,6 +1,9 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { lienMail } from '../../core/contact';
 import { CarteFestival } from '../../shared/carte-festival/carte-festival';
+import { ContactMail } from '../../shared/contact-mail/contact-mail';
 import { periodeDe, pourVisiteur } from '../../shared/periode/periode';
 import { FestivalService } from '../festivals/festival.service';
 
@@ -9,11 +12,11 @@ const NB_PROCHAINS = 3;
 
 /**
  * Accueil du visiteur (#65) : ce qu'est un festival de jeux, qui l'anime, et les prochaines dates.
- * Le texte reprend le document de besoin (sections 2 et 3) ; rien n'y est ajouté sur les tarifs,
- * les horaires ou l'inscription, que le client n'a pas précisés.
+ * Le texte reprend le document de besoin (sections 2 et 3). Le client n'a précisé ni tarifs ni
+ * horaires ; il a dit que tout se fait par mail, d'où le bloc de contact.
  */
 @Component({
-  imports: [CarteFestival, RouterLink],
+  imports: [CarteFestival, ContactMail, DatePipe, RouterLink],
   templateUrl: './accueil.html',
 })
 export class Accueil {
@@ -24,6 +27,13 @@ export class Accueil {
       .filter((f) => periodeDe(f) !== 'termine')
       .slice(0, NB_PROCHAINS),
   );
+
+  protected readonly enCours = computed(() => {
+    const prochain = this.prochains()[0];
+    return prochain !== undefined && periodeDe(prochain) === 'en-cours';
+  });
+
+  protected readonly lienQuestion = lienMail('Question sur les festivals');
 
   protected readonly etapes = [
     {

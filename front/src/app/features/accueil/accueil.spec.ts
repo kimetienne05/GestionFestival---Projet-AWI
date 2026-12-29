@@ -53,6 +53,10 @@ describe('Accueil du visiteur', () => {
       h.textContent?.trim(),
     );
     expect(noms).toEqual(['Festival 4', 'Festival 1']);
+    expect(element.querySelector('[data-test="prochain"]')?.textContent).toMatch(
+      /Prochain rendez-vous[\s\S]*Festival 4[\s\S]*14 mars 2998/,
+    );
+    expect(element.querySelector('[data-test="mail-reservation"]')).not.toBeNull();
   });
 
   it('dit qu’aucune date n’est annoncée quand il n’y a rien à venir', async () => {
