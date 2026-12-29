@@ -311,7 +311,9 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     return ok(null, 204);
   }
   if (method === 'GET' && url === '/api/v1/festivals') {
-    const liste: Liste<Festival> = { elements: FESTIVALS, total: FESTIVALS.length };
+    // Comme l'API : le visiteur ne voit pas les festivals archivés.
+    const visibles = FESTIVALS.filter((f) => connecte || !f.estArchive);
+    const liste: Liste<Festival> = { elements: visibles, total: visibles.length };
     return ok(liste);
   }
 
@@ -359,7 +361,8 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   const routeFestival = /^\/api\/v1\/festivals\/(\d+)$/.exec(url);
   if (routeFestival) {
     const festival = FESTIVALS.find((f) => f.id === Number(routeFestival[1]));
-    if (!festival) return erreur(404, 'INTROUVABLE', 'Festival introuvable');
+    if (!festival || (festival.estArchive && !connecte))
+      return erreur(404, 'INTROUVABLE', 'Festival introuvable');
     const parametres = PARAMETRES.get(festival.id) ?? PARAMETRES_PAR_DEFAUT;
     if (method === 'GET') return ok(connecte ? { ...festival, ...parametres } : festival);
     if (method === 'PUT') {
@@ -428,7 +431,8 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   const routeZones = /^\/api\/v1\/festivals\/(\d+)\/zones-tarifaires(?:\/(\d+))?$/.exec(url);
   if (routeZones) {
     const festival = FESTIVALS.find((f) => f.id === Number(routeZones[1]));
-    if (!festival) return erreur(404, 'INTROUVABLE', 'Festival introuvable');
+    if (!festival || (festival.estArchive && !connecte))
+      return erreur(404, 'INTROUVABLE', 'Festival introuvable');
     const zoneId = routeZones[2] ? Number(routeZones[2]) : null;
 
     if (method === 'GET' && zoneId === null) {

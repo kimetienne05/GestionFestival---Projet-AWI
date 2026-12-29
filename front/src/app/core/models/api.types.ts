@@ -46,7 +46,7 @@ export interface Festival {
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
   creeLe: string; // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
-  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
+  estArchive: boolean; // étiquette : caché au visiteur, toujours visible et modifiable avec un compte
   zones: ZoneDisponibilite[];
 }
 

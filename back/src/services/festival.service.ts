@@ -108,11 +108,17 @@ function donneesInvalides(message: string): ErreurMetier {
 
 export function creerFestivalService(depot: FestivalDepot, transaction: Transactionneur) {
   return {
-    /** Liste publique des festivals avec les tables disponibles, au total et par zone (BF12, UC2). */
-    async listerPublic({ page, taille }: Pagination): Promise<Liste<FestivalPublic>> {
+    /**
+     * Liste publique des festivals avec les tables disponibles, au total et par zone (BF12, UC2).
+     * Le visiteur ne voit pas les festivals archivés ; un compte connecté les voit tous.
+     */
+    async listerPublic(
+      { page, taille }: Pagination,
+      connecte: boolean,
+    ): Promise<Liste<FestivalPublic>> {
       const [total, festivals] = await Promise.all([
-        depot.compter(),
-        depot.lister(taille, (page - 1) * taille),
+        depot.compter(connecte),
+        depot.lister(taille, (page - 1) * taille, connecte),
       ]);
       const zones = await depot.listerZonesOccupees(festivals.map((f) => f.id));
 
@@ -197,17 +203,19 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
     /**
      * Détail d'un festival et ses disponibilités (annexe G, public). Le visiteur n'en voit que
      * la forme publique (ADR-002) ; un compte connecté voit aussi surface, taille de table et prix du repas.
+     * Festival archivé : introuvable pour le visiteur, comme dans la liste.
      */
     async trouver(id: number, connecte: boolean): Promise<FestivalPublic | FestivalDetaille> {
       const festival = await depot.trouverParId(id);
-      if (!festival) throw new ErreurIntrouvable('Festival introuvable');
+      if (!festival || (festival.est_archive && !connecte))
+        throw new ErreurIntrouvable('Festival introuvable');
       const zones = (await depot.listerZonesOccupees([id])).map(versZonePublique);
       return connecte ? versFestivalDetaille(festival, zones) : versFestivalPublic(festival, zones);
     },
 
     /**
      * Archive ou désarchive un festival (administrateur). Simple étiquette, décidée par l'équipe :
-     * le festival reste visible dans la liste et modifiable. [ADR et DAT à mettre à jour par l'équipe]
+     * le festival reste modifiable, et visible des comptes connectés ; le visiteur ne le voit plus. [ADR et DAT à mettre à jour par l'équipe]
      */
     async changerArchivage(id: number, estArchive: boolean): Promise<FestivalDetaille> {
       if (!(await depot.changerArchivage(id, estArchive)))
@@ -270,12 +278,14 @@ export function creerFestivalService(depot: FestivalDepot, transaction: Transact
     /**
      * Zones tarifaires d'un festival. Le visiteur n'en voit que la forme publique (ADR-002) ;
      * un compte connecté voit aussi les prix et la remise (annexe G).
+     * Festival archivé : introuvable pour le visiteur, comme dans la liste.
      */
     async listerZones(
       festivalId: number,
       connecte: boolean,
     ): Promise<ZonePublique[] | ZoneTarifaire[]> {
-      if (!(await depot.festivalExiste(festivalId)))
+      const festival = await depot.trouverParId(festivalId);
+      if (!festival || (festival.est_archive && !connecte))
         throw new ErreurIntrouvable('Festival introuvable');
       const zones = await depot.listerZonesDetaillees(festivalId);
       return connecte ? zones.map(versZoneTarifaire) : zones.map(versZonePublique);

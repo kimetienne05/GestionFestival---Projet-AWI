@@ -10,9 +10,9 @@ export function creerFestivalRoutes(
 ): Router {
   const routeur = Router();
 
-  // Public : le visiteur sans compte voit aussi la liste (annexe G, Q26).
+  // Public : le visiteur sans compte voit aussi la liste (annexe G, Q26), sans les festivals archivés.
 
-  routeur.get('/', controleur.lister);
+  routeur.get('/', authentifierSiPossible, controleur.lister);
 
   // Création, avec ou sans copie d'un festival précédent : administrateur seulement (annexe C).
 

@@ -273,7 +273,7 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
     expect(res.body.estArchive).toBe(false);
   });
 
-  it('archive puis désarchive un festival, qui reste dans la liste publique avec son étiquette', async () => {
+  it('archive puis désarchive un festival : caché au visiteur, visible avec un compte', async () => {
     const id = (
       await request(app)
         .post('/api/v1/festivals')
@@ -286,13 +286,24 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
     expect(archive.status).toBe(200);
     expect(archive.body).toMatchObject({ id, estArchive: true, nom: 'Festival à archiver' });
 
-    const liste = (await request(app).get('/api/v1/festivals?taille=100')).body.elements as {
-      id: number;
-      estArchive: boolean;
-    }[];
-    expect(liste.find((f) => f.id === id)?.estArchive).toBe(true);
+    type Reponse = { total: number; elements: { id: number; estArchive: boolean }[] };
+    const connecte = (
+      await request(app).get('/api/v1/festivals?taille=100').set('Cookie', commercial)
+    ).body as Reponse;
+    expect(connecte.elements.find((f) => f.id === id)?.estArchive).toBe(true);
 
-    // Simple étiquette : le festival archivé reste modifiable.
+    // Le visiteur ne le voit plus : ni dans la liste ni dans le total, ni par son adresse.
+    const visiteur = (await request(app).get('/api/v1/festivals?taille=100')).body as Reponse;
+    expect(visiteur.elements.some((f) => f.estArchive)).toBe(false);
+    expect(visiteur.total).toBe(connecte.total - 1);
+    expect(visiteur.elements).toHaveLength(visiteur.total);
+    for (const chemin of ['', '/zones-tarifaires']) {
+      const adresse = `/api/v1/festivals/${id}${chemin}`;
+      expect((await request(app).get(adresse)).status).toBe(404);
+      expect((await request(app).get(adresse).set('Cookie', commercial)).status).toBe(200);
+    }
+
+    // L'étiquette ne verrouille rien : le festival archivé reste modifiable.
     const modifie = await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', admin).send({
       nom: 'Festival à archiver',
       lieu: 'Nîmes',
@@ -310,6 +321,7 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
       .set('Cookie', admin)
       .send({ estArchive: false });
     expect(desarchive.body.estArchive).toBe(false);
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(200);
   });
 
   it('refuse un visiteur (401), un commercial (403), un corps invalide (400) et un festival inconnu (404)', async () => {

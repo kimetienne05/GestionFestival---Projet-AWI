@@ -88,13 +88,21 @@ const COLONNES_DETAIL = `id, nom, lieu,
 /** Seule couche qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 export function creerFestivalDepot(db: Executeur) {
   return {
-    async compter(): Promise<number> {
-      const res = await db.query<{ total: number }>('SELECT count(*)::int AS total FROM festival');
+    /** Nombre de festivals ; sans les archivés pour le visiteur. */
+    async compter(avecArchives: boolean): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM festival WHERE $1::boolean OR NOT est_archive',
+        [avecArchives],
+      );
       return res.rows[0]?.total ?? 0;
     },
 
     /** Festivals du plus récent au plus ancien (par date de création : festival courant par défaut, UC1). */
-    async lister(limite: number, decalage: number): Promise<LigneFestival[]> {
+    async lister(
+      limite: number,
+      decalage: number,
+      avecArchives: boolean,
+    ): Promise<LigneFestival[]> {
       // Dates converties en texte dans la requête : pas de décalage de fuseau horaire en JavaScript.
       const res = await db.query<LigneFestival>(
         `SELECT id, nom, lieu,
@@ -103,9 +111,10 @@ export function creerFestivalDepot(db: Executeur) {
                 to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le,
                 est_archive
            FROM festival
+          WHERE $3::boolean OR NOT est_archive
           ORDER BY cree_le DESC, id DESC
           LIMIT $1 OFFSET $2`,
-        [limite, decalage],
+        [limite, decalage, avecArchives],
       );
       return res.rows;
     },
@@ -284,11 +293,6 @@ export function creerFestivalDepot(db: Executeur) {
         id,
         estArchive,
       ]);
-      return (res.rowCount ?? 0) > 0;
-    },
-
-    async festivalExiste(id: number): Promise<boolean> {
-      const res = await db.query('SELECT 1 FROM festival WHERE id = $1', [id]);
       return (res.rowCount ?? 0) > 0;
     },
 
