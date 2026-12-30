@@ -43,12 +43,15 @@
           autocomplete="new-password"
           class="champ-saisie"
           [attr.aria-invalid]="invalide('nouveau')"
-          [attr.aria-describedby]="invalide('nouveau') ? 'nouveau-erreur' : null"
+          [attr.aria-describedby]="invalide('nouveau') ? 'nouveau-erreur' : 'nouveau-aide'"
         />
         @if (invalide('nouveau')) {
           <p id="nouveau-erreur" class="message-champ">
-            Saisissez un nouveau mot de passe (72 caractères au plus, moins avec des accents).
+            Saisissez un mot de passe de 12 caractères au moins (72 au plus, moins avec des
+            accents).
           </p>
+        } @else {
+          <p id="nouveau-aide" class="text-[15px] text-nuit-600">12 caractères au moins.</p>
         }
       </div>
       <div class="flex flex-col gap-2">

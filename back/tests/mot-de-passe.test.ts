@@ -84,6 +84,10 @@ describe('PATCH /api/v1/auth/moi/mot-de-passe', () => {
     ['sans nouveau mot de passe', { motDePasseActuel: ANCIEN }],
     ['nouveau vide', { motDePasseActuel: ANCIEN, nouveauMotDePasse: '' }],
     [
+      'nouveau de moins de 12 caractères',
+      { motDePasseActuel: ANCIEN, nouveauMotDePasse: 'a'.repeat(11) },
+    ],
+    [
       'nouveau de plus de 72 octets',
       { motDePasseActuel: ANCIEN, nouveauMotDePasse: 'é'.repeat(37) },
     ],
@@ -91,6 +95,11 @@ describe('PATCH /api/v1/auth/moi/mot-de-passe', () => {
     const rep = await changer(corps);
     expect(rep.status).toBe(400);
     expect(rep.body.code).toBe('DONNEES_INVALIDES');
+  });
+
+  it('accepte un nouveau mot de passe de 12 caractères', async () => {
+    const rep = await changer({ motDePasseActuel: ANCIEN, nouveauMotDePasse: 'a'.repeat(12) });
+    expect(rep.status).toBe(204);
   });
 
   it('refuse un visiteur et un compte désactivé depuis sa connexion (401)', async () => {

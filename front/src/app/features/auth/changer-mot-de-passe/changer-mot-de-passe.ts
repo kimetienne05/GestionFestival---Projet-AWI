@@ -40,7 +40,7 @@ export class ChangerMotDePasse {
   protected readonly formulaire = inject(FormBuilder).nonNullable.group(
     {
       actuel: ['', [Validators.required, Validators.maxLength(200)]],
-      nouveau: ['', [Validators.required, auPlus72Octets]],
+      nouveau: ['', [Validators.required, Validators.minLength(12), auPlus72Octets]],
       confirmation: ['', Validators.required],
     },
     { validators: memeMotDePasse },

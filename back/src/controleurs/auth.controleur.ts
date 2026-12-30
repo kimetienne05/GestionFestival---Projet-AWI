@@ -21,7 +21,10 @@ function lireConnexion(corps: unknown): { login: string; motDePasse: string } {
   return { login: login.trim(), motDePasse };
 }
 
-/** Vérifie le corps d'un changement de mot de passe. bcrypt ignore ce qui dépasse 72 octets : refusé. */
+/**
+ * Vérifie le corps d'un changement de mot de passe : 12 caractères au moins, comme creer-admin.
+ * bcrypt ignore ce qui dépasse 72 octets : refusé.
+ */
 
 function lireChangementMotDePasse(corps: unknown): { actuel: string; nouveau: string } {
   const { motDePasseActuel, nouveauMotDePasse } = (corps ?? {}) as Record<string, unknown>;
@@ -35,13 +38,13 @@ function lireChangementMotDePasse(corps: unknown): { actuel: string; nouveau: st
   }
   if (
     typeof nouveauMotDePasse !== 'string' ||
-    nouveauMotDePasse === '' ||
+    nouveauMotDePasse.length < 12 ||
     Buffer.byteLength(nouveauMotDePasse, 'utf8') > 72
   ) {
     throw new ErreurMetier(
       400,
       'DONNEES_INVALIDES',
-      'Le nouveau mot de passe doit contenir entre 1 et 72 octets',
+      'Le nouveau mot de passe doit contenir au moins 12 caractères et ne pas dépasser 72 octets',
     );
   }
 
