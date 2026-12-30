@@ -16,25 +16,97 @@
       <table class="w-full text-left">
         <thead>
           <tr>
-            <th scope="col" class="px-4 py-3">Nom</th>
-            <th scope="col" class="px-4 py-3">Type</th>
-            <th scope="col" class="px-4 py-3">Âge min.</th>
-            <th scope="col" class="px-4 py-3">Âge max.</th>
-            <th scope="col" class="px-4 py-3">Joueurs</th>
+            @for (c of colonnes; track c.cle) {
+              <th
+                scope="col"
+                class="px-4 py-3"
+                [attr.aria-sort]="
+                  tri().colonne !== c.cle ? null : tri().sens === 1 ? 'ascending' : 'descending'
+                "
+              >
+                <button type="button" class="cursor-pointer font-bold" (click)="trier(c.cle)">
+                  {{ c.libelle }}
+                  @if (tri().colonne === c.cle) {
+                    <span aria-hidden="true">{{ tri().sens === 1 ? '▲' : '▼' }}</span>
+                  }
+                </button>
+              </th>
+            }
+            @if (peutModifier()) {
+              <th scope="col" class="px-4 py-3">Actions</th>
+            }
           </tr>
         </thead>
         <tbody>
-          @for (j of jeux(); track j.id) {
+          @for (j of jeuxTries(); track j.id) {
             <tr class="border-t border-trait">
               <th scope="row" class="px-4 py-3">{{ j.nom }}</th>
               <td class="px-4 py-3">{{ j.type?.libelle ?? '—' }}</td>
               <td class="px-4 py-3">{{ j.ageMin ?? '—' }}</td>
               <td class="px-4 py-3">{{ j.ageMax ?? '—' }}</td>
               <td class="px-4 py-3">{{ joueurs(j) }}</td>
+              @if (peutModifier()) {
+                <td class="px-4 py-3">
+                  <button
+                    type="button"
+                    class="bouton-annuler px-4 py-2"
+                    [attr.aria-label]="'Supprimer ' + j.nom"
+                    (click)="supprimer(j)"
+                  >
+                    Supprimer
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>
       </table>
     </div>
+  }
+
+  @if (erreurAction(); as message) {
+    <p role="alert" class="mt-4 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+      {{ message }}
+    </p>
+  }
+
+  @if (peutModifier()) {
+    <form [formGroup]="formulaire" (ngSubmit)="ajouter()" novalidate class="mt-8">
+      <fieldset class="grid gap-5 rounded-2xl border border-trait bg-white p-6 sm:grid-cols-2">
+        <legend class="px-2 font-titre text-xl font-bold">Ajouter un jeu</legend>
+        <label class="etiquette flex flex-col gap-2">
+          Nom du jeu
+          <input formControlName="nom" class="champ-saisie" />
+        </label>
+        <label class="etiquette flex flex-col gap-2">
+          Type
+          <select formControlName="typeJeuId" class="champ-saisie">
+            <option [ngValue]="null">Non précisé</option>
+            @for (t of types(); track t.id) {
+              <option [ngValue]="t.id">{{ t.libelle }}</option>
+            }
+          </select>
+        </label>
+        <label class="etiquette flex flex-col gap-2">
+          Âge minimum
+          <input type="number" formControlName="ageMin" min="0" class="champ-saisie" />
+        </label>
+        <label class="etiquette flex flex-col gap-2">
+          Âge maximum
+          <input type="number" formControlName="ageMax" min="0" class="champ-saisie" />
+        </label>
+        <label class="etiquette flex flex-col gap-2">
+          Joueurs minimum
+          <input type="number" formControlName="nbJoueursMin" min="1" class="champ-saisie" />
+        </label>
+        <label class="etiquette flex flex-col gap-2">
+          Joueurs maximum
+          <input type="number" formControlName="nbJoueursMax" min="1" class="champ-saisie" />
+        </label>
+        <button type="submit" class="bouton sm:col-span-2 sm:justify-self-end" [disabled]="envoi()">
+          {{ envoi() ? 'Ajout…' : 'Ajouter le jeu' }}
+        </button>
+      </fieldset>
+    </form>
   }
 </section>
