@@ -42,6 +42,7 @@ export class ModifierFestivalPage {
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly archivage = signal(false);
+  protected readonly suppression = signal(false);
 
   protected readonly formulaire = this.fb.group(
     {
@@ -177,6 +178,25 @@ export class ModifierFestivalPage {
     });
   }
 
+  /** Supprime le festival après confirmation ; l'API refuse (409) s'il a des dossiers de réservation. */
+  supprimer(): void {
+    const f = this.festival();
+    if (!f) return;
+    const question = `Supprimer définitivement le festival « ${f.nom} » et ses zones ?`;
+    if (!confirm(question)) return;
+    this.suppression.set(true);
+    this.erreur.set(null);
+    this.service.supprimer(f.id).subscribe({
+      next: () => void this.routeur.navigateByUrl('/festivals'),
+      error: (reponse: HttpErrorResponse) => {
+        this.suppression.set(false);
+        this.erreur.set(
+          this.messagePour(reponse, 'La suppression a échoué. Réessayez dans quelques instants.'),
+        );
+      },
+    });
+  }
+
   enregistrer(): void {
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
@@ -209,15 +229,21 @@ export class ModifierFestivalPage {
     };
   }
 
-  private messagePour(reponse: HttpErrorResponse): string {
+  private messagePour(
+    reponse: HttpErrorResponse,
+    parDefaut = 'L’enregistrement a échoué. Réessayez dans quelques instants.',
+  ): string {
     if (reponse.status === 0)
       return 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.';
     const corps = reponse.error as ErreurApi | null;
     if (corps?.code === 'NOM_DEJA_UTILISE')
       return 'Un autre festival porte déjà ce nom : choisissez-en un autre.';
-    if (reponse.status === 403) return 'Seul un administrateur peut modifier un festival.';
+    if (corps?.code === 'FESTIVAL_RESERVE')
+      return 'Ce festival a des dossiers de réservation : il ne peut pas être supprimé. Vous pouvez l’archiver.';
+    if (reponse.status === 403)
+      return 'Seul un administrateur peut modifier ou supprimer un festival.';
     if (reponse.status === 404) return 'Ce festival n’existe plus.';
     if ((reponse.status === 400 || reponse.status === 409) && corps?.message) return corps.message;
-    return 'L’enregistrement a échoué. Réessayez dans quelques instants.';
+    return parDefaut;
   }
 }

@@ -407,6 +407,18 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       const detail: FestivalDetaille = { ...festival, ...modifies };
       return ok(detail);
     }
+    if (method === 'DELETE') {
+      if (connecte?.niveau !== 5) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
+      if (festival.zones.some((z) => (DETAILS.get(z.id)?.nbReservations ?? 0) > 0)) {
+        return erreur(
+          409,
+          'FESTIVAL_RESERVE',
+          'Ce festival a des dossiers de réservation : il ne peut pas être supprimé',
+        );
+      }
+      FESTIVALS.splice(FESTIVALS.indexOf(festival), 1);
+      return ok(null, 204);
+    }
   }
 
   const routeArchivage = /^\/api\/v1\/festivals\/(\d+)\/archivage$/.exec(url);
