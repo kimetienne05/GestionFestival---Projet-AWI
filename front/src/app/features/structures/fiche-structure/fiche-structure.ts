@@ -13,7 +13,6 @@ import { SessionService } from '../../../core/services/session.service';
 import { StructureService } from '../structure.service';
 import { ListeJeux } from '../../jeux/liste-jeux/liste-jeux';
 
-
 /** Champ texte facultatif : chaîne vide envoyée comme null. */
 function ouNull(texte: string): string | null {
   const t = texte.trim();

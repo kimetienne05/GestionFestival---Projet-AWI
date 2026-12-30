@@ -161,7 +161,6 @@ export interface Contact {
   email: string | null;
 }
 
-
 /** Type de jeu (GET /types-jeu). */
 
 export interface TypeJeu {

@@ -15,7 +15,7 @@ const ASMODEE: Structure = {
   ville: 'Guyancourt',
   pays: 'France',
   logoUrl: null,
-  estEditeur: false, 
+  estEditeur: false,
   estDistributeur: false,
   estExposant: true,
   estAssociation: false,

@@ -1,12 +1,11 @@
 import { Component, effect, inject, input, signal, computed } from '@angular/core';
-import { Jeu, ErreurApi, TypeJeu} from '../../../core/models/api.types';
+import { Jeu, ErreurApi, TypeJeu } from '../../../core/models/api.types';
 import { JeuService } from '../jeu.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SessionService } from '../../../core/services/session.service';
 /** Jeux d'un éditeur (BF6, UC5). */
 type Colonne = 'nom' | 'type' | 'ageMin' | 'ageMax' | 'joueurs';
-
 
 const COLONNES: { cle: Colonne; libelle: string }[] = [
   { cle: 'nom', libelle: 'Nom' },
@@ -21,7 +20,6 @@ function valeur(jeu: Jeu, colonne: Colonne): string | number | null {
   if (colonne === 'joueurs') return jeu.nbJoueursMin ?? jeu.nbJoueursMax;
   return jeu[colonne];
 }
-
 
 @Component({
   selector: 'app-liste-jeux',
@@ -132,7 +130,7 @@ export class ListeJeux {
       error: (reponse: HttpErrorResponse) => this.erreurAction.set(this.messagePour(reponse)),
     });
   }
-  
+
   private messagePour(reponse: HttpErrorResponse): string {
     const corps = reponse.error as ErreurApi | null;
     return corps?.message ?? 'L’opération a échoué. Réessayez dans quelques instants.';
@@ -144,4 +142,3 @@ export class ListeJeux {
     return min === max ? `${min}` : `${min} à ${max}`;
   }
 }
-
