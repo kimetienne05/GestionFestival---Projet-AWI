@@ -10,12 +10,11 @@ import { exigerAuthentificationRecente } from '../middlewares/session-sensible.j
 export function creerUtilisateurRoutes(
   controleur: UtilisateurControleur,
   authentifier: RequestHandler,
-  actualiserCompte: RequestHandler,
 ): Router {
   const routeur = Router();
 
   // Authentification et vérification des droits pour toutes les routes.
-  routeur.use(authentifier, actualiserCompte, exigerNiveau(5));
+  routeur.use(authentifier, exigerNiveau(5));
 
   // Liste des comptes.
   routeur.get('/', controleur.lister);
@@ -28,18 +27,18 @@ export function creerUtilisateurRoutes(
 
   // Modification d'un compte.
   routeur.put('/:id', exigerAuthentificationRecente, controleur.modifier);
-  
+
   // Réinitialisation du mot de passe d'un compte par un administrateur.
-  routeur.patch('/:id/mot-de-passe', controleur.reinitialiserMotDePasse);
+  routeur.patch(
+    '/:id/mot-de-passe',
+    exigerAuthentificationRecente,
+    controleur.reinitialiserMotDePasse,
+  );
 
   // Désactivation d'un compte.
-  routeur.patch(
-    '/:id/desactivation',
-    exigerAuthentificationRecente,
-    controleur.desactiver,
-  );
+  routeur.patch('/:id/desactivation', exigerAuthentificationRecente, controleur.desactiver);
   // Réactivation d'un compte.
-  routeur.patch('/:id/activation',exigerAuthentificationRecente, controleur.activer);
+  routeur.patch('/:id/activation', exigerAuthentificationRecente, controleur.activer);
 
   // Suppression définitive d'un compte.
   routeur.delete('/:id', exigerAuthentificationRecente, controleur.supprimer);

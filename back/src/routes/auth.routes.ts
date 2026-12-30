@@ -13,12 +13,7 @@ export function creerAuthRoutes(
   routeur.post('/connexion', limiteConnexion, controleur.connexion);
   routeur.post('/deconnexion', controleur.deconnexion);
   routeur.get('/moi', authentifier, controleur.moi);
-  routeur.post(
-    '/confirmation',
-    limiteConnexion,
-    authentifier,
-    controleur.confirmation,
-  );
+  routeur.post('/confirmation', limiteConnexion, authentifier, controleur.confirmation);
 
   return routeur;
 }

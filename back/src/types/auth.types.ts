@@ -26,5 +26,3 @@ export interface CompteAuthentification extends UtilisateurConnecte {
   motDePasseHash: string;
   actif: boolean;
 }
-
-

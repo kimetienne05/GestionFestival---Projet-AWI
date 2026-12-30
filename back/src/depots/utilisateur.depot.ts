@@ -128,7 +128,7 @@ export function creerUtilisateurDepot(db: Executeur) {
           RETURNING id, login, niveau, est_tresorier, actif`,
         [id],
       );
-    
+
       const ligne = res.rows[0];
 
       return ligne ? versUtilisateur(ligne) : null;

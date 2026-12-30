@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { NOM_COOKIE_JETON } from '../config.js';
 import type { UtilisateurDepot } from '../depots/utilisateur.depot.js';
 import { ErreurNonAuthentifie } from '../erreurs.js';
@@ -16,14 +16,18 @@ import type { AuthService } from '../services/auth.service.js';
  * - appelle next(), ce qui passe la main à l’étape suivante.
  */
 
-export function creerAuthentifier(authService: AuthService): RequestHandler {
-  return (req, _res, next) => {
+export function creerAuthentifier(
+  authService: AuthService,
+  depot: Pick<UtilisateurDepot, 'trouverProfilParId'>,
+): RequestHandler {
+  return async (req, _res, next) => {
     const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
 
     if (typeof jeton !== 'string' || jeton === '') {
       throw new ErreurNonAuthentifie();
     }
     req.utilisateur = authService.verifierJeton(jeton);
+    await actualiserUtilisateur(req, depot);
 
     /** passe la main à la fonction d'après : ici exigerNiveau */
     next();
@@ -36,11 +40,16 @@ export function creerAuthentifier(authService: AuthService): RequestHandler {
  * Sans cookie : visiteur, on continue sans `req.utilisateur`. Cookie présent mais invalide : 401,
  * comme authentifier (le front sait alors que la session a expiré).
  */
-export function creerAuthentifierSiPossible(authService: AuthService): RequestHandler {
-  return (req, _res, next) => {
+export function creerAuthentifierSiPossible(
+  authService: AuthService,
+  depot: Pick<UtilisateurDepot, 'trouverProfilParId'>,
+): RequestHandler {
+  return async (req, _res, next) => {
     const jeton: unknown = req.cookies?.[NOM_COOKIE_JETON];
-    if (typeof jeton === 'string' && jeton !== '')
+    if (typeof jeton === 'string' && jeton !== '') {
       req.utilisateur = authService.verifierJeton(jeton);
+      await actualiserUtilisateur(req, depot);
+    }
     next();
   };
 }
@@ -61,10 +70,7 @@ async function actualiserUtilisateur(
   const compte = await depot.trouverProfilParId(session.id);
 
   if (!compte || !compte.actif) {
-    throw new ErreurNonAuthentifie(
-      'COMPTE_INACTIF',
-      'Ce compte est désactivé ou inexistant',
-    );
+    throw new ErreurNonAuthentifie('COMPTE_INACTIF', 'Ce compte est désactivé ou inexistant');
   }
 
   req.utilisateur = {

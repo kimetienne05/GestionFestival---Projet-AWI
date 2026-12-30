@@ -95,10 +95,7 @@ export function creerApp({
 
   const utilisateurControleur = creerUtilisateurControleur(utilisateurService);
 
-  app.use(
-    '/api/v1/utilisateurs',
-    creerUtilisateurRoutes(utilisateurControleur, authentifier),
-  );
+  app.use('/api/v1/utilisateurs', creerUtilisateurRoutes(utilisateurControleur, authentifier));
 
   // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
 
@@ -108,7 +105,6 @@ export function creerApp({
       creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
       authentifier,
       authentifierSiPossible,
-      creerAuthentifierSiPossible(service),
     ),
   );
   // Aucune route n'a répondu : 404 au format JSON de l'API.

@@ -85,7 +85,7 @@ function lireMotDePasse(valeur: unknown): string {
     new TextEncoder().encode(valeur).length > 72
   ) {
     throw invalide(
-      'Le mot de passe doit contenir au moins 12 caractères et ne pas dépasser 72 octets'
+      'Le mot de passe doit contenir au moins 12 caractères et ne pas dépasser 72 octets',
     );
   }
 
@@ -218,11 +218,7 @@ export function creerUtilisateurControleur(service: UtilisateurService) {
       const id = lireId(req.params.id);
       const motDePasse = lireMotDePasse(lireCorps(req.body).motDePasse);
 
-      await service.reinitialiserMotDePasse(
-        id,
-        motDePasse,
-        lireAdministrateurId(req),
-      );
+      await service.reinitialiserMotDePasse(id, motDePasse, lireAdministrateurId(req));
 
       res.status(204).end();
     },

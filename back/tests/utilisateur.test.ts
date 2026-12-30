@@ -216,14 +216,16 @@ describe('GET /utilisateurs', () => {
   );
 
   it('rejette un mot de passe de moins de 12 caractères', async () => {
-  const reponse = await request(app)
-    .post('/api/v1/utilisateurs')
-    .send({
-      // autres champs obligatoires du compte
-      motDePasse: 'court',
-    });
+    const reponse = await request(app)
+      .post(PREFIXE)
+      .set('Cookie', admin())
+      .send({
+        ...NOUVEAU,
+        // autres champs obligatoires du compte
+        motDePasse: 'court',
+      });
 
-  expect(reponse.status).toBe(400);
+    expect(reponse.status).toBe(400);
   });
 });
 
@@ -510,7 +512,7 @@ describe('Sécurité des comptes - ADR-006', () => {
   it('refuse une authentification ancienne', async () => {
     const ancienCookie = cookiePour(1, 'admin', 5, false, 16 * 60);
 
-    const rep = await request(app).get(PREFIXE).set('Cookie', ancienCookie);
+    const rep = await request(app).post(PREFIXE).set('Cookie', ancienCookie).send(NOUVEAU);
 
     expect(rep.status).toBe(401);
 

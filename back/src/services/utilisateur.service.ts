@@ -123,7 +123,6 @@ export function creerUtilisateurService(depot: UtilisateurDepot, transaction: Tr
   }
 
   return {
-
     /**
      * Récupère une page d'utilisateurs avec le nombre total de comptes.
      */

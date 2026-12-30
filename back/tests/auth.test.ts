@@ -62,10 +62,21 @@ const depotFactice = {
 
 const authService = creerAuthService(depotFactice, SECRET);
 
+// Relecture du compte par authentifier.
+const depotProfil = {
+  trouverProfilParId: async (id: number) => comptes.find((c) => c.id === id) ?? null,
+};
+
 // Application complète, avec une fausse base (seule la route /sante l'utiliserait).
 
 const app = creerApp({
-  db: { query: async () => ({ rows: [] }) } as never,
+  db: {
+    query: async (_sql: string, params?: unknown[]) => ({
+      rows: comptes
+        .filter((c) => c.id === params?.[0])
+        .map((c) => ({ ...c, est_tresorier: c.estTresorier })),
+    }),
+  } as never,
   secretJwt: SECRET,
   cookieSecurise: true,
   authService,
@@ -140,7 +151,7 @@ describe('exigerNiveau et exigerRole', () => {
   // Petite application avec deux routes protégées, pour tester les intergiciels seuls.
   const appDroits = express();
   appDroits.use(cookieParser());
-  const authentifier = creerAuthentifier(authService);
+  const authentifier = creerAuthentifier(authService, depotProfil);
   appDroits.get('/commercial', authentifier, exigerNiveau(4), (_req, res) => {
     res.sendStatus(200);
   });
