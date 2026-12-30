@@ -3,30 +3,44 @@
  */
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { creerApp } from '../src/app.js';
 import { NOM_COOKIE_JETON } from '../src/config.js';
 import type { Executeur } from '../src/db/pool.js';
-import { creerAuthService } from '../src/services/auth.service.js';
 
+const SECRET = 'secret-de-test-suffisamment-long-pour-hs256';
 const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
 
 describe('API des jeux', () => {
   const base = new PGlite();
   const db = base as unknown as Executeur;
-  // Faux service d'authentification : le jeton est le niveau du compte.
-  const authService = {
-    ...creerAuthService({} as never, 'x'.repeat(32)),
-    verifierJeton: (jeton: string) => ({
-      id: 1,
-      login: 'test',
-      niveau: Number(jeton) as 1 | 2 | 3 | 4 | 5,
-      estTresorier: false,
-    }),
-  };
-  const app = creerApp({ db, secretJwt: 'x'.repeat(32), cookieSecurise: false, authService });
-  const cookie = (niveau: number) => `${NOM_COOKIE_JETON}=${niveau}`;
+  const app = creerApp({ db, secretJwt: SECRET, cookieSecurise: false });
+  // Jetons signés comme en production : authentifier relit ensuite le compte en base.
+  const jetons = new Map<number, string>();
+  const cookie = (niveau: number) => `${NOM_COOKIE_JETON}=${jetons.get(niveau)}`;
+
+  async function creerCompte(niveau: number): Promise<void> {
+    const login = `jeux.niveau${niveau}`;
+    const res = await base.query<{ id: number }>(
+      `INSERT INTO utilisateur (login, mot_de_passe_hash, niveau)
+       VALUES ($1, 'non-utilise', $2) RETURNING id`,
+      [login, niveau],
+    );
+    const jeton = jwt.sign(
+      {
+        id: res.rows[0]!.id,
+        login,
+        niveau,
+        estTresorier: false,
+        authentifie_le: Math.floor(Date.now() / 1000),
+      },
+      SECRET,
+      { algorithm: 'HS256', expiresIn: '1h' },
+    );
+    jetons.set(niveau, jeton);
+  }
 
   let editeurId: number;
   let autreId: number;
@@ -41,6 +55,8 @@ describe('API des jeux', () => {
     ]) {
       await base.exec(lire(`../../db/${fichier}`));
     }
+    await creerCompte(1);
+    await creerCompte(2);
     const id = async (nom: string) =>
       (await base.query<{ id: number }>('SELECT id FROM structure WHERE nom = $1', [nom])).rows[0]!
         .id;
