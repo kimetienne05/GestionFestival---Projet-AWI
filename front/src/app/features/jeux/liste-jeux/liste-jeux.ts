@@ -124,6 +124,15 @@ export class ListeJeux {
       });
   }
 
+  /** Suppression après confirmation ; l'API refuse (409) un jeu présenté sur un festival. */
+  protected supprimer(jeu: Jeu): void {
+    if (!confirm(`Supprimer le jeu « ${jeu.nom} » ?`)) return;
+    this.erreurAction.set(null);
+    this.service.supprimer(jeu.id).subscribe({
+      error: (reponse: HttpErrorResponse) => this.erreurAction.set(this.messagePour(reponse)),
+    });
+  }
+  
   private messagePour(reponse: HttpErrorResponse): string {
     const corps = reponse.error as ErreurApi | null;
     return corps?.message ?? 'L’opération a échoué. Réessayez dans quelques instants.';
