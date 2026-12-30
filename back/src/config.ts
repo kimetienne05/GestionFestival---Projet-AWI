@@ -39,6 +39,6 @@ export function lireConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /** Paramètres fixés par l'ADR-006.
  * dans le config.ts mieux car si dans le .env on peut pas avoir accès aux changements */
 
-export const DUREE_JETON_HEURES = 8;
+export const DUREE_JETON_HEURES = 2;
 export const NOM_COOKIE_JETON = 'jeton';
 export const COUT_BCRYPT = 12;
