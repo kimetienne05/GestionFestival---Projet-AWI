@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Festival } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
 import { CarteFestival } from '../../../shared/carte-festival/carte-festival';
+import { pourVisiteur } from '../../../shared/periode/periode';
 import { FestivalCourantService } from '../festival-courant.service';
 import { FestivalService } from '../festival.service';
 
@@ -25,10 +26,10 @@ function normaliser(texte: string): string {
 }
 
 /**
- * Liste interne des festivals (BF12, UC2) : une carte par festival ; un clic sur une carte
- * en fait le festival courant (#64). Le festival courant est toujours affiché en premier.
- * Filtres : recherche sur le nom et le lieu, étiquette « Archivé ».
- * Les pages du visiteur sont traitées à part (#65).
+ * Liste des festivals (BF12, UC2), une carte par festival. Filtre : recherche sur le nom et le lieu.
+ * - Compte connecté : un clic sur une carte en fait le festival courant (#64), toujours affiché
+ *   en premier ; filtre sur l'étiquette « Archivé ».
+ * - Visiteur (#65) : un clic mène à la page du festival ; le plus proche d'abord, sans les archivés.
  */
 @Component({
   imports: [CarteFestival, RouterLink],
@@ -48,24 +49,32 @@ export class ListeFestivals {
     this.session.estConnecte() ? (this.courant.festivalCourant()?.id ?? null) : null,
   );
 
-  /** Festivals filtrés ; le festival courant en tête, les autres dans l'ordre de l'API (plus récent d'abord). */
+  /** Festivals que cette personne peut voir, avant les filtres. */
+  protected readonly festivalsVisibles = computed<Festival[]>(() =>
+    this.session.estConnecte() ? this.service.festivals() : pourVisiteur(this.service.festivals()),
+  );
+
+  /** Le visiteur n'a pas ce filtre : il ne voit jamais les festivals archivés. */
+  private readonly filtreApplique = computed<FiltreArchive>(() =>
+    this.session.estConnecte() ? this.filtreArchive() : 'tous',
+  );
+
+  /** Festivals filtrés ; le festival courant en tête, les autres dans l'ordre de festivalsVisibles. */
   protected readonly festivalsAffiches = computed<Festival[]>(() => {
     const texte = normaliser(this.recherche());
-    const filtre = this.filtreArchive();
+    const filtre = this.filtreApplique();
     const idCourant = this.idCourant();
-    const retenus = this.service
-      .festivals()
-      .filter(
-        (f) =>
-          (filtre === 'tous' || (filtre === 'archives') === f.estArchive) &&
-          (texte === '' || normaliser(`${f.nom} ${f.lieu}`).includes(texte)),
-      );
+    const retenus = this.festivalsVisibles().filter(
+      (f) =>
+        (filtre === 'tous' || (filtre === 'archives') === f.estArchive) &&
+        (texte === '' || normaliser(`${f.nom} ${f.lieu}`).includes(texte)),
+    );
     const enTete = retenus.filter((f) => f.id === idCourant);
     return [...enTete, ...retenus.filter((f) => f.id !== idCourant)];
   });
 
   protected readonly filtreActif = computed(
-    () => this.recherche().trim() !== '' || this.filtreArchive() !== 'tous',
+    () => this.recherche().trim() !== '' || this.filtreApplique() !== 'tous',
   );
 
   constructor() {

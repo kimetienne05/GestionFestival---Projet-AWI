@@ -34,4 +34,9 @@ export const FESTIVALS_ROUTES: Routes = [
     loadComponent: () =>
       import('./zones-tarifaires/zones-tarifaires').then((m) => m.ZonesTarifairesPage),
   },
+  {
+    // Page publique d'un festival (#65) : après « nouveau », pour ne pas la masquer.
+    path: ':id',
+    loadComponent: () => import('./detail-festival/detail-festival').then((m) => m.DetailFestival),
+  },
 ];

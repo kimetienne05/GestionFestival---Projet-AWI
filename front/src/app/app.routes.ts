@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { NAVIGATION, accesGuard } from './core/navigation/navigation';
+import { visiteurGuard } from './core/guards/visiteur.guard';
 
 const enConstruction = () =>
   import('./shared/page-en-construction/page-en-construction').then((m) => m.PageEnConstruction);
@@ -21,6 +22,13 @@ const rubriquesAVenir: Routes = NAVIGATION.filter((e) => !RUBRIQUES_FAITES.inclu
 );
 
 export const routes: Routes = [
+  {
+    // Accueil du visiteur (#65) ; un compte connecté va directement à ses festivals.
+    path: '',
+    pathMatch: 'full',
+    canMatch: [visiteurGuard],
+    loadComponent: () => import('./features/accueil/accueil').then((m) => m.Accueil),
+  },
   { path: '', pathMatch: 'full', redirectTo: 'festivals' },
   {
     path: 'festivals',

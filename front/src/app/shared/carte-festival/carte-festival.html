@@ -5,7 +5,7 @@
   [class]="
     courant()
       ? 'border-menthe-500 outline-3 outline-menthe-500'
-      : choisissable()
+      : choisissable() || consultable()
         ? 'border-trait hover:-translate-y-0.5 hover:border-nuit-600 hover:shadow-md focus-within:outline-3 focus-within:outline-lagon-700'
         : 'border-trait'
   "
@@ -23,7 +23,7 @@
     </div>
 
     <!-- Étiquettes sur leur propre ligne : elles passent à la ligne au lieu de déborder de la carte -->
-    @if (courant() || complet() || festival().estArchive) {
+    @if (courant() || complet() || termine() || festival().estArchive) {
       <ul class="flex list-none flex-wrap gap-2 p-0" aria-label="État du festival">
         @if (courant()) {
           <li
@@ -33,7 +33,14 @@
             En cours de gestion
           </li>
         }
-        @if (complet()) {
+        @if (termine()) {
+          <li
+            data-test="termine"
+            class="rounded-lg border border-nuit-600 px-2.5 py-1 text-sm font-bold text-nuit-600"
+          >
+            Terminé
+          </li>
+        } @else if (complet()) {
           <li
             data-test="complet"
             class="rounded-lg bg-tomate-100 px-2.5 py-1 text-sm font-bold text-tomate-700"
@@ -62,30 +69,43 @@
     }
   </p>
 
-  <p data-test="total">
-    <strong class="mr-1 font-titre text-3xl font-extrabold">{{ tablesRestantes() }}</strong>
-    {{ tablesRestantes() > 1 ? 'tables disponibles' : 'table disponible' }} sur
-    {{ capaciteTotale() }}
-  </p>
+  @if (!termine()) {
+    <p data-test="total">
+      <strong class="mr-1 font-titre text-3xl font-extrabold">{{ tablesRestantes() }}</strong>
+      {{ tablesRestantes() > 1 ? 'tables disponibles' : 'table disponible' }} sur
+      {{ capaciteTotale() }}
+    </p>
 
-  <ul class="grid list-none gap-3 p-0" aria-label="Tables disponibles par zone">
-    @for (zone of festival().zones; track zone.id) {
-      <li data-test="zone" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
-        <span>{{ zone.nom }}</span>
-        <span class="text-nuit-600 tabular-nums"
-          >{{ zone.tablesRestantes }} / {{ zone.capacite }}</span
-        >
-        <!-- Jauge : part déjà réservée ; une zone pleine passe en tomate -->
-        <span class="col-span-2 h-2 overflow-hidden rounded-full bg-trait" role="presentation">
-          <span
-            class="block h-full rounded-full"
-            [class]="zone.tablesRestantes === 0 ? 'bg-tomate-700' : 'bg-menthe-700'"
-            [style.width.%]="occupation(zone.capacite, zone.tablesRestantes)"
-          ></span>
-        </span>
-      </li>
-    }
-  </ul>
+    <ul class="grid list-none gap-3 p-0" aria-label="Tables disponibles par zone">
+      @for (zone of festival().zones; track zone.id) {
+        <li data-test="zone" class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[15px]">
+          <span>{{ zone.nom }}</span>
+          <span class="text-nuit-600 tabular-nums"
+            >{{ zone.tablesRestantes }} / {{ zone.capacite }}</span
+          >
+          <!-- Jauge : part déjà réservée ; une zone pleine passe en tomate -->
+          <span class="col-span-2 h-2 overflow-hidden rounded-full bg-trait" role="presentation">
+            <span
+              class="block h-full rounded-full"
+              [class]="zone.tablesRestantes === 0 ? 'bg-tomate-700' : 'bg-menthe-700'"
+              [style.width.%]="occupation(zone.capacite, zone.tablesRestantes)"
+            ></span>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (consultable()) {
+    <a
+      data-test="consulter"
+      [routerLink]="['/festivals', festival().id]"
+      [attr.aria-label]="'Voir le festival ' + festival().nom"
+      class="bouton-secondaire mt-auto self-start focus-visible:outline-none after:absolute after:inset-0 after:rounded-2xl"
+    >
+      Voir le festival
+    </a>
+  }
 
   @if (choisissable() && !courant()) {
     <button

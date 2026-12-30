@@ -180,7 +180,8 @@ export function lireArchivage(corps: unknown): Archivage {
 export function creerFestivalControleur(service: FestivalService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.listerPublic(lirePagination(req.query)));
+      const connecte = req.utilisateur !== undefined;
+      res.status(200).json(await service.listerPublic(lirePagination(req.query), connecte));
     },
 
     async creer(req: Request, res: Response): Promise<void> {

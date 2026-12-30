@@ -16,7 +16,7 @@ export interface FestivalPublic {
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
   creeLe: string; // horodatage ISO 8601, en UTC
-  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
+  estArchive: boolean; // étiquette : caché au visiteur, toujours visible et modifiable avec un compte
   zones: ZonePublique[];
 }
 
