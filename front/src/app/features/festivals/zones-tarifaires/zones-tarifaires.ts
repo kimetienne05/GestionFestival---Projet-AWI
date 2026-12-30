@@ -98,6 +98,7 @@ export class ZonesTarifairesPage {
     this.chargement.set(true);
     this.zones.set([]);
     this.enEdition.set(null);
+    this.formulaire.reset(); // sinon la zone saisie serait ajoutée à l'autre festival
     this.erreur.set(null);
     return this.service.zones(festivalId).subscribe({
       next: (zones) => {

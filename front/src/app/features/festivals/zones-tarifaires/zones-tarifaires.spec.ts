@@ -90,4 +90,24 @@ describe('ZonesTarifairesPage : modification d’une zone', () => {
     await fixture.whenStable();
     expect(page['zones']().map((z) => z.nom)).toEqual(['Salle principale']);
   });
+
+  it('vide le formulaire d’ajout quand on change de festival', async () => {
+    const { page, http, fixture } = await creerPage();
+    const formulaire = page['formulaire'];
+    formulaire.setValue({ nom: 'Terrasse', capacite: 10, prixTable: '120', prixM2: '30' });
+    formulaire.markAllAsTouched();
+    formulaire.controls.prixM2.markAsDirty();
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    http.expectOne('/api/v1/festivals/2/zones-tarifaires').flush([]);
+    await fixture.whenStable();
+    expect(formulaire.getRawValue()).toEqual({
+      nom: '',
+      capacite: null,
+      prixTable: '',
+      prixM2: '',
+    });
+    expect(formulaire.touched).toBe(false);
+    expect(formulaire.dirty).toBe(false);
+  });
 });
