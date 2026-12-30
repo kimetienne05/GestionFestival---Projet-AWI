@@ -71,12 +71,24 @@ export function creerUtilisateurDepot(db: Executeur) {
       return res.rows[0]!.id;
     },
 
-    async trouverTous(): Promise<Utilisateur[]> {
+    async compter(): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        `SELECT COUNT(*)::int AS total
+          FROM utilisateur`,
+      );
+
+      return res.rows[0]?.total ?? 0;
+    },
+
+    async lister(limite: number, decalage: number): Promise<Utilisateur[]> {
       const res = await db.query<LigneProfilUtilisateur>(
         `SELECT id, login, niveau, est_tresorier, actif
           FROM utilisateur
-          ORDER BY id`,
+          ORDER BY id
+          LIMIT $1 OFFSET $2`,
+        [limite, decalage],
       );
+
       return res.rows.map(versUtilisateur);
     },
 
@@ -112,6 +124,20 @@ export function creerUtilisateurDepot(db: Executeur) {
       const res = await db.query<LigneProfilUtilisateur>(
         `UPDATE utilisateur
             SET actif = FALSE
+          WHERE id = $1
+          RETURNING id, login, niveau, est_tresorier, actif`,
+        [id],
+      );
+    
+      const ligne = res.rows[0];
+
+      return ligne ? versUtilisateur(ligne) : null;
+    },
+
+    async activer(id: number): Promise<Utilisateur | null> {
+      const res = await db.query<LigneProfilUtilisateur>(
+        `UPDATE utilisateur
+            SET actif = TRUE
           WHERE id = $1
           RETURNING id, login, niveau, est_tresorier, actif`,
         [id],
@@ -185,6 +211,18 @@ export function creerUtilisateurDepot(db: Executeur) {
 
     async verrouillerComptes(): Promise<void> {
       await db.query('LOCK TABLE utilisateur IN SHARE ROW EXCLUSIVE MODE');
+    },
+
+    /**
+     * Remplace le hash du mot de passe d'un utilisateur.
+     */
+    async reinitialiserMotDePasse(id: number, motDePasseHash: string): Promise<void> {
+      await db.query(
+        `UPDATE utilisateur
+            SET mot_de_passe_hash = $1
+          WHERE id = $2`,
+        [motDePasseHash, id],
+      );
     },
   };
 }

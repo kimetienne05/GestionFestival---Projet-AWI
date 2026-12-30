@@ -1,11 +1,7 @@
 import type { Request, Response } from 'express';
-
-import { ErreurMetier, ErreurNonAuthentifie } from '../erreurs.js';
-
+import { ErreurIntrouvable, ErreurMetier, ErreurNonAuthentifie } from '../erreurs.js';
 import type { UtilisateurService } from '../services/utilisateur.service.js';
-
 import type { Niveau } from '../types/auth.types.js';
-
 import type { CreationUtilisateur, ModificationUtilisateur } from '../types/utilisateurs.type.js';
 
 /**
@@ -28,17 +24,17 @@ function lireCorps(corps: unknown): Record<string, unknown> {
 
 /**
  * Vérifie l'identifiant reçu dans l'URL.
+ * Un identifiant invalide correspond à une ressource introuvable.
  */
 function lireId(valeur: unknown): number {
   const id = typeof valeur === 'string' && /^\d+$/.test(valeur) ? Number(valeur) : NaN;
 
   if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
-    throw invalide('Identifiant utilisateur invalide');
+    throw new ErreurIntrouvable();
   }
 
   return id;
 }
-
 /**
  * Vérifie le login.
  * La base impose un maximum de 60 caractères.
@@ -83,8 +79,14 @@ function lireEstTresorier(valeur: unknown): boolean {
  * bcrypt ne prend en compte que les 72 premiers octets.
  */
 function lireMotDePasse(valeur: unknown): string {
-  if (typeof valeur !== 'string' || valeur.length === 0 || Buffer.byteLength(valeur, 'utf8') > 72) {
-    throw invalide('Le mot de passe doit contenir entre 1 et 72 octets');
+  if (
+    typeof valeur !== 'string' ||
+    valeur.length < 12 ||
+    new TextEncoder().encode(valeur).length > 72
+  ) {
+    throw invalide(
+      'Le mot de passe doit contenir au moins 12 caractères et ne pas dépasser 72 octets'
+    );
   }
 
   return valeur;
@@ -152,17 +154,11 @@ export function creerUtilisateurControleur(service: UtilisateurService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
       const page = lireEntier(req.query.page, 'page', 1, 100000);
-
       const taille = lireEntier(req.query.taille, 'taille', 25, 100);
 
-      const utilisateurs = await service.lister();
+      const resultat = await service.lister({ page, taille });
 
-      const debut = (page - 1) * taille;
-
-      res.status(200).json({
-        elements: utilisateurs.slice(debut, debut + taille),
-        total: utilisateurs.length,
-      });
+      res.status(200).json(resultat);
     },
 
     async trouver(req: Request, res: Response): Promise<void> {
@@ -198,10 +194,35 @@ export function creerUtilisateurControleur(service: UtilisateurService) {
       res.status(200).json(utilisateur);
     },
 
+    async activer(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params.id);
+
+      const utilisateur = await service.activer(id, lireAdministrateurId(req));
+
+      res.status(200).json(utilisateur);
+    },
+
     async supprimer(req: Request, res: Response): Promise<void> {
       const id = lireId(req.params.id);
 
       await service.supprimer(id, lireAdministrateurId(req));
+
+      res.status(204).end();
+    },
+
+    /**
+     * Réinitialise le mot de passe d'un compte.
+     * Seul un administrateur peut effectuer cette opération.
+     */
+    async reinitialiserMotDePasse(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params.id);
+      const motDePasse = lireMotDePasse(lireCorps(req.body).motDePasse);
+
+      await service.reinitialiserMotDePasse(
+        id,
+        motDePasse,
+        lireAdministrateurId(req),
+      );
 
       res.status(204).end();
     },

@@ -123,11 +123,26 @@ export function creerUtilisateurService(depot: UtilisateurDepot, transaction: Tr
   }
 
   return {
+
     /**
-     * Récupère la liste de tous les utilisateurs.
+     * Récupère une page d'utilisateurs avec le nombre total de comptes.
      */
-    async lister(): Promise<Utilisateur[]> {
-      return depot.trouverTous();
+    async lister({
+      page,
+      taille,
+    }: {
+      page: number;
+      taille: number;
+    }): Promise<{ elements: Utilisateur[]; total: number }> {
+      const [total, utilisateurs] = await Promise.all([
+        depot.compter(),
+        depot.lister(taille, (page - 1) * taille),
+      ]);
+
+      return {
+        elements: utilisateurs,
+        total,
+      };
     },
 
     /**
@@ -230,6 +245,23 @@ export function creerUtilisateurService(depot: UtilisateurDepot, transaction: Tr
     },
 
     /**
+     * Réactive un compte désactivé.
+     */
+    async activer(id: number, administrateurId: number): Promise<Utilisateur> {
+      return ecrire(administrateurId, async (ecriture) => {
+        await trouverUtilisateur(id, ecriture);
+
+        const resultat = await ecriture.activer(id);
+
+        if (!resultat) {
+          throw new ErreurIntrouvable('Utilisateur introuvable');
+        }
+
+        return resultat;
+      });
+    },
+
+    /**
      * Supprime un compte uniquement s'il ne possède
      * aucune action enregistrée.
      */
@@ -257,6 +289,23 @@ export function creerUtilisateurService(depot: UtilisateurDepot, transaction: Tr
 
         throw erreur;
       }
+    },
+
+    /**
+     * Réinitialise le mot de passe d'un utilisateur.
+     */
+    async reinitialiserMotDePasse(
+      id: number,
+      motDePasse: string,
+      administrateurId: number,
+    ): Promise<void> {
+      const motDePasseHash = await hacherMotDePasse(motDePasse);
+
+      await ecrire(administrateurId, async (ecriture) => {
+        await trouverUtilisateur(id, ecriture);
+
+        await ecriture.reinitialiserMotDePasse(id, motDePasseHash);
+      });
     },
   };
 }

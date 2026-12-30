@@ -7,7 +7,6 @@ import { limiteConnexion } from '../middlewares/limite-connexion.js';
 export function creerAuthRoutes(
   controleur: ReturnType<typeof creerAuthControleur>,
   authentifier: RequestHandler,
-  actualiserCompte: RequestHandler,
 ): Router {
   const routeur = Router();
 
@@ -18,11 +17,8 @@ export function creerAuthRoutes(
     '/confirmation',
     limiteConnexion,
     authentifier,
-    actualiserCompte,
     controleur.confirmation,
   );
-
-  // TODO : PATCH /moi/mot-de-passe : en attente de la réponse du client (le membre peut-il modifier son compte ?).
 
   return routeur;
 }

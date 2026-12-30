@@ -211,9 +211,20 @@ describe('GET /utilisateurs', () => {
     async (id) => {
       const rep = await request(app).get(`${PREFIXE}/${id}`).set('Cookie', admin());
 
-      expect(rep.status).toBe(400);
+      expect(rep.status).toBe(404);
     },
   );
+
+  it('rejette un mot de passe de moins de 12 caractères', async () => {
+  const reponse = await request(app)
+    .post('/api/v1/utilisateurs')
+    .send({
+      // autres champs obligatoires du compte
+      motDePasse: 'court',
+    });
+
+  expect(reponse.status).toBe(400);
+  });
 });
 
 /**

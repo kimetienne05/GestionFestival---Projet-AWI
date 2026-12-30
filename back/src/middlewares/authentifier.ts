@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import { NOM_COOKIE_JETON } from '../config.js';
+import type { UtilisateurDepot } from '../depots/utilisateur.depot.js';
 import { ErreurNonAuthentifie } from '../erreurs.js';
 import type { AuthService } from '../services/auth.service.js';
 
@@ -41,5 +42,36 @@ export function creerAuthentifierSiPossible(authService: AuthService): RequestHa
     if (typeof jeton === 'string' && jeton !== '')
       req.utilisateur = authService.verifierJeton(jeton);
     next();
+  };
+}
+
+/**
+ * Relit le compte en base pour vérifier que ses droits sont toujours valides.
+ */
+async function actualiserUtilisateur(
+  req: Request,
+  depot: Pick<UtilisateurDepot, 'trouverProfilParId'>,
+): Promise<void> {
+  const session = req.utilisateur;
+
+  if (!session) {
+    throw new ErreurNonAuthentifie();
+  }
+
+  const compte = await depot.trouverProfilParId(session.id);
+
+  if (!compte || !compte.actif) {
+    throw new ErreurNonAuthentifie(
+      'COMPTE_INACTIF',
+      'Ce compte est désactivé ou inexistant',
+    );
+  }
+
+  req.utilisateur = {
+    id: compte.id,
+    login: compte.login,
+    niveau: compte.niveau,
+    estTresorier: compte.estTresorier,
+    authentifieLe: session.authentifieLe,
   };
 }

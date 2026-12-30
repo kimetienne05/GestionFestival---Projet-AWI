@@ -9,8 +9,6 @@ import { avecTransaction, type Transactionneur } from './db/transaction.js';
 import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur.js';
 import { creerUtilisateurService } from './services/utilisateur.service.js';
 import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
-import { creerActualiserCompte } from './middlewares/session-sensible.js';
-
 import helmet from 'helmet';
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
@@ -76,15 +74,14 @@ export function creerApp({
 
   // Intergiciel à placer devant toute route réservée aux comptes connectés.
 
-  const authentifier = creerAuthentifier(service);
-
-  const actualiserCompte = creerActualiserCompte(utilisateurDepot);
+  const authentifier = creerAuthentifier(service, utilisateurDepot);
+  const authentifierSiPossible = creerAuthentifierSiPossible(service, utilisateurDepot);
   /** Les routes */
 
   app.use('/api/v1/sante', creerSanteRoutes(db));
   app.use(
     '/api/v1/auth',
-    creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier, actualiserCompte),
+    creerAuthRoutes(creerAuthControleur(service, cookieSecurise), authentifier),
   );
 
   // Transaction utilisée par les services qui écrivent dans plusieurs tables (ADR-008).
@@ -100,7 +97,7 @@ export function creerApp({
 
   app.use(
     '/api/v1/utilisateurs',
-    creerUtilisateurRoutes(utilisateurControleur, authentifier, actualiserCompte),
+    creerUtilisateurRoutes(utilisateurControleur, authentifier),
   );
 
   // Festivals : liste publique (BF12) ; création réservée à l'administrateur (annexe G).
@@ -110,6 +107,7 @@ export function creerApp({
     creerFestivalRoutes(
       creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
       authentifier,
+      authentifierSiPossible,
       creerAuthentifierSiPossible(service),
     ),
   );

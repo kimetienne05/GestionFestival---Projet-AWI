@@ -27,7 +27,4 @@ export interface CompteAuthentification extends UtilisateurConnecte {
   actif: boolean;
 }
 
-/**
- Compte connecté accompagné de la date de sa dernière authentification.
- La date est exprimée en secondes Unix.
- */
+
