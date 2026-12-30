@@ -30,9 +30,8 @@ services:
     volumes:
       - ./back:/app
       - /app/node_modules
-      # Migrations appliquées par l'API à son démarrage (#67)
-      - ./db/migrations:/db/migrations:ro
       - regles:/app/regles
+      - ./db:/db:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
