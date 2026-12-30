@@ -107,6 +107,16 @@ afterAll(async () => {
 });
 
 describe('GET /festivals/:id/zones-plan', () => {
+  it('cache les zones d’un festival archivé au visiteur, pas à un compte connecté', async () => {
+    await base.query('UPDATE festival SET est_archive = TRUE WHERE id = $1', [festivalId]);
+    try {
+      expect((await request(app).get(url)).status).toBe(404);
+      expect((await request(app).get(url).set('Cookie', commercial)).status).toBe(200);
+    } finally {
+      await base.query('UPDATE festival SET est_archive = FALSE WHERE id = $1', [festivalId]);
+    }
+  });
+
   it('est publique et ne contient que les champs prévus', async () => {
     const res = await request(app).get(url);
     expect(res.status).toBe(200);
