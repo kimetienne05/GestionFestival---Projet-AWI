@@ -9,6 +9,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { creerPool } from '../src/db/pool.js';
 import { avecTransaction } from '../src/db/transaction.js';
+import { creerReservationDepot } from '../src/depots/reservation.depot.js';
 import { ErreurConflit } from '../src/erreurs.js';
 import { creerReservationService } from '../src/services/reservation.service.js';
 
@@ -59,13 +60,18 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
 
   /** Une demande par commercial, toutes lancées en même temps. */
   async function reserverEnsemble(demandes: (n: number) => { zoneId: number; nbTables: number }[]) {
-    const service = creerReservationService((travail) => avecTransaction(pool, travail));
+    const service = creerReservationService(creerReservationDepot(pool), (travail) =>
+      avecTransaction(pool, travail),
+    );
     const resultats = await Promise.allSettled(
       Array.from({ length: NB_COMMERCIAUX }, (_, i) =>
-        service.modifierZones(
-          i + 1,
-          demandes(i).map((d) => ({ ...d, surfaceM2: null })),
-        ),
+        service.modifier(i + 1, {
+          zones: demandes(i),
+          reserveeLe: null,
+          exposantSeDeplace: false,
+          animationParAssociation: false,
+          notes: null,
+        }),
       ),
     );
     const prises = await pool.query<{ total: number }>(
