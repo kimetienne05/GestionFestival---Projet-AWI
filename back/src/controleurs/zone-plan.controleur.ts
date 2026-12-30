@@ -19,7 +19,8 @@ export function lireZonePlan(corps: unknown): NouvelleZonePlan {
 export function creerZonePlanControleur(service: ZonePlanService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.lister(lireId(req.params['id'])));
+      const connecte = req.utilisateur !== undefined;
+      res.status(200).json(await service.lister(lireId(req.params['id']), connecte));
     },
 
     async ajouter(req: Request, res: Response): Promise<void> {

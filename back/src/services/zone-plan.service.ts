@@ -51,8 +51,10 @@ export function creerZonePlanService(
   }
 
   return {
-    async lister(festivalId: number): Promise<ZonePlan[]> {
-      if (!(await festivals.festivalExiste(festivalId)))
+    /** Festival archivé : introuvable pour le visiteur, comme sa fiche et ses zones tarifaires. */
+    async lister(festivalId: number, connecte: boolean): Promise<ZonePlan[]> {
+      const festival = await festivals.trouverParId(festivalId);
+      if (!festival || (festival.est_archive && !connecte))
         throw new ErreurIntrouvable('Festival introuvable');
       return zonesPlan.listerParFestival(festivalId);
     },

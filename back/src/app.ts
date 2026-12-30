@@ -114,6 +114,7 @@ export function creerApp({
         creerZonePlanService(creerFestivalDepot(db), creerZonePlanDepot(db), transactionParDefaut),
       ),
       authentifier,
+      creerAuthentifierSiPossible(service),
     ),
   );
 
