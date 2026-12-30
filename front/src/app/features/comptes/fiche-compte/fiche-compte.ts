@@ -7,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import { Compte, CompteModifie, NOMS_NIVEAUX, Niveau } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
 import { CompteService, messageErreurCompte } from '../compte.service';
@@ -19,8 +20,8 @@ function auPlus72Octets(ctrl: AbstractControl): ValidationErrors | null {
 const NIVEAUX: readonly Niveau[] = [1, 2, 3, 4, 5];
 
 /**
- * Fiche d'un compte (UC9, administrateur) : création (/comptes/nouveau), modification et
- * désactivation (/comptes/:id). Les droits et la règle du dernier administrateur sont vérifiés par l'API.
+ * Fiche d'un compte (UC9, administrateur) : création (/comptes/nouveau), modification,
+ * désactivation et réactivation (/comptes/:id). Les droits et la règle du dernier administrateur sont vérifiés par l'API.
  */
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
@@ -52,7 +53,7 @@ export class FicheCompte {
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     login: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(60)]],
-    motDePasse: ['', [Validators.required, auPlus72Octets]],
+    motDePasse: ['', [Validators.required, Validators.minLength(12), auPlus72Octets]],
     niveau: [1 as Niveau],
     estTresorier: [false],
   });
@@ -132,15 +133,25 @@ export class FicheCompte {
     if (!compte || this.envoi()) return;
     if (!confirm(`Désactiver le compte « ${compte.login} » ? Il ne pourra plus se connecter.`))
       return;
+    this.changerEtat(this.service.desactiver(compte.id), 'Le compte est désactivé.');
+  }
+
+  reactiver(): void {
+    const compte = this.compte();
+    if (!compte || this.envoi()) return;
+    this.changerEtat(this.service.reactiver(compte.id), 'Le compte est réactivé.');
+  }
+
+  private changerEtat(requete: Observable<Compte>, message: string): void {
     this.envoi.set(true);
     this.succes.set(null);
     this.erreur.set(null);
-    this.service.desactiver(compte.id).subscribe({
-      next: (desactive) => {
+    requete.subscribe({
+      next: (compte) => {
         this.envoi.set(false);
-        // Les champs en cours de saisie sont gardés : seule la désactivation est enregistrée.
-        this.compte.set(desactive);
-        this.succes.set('Le compte est désactivé.');
+        // Les champs en cours de saisie sont gardés : seul l'état du compte est enregistré.
+        this.compte.set(compte);
+        this.succes.set(message);
       },
       error: (erreur: unknown) => this.echouer(erreur),
     });

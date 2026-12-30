@@ -39,7 +39,7 @@ describe('FicheCompte', () => {
     const { http, naviguer, page } = await ouvrir();
     page['formulaire'].setValue({
       login: ' lea ',
-      motDePasse: 'secret',
+      motDePasse: 'secret-de-lea',
       niveau: 4,
       estTresorier: true,
     });
@@ -47,7 +47,7 @@ describe('FicheCompte', () => {
     const requete = http.expectOne({ method: 'POST', url: URL });
     expect(requete.request.body).toEqual({
       login: 'lea',
-      motDePasse: 'secret',
+      motDePasse: 'secret-de-lea',
       niveau: 4,
       estTresorier: true,
     });
@@ -61,6 +61,17 @@ describe('FicheCompte', () => {
     await fixture.whenStable();
     http.expectNone(URL);
     expect(element.querySelectorAll('.message-champ')).toHaveLength(2);
+  });
+
+  it('refuse un mot de passe de moins de 12 caractères', async () => {
+    const { fixture, http, page, element } = await ouvrir();
+    page['formulaire'].patchValue({ login: 'lea', motDePasse: 'a'.repeat(11) });
+    page.enregistrer();
+    await fixture.whenStable();
+    http.expectNone(URL);
+    expect(element.querySelector('#mot-de-passe-erreur')?.textContent).toContain('12 caractères');
+    page['formulaire'].patchValue({ motDePasse: 'a'.repeat(12) });
+    expect(page['formulaire'].valid).toBe(true);
   });
 
   it('modifie un compte, sans champ mot de passe', async () => {
@@ -112,6 +123,20 @@ describe('FicheCompte', () => {
     await fixture.whenStable();
     expect(element.textContent).toContain('Le compte est désactivé.');
     expect(element.textContent).not.toContain('Désactiver le compte');
+  });
+
+  it('réactive un compte désactivé', async () => {
+    const { fixture, http, element } = await ouvrir({ ...PAUL, actif: false });
+    expect(element.textContent).not.toContain('Désactiver le compte');
+    const bouton = [...element.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Réactiver',
+    );
+    bouton!.click();
+    http.expectOne({ method: 'PATCH', url: `${URL}/2/activation` }).flush(PAUL);
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Le compte est réactivé.');
+    expect(element.textContent).not.toContain('Réactiver le compte');
+    expect(element.textContent).toContain('Désactiver le compte');
   });
 
   it('ne propose pas de désactiver son propre compte', async () => {

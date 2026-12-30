@@ -70,12 +70,17 @@
               autocomplete="new-password"
               class="champ-saisie"
               [attr.aria-invalid]="invalide('motDePasse')"
-              [attr.aria-describedby]="invalide('motDePasse') ? 'mot-de-passe-erreur' : null"
+              [attr.aria-describedby]="
+                invalide('motDePasse') ? 'mot-de-passe-erreur' : 'mot-de-passe-aide'
+              "
             />
             @if (invalide('motDePasse')) {
               <p id="mot-de-passe-erreur" class="message-champ">
-                Saisissez un mot de passe (72 caractères au plus, moins avec des accents).
+                Saisissez un mot de passe de 12 caractères au moins (72 au plus, moins avec des
+                accents).
               </p>
+            } @else {
+              <p id="mot-de-passe-aide" class="text-sm text-nuit-600">12 caractères au moins.</p>
             }
             <label class="flex items-center gap-2 text-[15px]">
               <input
@@ -160,6 +165,21 @@
           (click)="desactiver()"
         >
           Désactiver
+        </button>
+      </section>
+    } @else if (compte()?.actif === false) {
+      <section class="mt-10 rounded-2xl border border-trait bg-white p-6">
+        <h2 class="font-titre text-xl font-bold">Réactiver le compte</h2>
+        <p class="mt-2 text-nuit-600">
+          La personne pourra de nouveau se connecter, avec le même mot de passe et le même niveau.
+        </p>
+        <button
+          type="button"
+          class="bouton-annuler mt-4"
+          [disabled]="envoi()"
+          (click)="reactiver()"
+        >
+          Réactiver
         </button>
       </section>
     }

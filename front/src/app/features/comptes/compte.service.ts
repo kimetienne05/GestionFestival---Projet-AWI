@@ -87,4 +87,9 @@ export class CompteService {
   desactiver(id: number): Observable<Compte> {
     return this.http.patch<Compte>(`${URL_COMPTES}/${id}/desactivation`, {});
   }
+
+  /** Le compte peut de nouveau se connecter, avec le même mot de passe et le même niveau. */
+  reactiver(id: number): Observable<Compte> {
+    return this.http.patch<Compte>(`${URL_COMPTES}/${id}/activation`, {});
+  }
 }

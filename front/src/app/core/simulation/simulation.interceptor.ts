@@ -559,7 +559,9 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     authentifieLe = Date.now();
     return ok(connecte);
   }
-  const routeComptes = /^\/api\/v1\/utilisateurs(?:\/(\d+)(\/desactivation)?)?$/.exec(url);
+  const routeComptes = /^\/api\/v1\/utilisateurs(?:\/(\d+)(\/desactivation|\/activation)?)?$/.exec(
+    url,
+  );
   if (routeComptes) {
     if (!connecte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
     if (connecte.niveau !== 5) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
@@ -608,7 +610,11 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       compte.tresorier = corps['estTresorier'] === true;
       return ok(versCompte(compte));
     }
-    if (method === 'PATCH' && routeComptes[2]) {
+    if (method === 'PATCH' && routeComptes[2] === '/activation') {
+      compte.inactif = false;
+      return ok(versCompte(compte));
+    }
+    if (method === 'PATCH' && routeComptes[2] === '/desactivation') {
       if (dernierAdministrateur) return refusDernier();
       compte.inactif = true;
       return ok(versCompte(compte));
