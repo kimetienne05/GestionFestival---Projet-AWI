@@ -187,7 +187,12 @@
         </div>
       }
     </form>
-
+    <!-- Jeux : seulement pour un éditeur déjà enregistré -->
+    @if (structure(); as s) {
+      @if (s.estEditeur) {
+        <app-liste-jeux [editeurId]="s.id" />
+      }
+    }
     <!-- 2. Contacts : seulement une fois la structure créée, pour le commercial et le trésorier -->
     @if (structure() && voitContacts()) {
       <section aria-labelledby="titre-contacts" class="mt-12">

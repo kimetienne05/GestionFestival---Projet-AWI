@@ -11,6 +11,8 @@ import {
 } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
 import { StructureService } from '../structure.service';
+import { ListeJeux } from '../../jeux/liste-jeux/liste-jeux';
+
 
 /** Champ texte facultatif : chaîne vide envoyée comme null. */
 function ouNull(texte: string): string | null {
@@ -26,7 +28,7 @@ function ouNull(texte: string): string | null {
  * Les contacts n'apparaissent qu'une fois la structure créée. La sécurité est vérifiée par l'API.
  */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ListeJeux],
   templateUrl: './fiche-structure.html',
 })
 export class FicheStructure {
