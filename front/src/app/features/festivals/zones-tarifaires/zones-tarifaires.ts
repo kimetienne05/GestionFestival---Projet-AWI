@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ErreurApi, ZoneTarifaire } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
 import { FestivalService } from '../festival.service';
@@ -81,7 +82,11 @@ export class ZonesTarifairesPage {
 
   constructor() {
     if (this.service.festivals().length === 0) this.service.charger(); // pour le nom du festival
-    effect(() => this.charger(this.id()));
+    // Au changement de festival, la requête précédente est annulée : elle n'écrase pas la nouvelle.
+    effect((nettoyer) => {
+      const requete = this.charger(this.id());
+      nettoyer(() => requete.unsubscribe());
+    });
     // Prix au m² proposé (prix de la table / 4,5) tant qu'il n'a pas été modifié à la main.
     const { prixTable, prixM2 } = this.formulaire.controls;
     prixTable.valueChanges.subscribe((prix) => {
@@ -89,9 +94,13 @@ export class ZonesTarifairesPage {
     });
   }
 
-  private charger(festivalId: number): void {
+  private charger(festivalId: number): Subscription {
     this.chargement.set(true);
-    this.service.zones(festivalId).subscribe({
+    this.zones.set([]);
+    this.enEdition.set(null);
+    this.formulaire.reset(); // sinon la zone saisie serait ajoutée à l'autre festival
+    this.erreur.set(null);
+    return this.service.zones(festivalId).subscribe({
       next: (zones) => {
         this.zones.set(zones);
         this.chargement.set(false);
