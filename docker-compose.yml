@@ -33,6 +33,7 @@ services:
       - ./back:/app
       - /app/node_modules
       - regles:/app/regles
+      - ./db:/db:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

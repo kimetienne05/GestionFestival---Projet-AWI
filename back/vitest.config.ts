@@ -1,9 +1,10 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     // Chaque fichier de tests démarre son propre PostgreSQL en mémoire (PGlite) :
     // sur une machine chargée ou un runner de CI, cela dépasse les 10 s par défaut.
+    exclude: [...configDefaults.exclude, 'dist/**'],
     hookTimeout: 60_000,
     testTimeout: 30_000,
     // Rapport JUnit pour GitLab (onglet « Tests » de la merge request), en plus de l'affichage habituel.
