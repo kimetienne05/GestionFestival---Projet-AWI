@@ -82,4 +82,35 @@ describe('Ré-authentification (ADR-006)', () => {
     expect(service.demandee()).toBe(false);
     expect(naviguer).toHaveBeenCalledWith(['/connexion'], expect.anything());
   });
+
+  it('n’envoie rien sans mot de passe', async () => {
+    const { fixture, http, saisir, service, element } = await demarrer();
+    saisir('');
+    await fixture.whenStable();
+    http.expectNone(CONFIRMATION);
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Saisissez');
+    expect(service.demandee()).toBe(true);
+  });
+
+  it('demande d’attendre après trop de tentatives', async () => {
+    const { fixture, http, saisir, service, element } = await demarrer();
+    saisir('faux');
+    http.expectOne(CONFIRMATION).flush(null, { status: 429, statusText: '' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Trop de tentatives');
+    expect(service.demandee()).toBe(true);
+  });
+
+  it('renvoie toutes les requêtes en attente après une seule saisie', async () => {
+    const { http, recu, saisir } = await demarrer();
+    const autre = vi.fn();
+    TestBed.inject(HttpClient).get('/api/v1/utilisateurs/2').subscribe(autre);
+    http.expectOne('/api/v1/utilisateurs/2').flush(...refus('REAUTHENTIFICATION_REQUISE'));
+    saisir('secret');
+    http.expectOne(CONFIRMATION).flush({ id: 1, login: 'admin', niveau: 5, tresorier: false });
+    http.expectOne('/api/v1/utilisateurs').flush('liste');
+    http.expectOne('/api/v1/utilisateurs/2').flush('compte');
+    expect(recu).toHaveBeenCalledWith('liste');
+    expect(autre).toHaveBeenCalledWith('compte');
+  });
 });

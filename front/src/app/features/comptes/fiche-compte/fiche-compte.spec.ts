@@ -143,4 +143,47 @@ describe('FicheCompte', () => {
     const { element } = await ouvrir(ADMIN);
     expect(element.textContent).not.toContain('Désactiver le compte');
   });
+
+  it('garde la saisie et explique qu’un login est déjà utilisé', async () => {
+    const { fixture, http, naviguer, page, element } = await ouvrir();
+    page['formulaire'].patchValue({ login: 'paul', motDePasse: 'secret-de-paul' });
+    page.enregistrer();
+    http
+      .expectOne({ method: 'POST', url: URL })
+      .flush({ code: 'LOGIN_DEJA_UTILISE', message: '' }, { status: 409, statusText: '' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('déjà utilisé');
+    expect(page['formulaire'].getRawValue().login).toBe('paul');
+    expect(naviguer).not.toHaveBeenCalled();
+  });
+
+  it('compte les octets du mot de passe, pas les caractères (72 au plus)', async () => {
+    const { page } = await ouvrir();
+    const motDePasse = page['formulaire'].controls.motDePasse;
+    motDePasse.setValue('a'.repeat(72));
+    expect(motDePasse.valid).toBe(true);
+    // « é » prend 2 octets : 37 caractères font 74 octets.
+    motDePasse.setValue('é'.repeat(37));
+    expect(motDePasse.valid).toBe(false);
+  });
+
+  it('n’affiche pas de formulaire pour un compte qui n’existe pas', async () => {
+    const { fixture, http, element } = await ouvrir();
+    fixture.componentRef.setInput('id', '99');
+    TestBed.tick();
+    http.expectOne(`${URL}/99`).flush(null, { status: 404, statusText: '' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('n’existe pas');
+    expect(element.querySelector('form')).toBeNull();
+  });
+
+  it('laisse le compte désactivé si la réactivation est refusée', async () => {
+    const { fixture, http, page, element } = await ouvrir({ ...PAUL, actif: false });
+    page.reactiver();
+    http.expectOne(`${URL}/2/activation`).flush(null, { status: 500, statusText: '' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('a échoué');
+    expect(element.textContent).toContain('Réactiver le compte');
+    expect(element.textContent).not.toContain('Le compte est réactivé.');
+  });
 });

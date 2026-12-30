@@ -55,4 +55,21 @@ describe('ListeComptes', () => {
     element.querySelector<HTMLButtonElement>('button')?.click();
     http.expectOne((r) => r.url === '/api/v1/utilisateurs');
   });
+
+  it('ignore la réponse d’une page quand une autre a été demandée ensuite', async () => {
+    const { fixture, http, requete, element } = await creerPage();
+    requete.flush({ elements: COMPTES, total: 60 });
+    await fixture.whenStable();
+    fixture.componentInstance['allerA'](2);
+    TestBed.tick();
+    const deuxieme = http.expectOne((r) => r.params.get('page') === '2');
+    fixture.componentInstance['allerA'](3);
+    TestBed.tick();
+    expect(deuxieme.cancelled).toBe(true);
+    http
+      .expectOne((r) => r.params.get('page') === '3')
+      .flush({ elements: [{ ...COMPTES[0], login: 'zoe' }], total: 60 });
+    await fixture.whenStable();
+    expect(element.querySelector('tbody')?.textContent).toContain('zoe');
+  });
 });
