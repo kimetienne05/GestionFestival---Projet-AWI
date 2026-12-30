@@ -1,8 +1,12 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
+import { creerContactControleur } from './controleurs/contact.controleur.js';
 import { creerFestivalControleur } from './controleurs/festival.controleur.js';
+import { creerContactDepot } from './depots/contact.depot.js';
 import { creerFestivalDepot } from './depots/festival.depot.js';
+import { creerContactRoutes } from './routes/contact.routes.js';
 import { creerFestivalRoutes } from './routes/festival.routes.js';
+import { creerContactService } from './services/contact.service.js';
 import { creerFestivalService } from './services/festival.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
@@ -97,6 +101,17 @@ export function creerApp({
       creerAuthentifierSiPossible(service),
     ),
   );
+
+  // Contacts d'une structure (BF5) : commercial, et trésorier en lecture (annexe C).
+
+  app.use(
+    '/api/v1/structures/:id/contacts',
+    creerContactRoutes(
+      creerContactControleur(creerContactService(creerContactDepot(db))),
+      authentifier,
+    ),
+  );
+
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 
   app.use((_req, res) => {
