@@ -1,0 +1,40 @@
+<section aria-labelledby="titre-jeux" class="mt-12">
+  <h2 id="titre-jeux" class="font-titre text-3xl font-bold">Jeux</h2>
+
+  @if (erreur(); as message) {
+    <p role="alert" class="mt-4 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+      {{ message }}
+    </p>
+  } @else if (chargement()) {
+    <p role="status" class="mt-4 rounded-2xl border border-trait bg-white p-6">
+      Chargement des jeux…
+    </p>
+  } @else if (jeux().length === 0) {
+    <p class="mt-4 rounded-2xl border border-trait bg-white p-6">Aucun jeu pour cet éditeur.</p>
+  } @else {
+    <div class="mt-4 overflow-x-auto rounded-2xl border border-trait bg-white">
+      <table class="w-full text-left">
+        <thead>
+          <tr>
+            <th scope="col" class="px-4 py-3">Nom</th>
+            <th scope="col" class="px-4 py-3">Type</th>
+            <th scope="col" class="px-4 py-3">Âge min.</th>
+            <th scope="col" class="px-4 py-3">Âge max.</th>
+            <th scope="col" class="px-4 py-3">Joueurs</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (j of jeux(); track j.id) {
+            <tr class="border-t border-trait">
+              <th scope="row" class="px-4 py-3">{{ j.nom }}</th>
+              <td class="px-4 py-3">{{ j.type?.libelle ?? '—' }}</td>
+              <td class="px-4 py-3">{{ j.ageMin ?? '—' }}</td>
+              <td class="px-4 py-3">{{ j.ageMax ?? '—' }}</td>
+              <td class="px-4 py-3">{{ joueurs(j) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
