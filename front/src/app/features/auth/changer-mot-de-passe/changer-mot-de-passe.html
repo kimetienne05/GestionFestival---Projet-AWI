@@ -21,30 +21,34 @@
       />
       <div class="flex flex-col gap-2">
         <label for="actuel" class="etiquette">Mot de passe actuel</label>
-        <input
-          id="actuel"
-          type="password"
-          formControlName="actuel"
-          autocomplete="current-password"
-          class="champ-saisie"
-          [attr.aria-invalid]="invalide('actuel')"
-          [attr.aria-describedby]="invalide('actuel') ? 'actuel-erreur' : null"
-        />
+        <div class="relative">
+          <input
+            id="actuel"
+            [type]="oeilActuel.type()"
+            formControlName="actuel"
+            autocomplete="current-password"
+            class="champ-saisie pr-12!"
+            [attr.aria-invalid]="invalide('actuel')"
+            [attr.aria-describedby]="invalide('actuel') ? 'actuel-erreur' : null"
+          /><app-oeil-mot-de-passe #oeilActuel champ="actuel" nom="le mot de passe actuel" />
+        </div>
         @if (invalide('actuel')) {
           <p id="actuel-erreur" class="message-champ">Saisissez votre mot de passe actuel.</p>
         }
       </div>
       <div class="flex flex-col gap-2">
         <label for="nouveau" class="etiquette">Nouveau mot de passe</label>
-        <input
-          id="nouveau"
-          type="password"
-          formControlName="nouveau"
-          autocomplete="new-password"
-          class="champ-saisie"
-          [attr.aria-invalid]="invalide('nouveau')"
-          [attr.aria-describedby]="invalide('nouveau') ? 'nouveau-erreur' : 'nouveau-aide'"
-        />
+        <div class="relative">
+          <input
+            id="nouveau"
+            [type]="oeilNouveau.type()"
+            formControlName="nouveau"
+            autocomplete="new-password"
+            class="champ-saisie pr-12!"
+            [attr.aria-invalid]="invalide('nouveau')"
+            [attr.aria-describedby]="invalide('nouveau') ? 'nouveau-erreur' : 'nouveau-aide'"
+          /><app-oeil-mot-de-passe #oeilNouveau champ="nouveau" nom="le nouveau mot de passe" />
+        </div>
         @if (invalide('nouveau')) {
           <p id="nouveau-erreur" class="message-champ">
             Saisissez un mot de passe de 12 caractères au moins (72 au plus, moins avec des
@@ -56,15 +60,21 @@
       </div>
       <div class="flex flex-col gap-2">
         <label for="confirmation" class="etiquette">Confirmer le nouveau mot de passe</label>
-        <input
-          id="confirmation"
-          type="password"
-          formControlName="confirmation"
-          autocomplete="new-password"
-          class="champ-saisie"
-          [attr.aria-invalid]="invalide('confirmation')"
-          [attr.aria-describedby]="invalide('confirmation') ? 'confirmation-erreur' : null"
-        />
+        <div class="relative">
+          <input
+            id="confirmation"
+            [type]="oeilConfirmation.type()"
+            formControlName="confirmation"
+            autocomplete="new-password"
+            class="champ-saisie pr-12!"
+            [attr.aria-invalid]="invalide('confirmation')"
+            [attr.aria-describedby]="invalide('confirmation') ? 'confirmation-erreur' : null"
+          /><app-oeil-mot-de-passe
+            #oeilConfirmation
+            champ="confirmation"
+            nom="la confirmation du mot de passe"
+          />
+        </div>
         @if (invalide('confirmation')) {
           <p id="confirmation-erreur" class="message-champ">
             Saisissez le même nouveau mot de passe.
