@@ -22,6 +22,12 @@ export const FESTIVALS_ROUTES: Routes = [
       import('./modifier-festival/modifier-festival').then((m) => m.ModifierFestivalPage),
   },
   {
+    // Zones du plan d'un festival : lecture pour tout compte, écriture par l'administrateur.
+    path: ':id/zones-plan',
+    canMatch: [niveauGuard(1)],
+    loadComponent: () => import('./zones-plan/zones-plan').then((m) => m.ZonesPlanPage),
+  },
+  {
     // Zones tarifaires d'un festival : lecture pour tout compte, ajout et suppression par l'administrateur.
     path: ':id/zones',
     canMatch: [niveauGuard(1)],

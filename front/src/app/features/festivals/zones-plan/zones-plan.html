@@ -1,0 +1,172 @@
+<section class="mx-auto max-w-5xl px-4 pt-12 pb-20 sm:px-8">
+  <a [routerLink]="['/festivals', id(), 'zones']" class="lien-retour">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M13 8H3M7 4 3 8l4 4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    Zones tarifaires
+  </a>
+  <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Zones du plan</h1>
+  @if (festival(); as f) {
+    <p class="mt-3 text-lg text-nuit-600">{{ f.nom }}</p>
+  }
+  <p class="mt-3 max-w-[65ch]">
+    Les emplacements de la salle où l’on place les jeux. Chacun dépend d’une zone tarifaire, qui
+    fixe son prix.
+  </p>
+
+  @if (erreur(); as message) {
+    <div
+      role="alert"
+      class="mt-6 flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+        >!</span
+      >
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  @if (chargement()) {
+    <p role="status" class="mt-8 rounded-2xl border border-trait bg-white p-6">
+      Chargement des zones du plan…
+    </p>
+  } @else if (charge()) {
+    <div class="mt-8 overflow-x-auto rounded-2xl border border-trait bg-white">
+      <table class="w-full text-left text-[15px]">
+        <thead class="border-b border-trait bg-papier-50">
+          <tr>
+            <th scope="col" class="px-4 py-3">Zone du plan</th>
+            <th scope="col" class="px-4 py-3">Zone tarifaire</th>
+            <th scope="col" class="px-4 py-3 text-right">Tables</th>
+            @if (admin()) {
+              <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of zones(); track zone.id) {
+            <tr class="border-b border-trait last:border-0">
+              <th scope="row" class="px-4 py-3 font-bold">{{ zone.nom }}</th>
+              <td class="px-4 py-3">{{ nomZoneTarifaire(zone.zoneTarifaireId) }}</td>
+              <td class="px-4 py-3 text-right tabular-nums">{{ zone.nbTables }}</td>
+              @if (admin()) {
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="modifier(zone)"
+                    class="cursor-pointer rounded-lg px-2 py-1 text-sm font-bold hover:bg-papier-50"
+                    [attr.aria-label]="'Modifier la zone du plan ' + zone.nom"
+                    [attr.aria-pressed]="enEdition()?.id === zone.id"
+                  >
+                    Modifier
+                  </button>
+                  @if (zones().length > 1) {
+                    <button
+                      type="button"
+                      (click)="supprimer(zone)"
+                      class="cursor-pointer rounded-lg px-2 py-1 text-sm font-bold text-tomate-700 hover:bg-tomate-100"
+                      [attr.aria-label]="'Supprimer la zone du plan ' + zone.nom"
+                    >
+                      Supprimer
+                    </button>
+                  } @else {
+                    <span
+                      class="text-sm text-nuit-600"
+                      title="Un festival garde au moins une zone du plan"
+                      >Dernière zone</span
+                    >
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="px-4 py-6">
+                Aucune zone du plan pour le moment.
+                @if (admin()) {
+                  Il en faut au moins une pour placer les jeux.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (admin()) {
+      <form
+        [formGroup]="formulaire"
+        (ngSubmit)="enregistrer()"
+        novalidate
+        class="mt-8 rounded-2xl bg-white p-6"
+        [class]="enEdition() ? 'border-2 border-nuit-900' : 'border border-trait'"
+        aria-labelledby="titre-formulaire"
+      >
+        <h2 id="titre-formulaire" class="font-titre text-xl font-bold">
+          @if (enEdition(); as zone) {
+            Modifier la zone du plan « {{ zone.nom }} »
+          } @else {
+            Ajouter une zone du plan
+          }
+        </h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+          <div class="flex flex-col gap-2">
+            <label for="plan-nom" class="etiquette">Nom</label>
+            <input
+              id="plan-nom"
+              formControlName="nom"
+              class="champ-saisie"
+              placeholder="Hall A"
+              [attr.aria-invalid]="invalide('nom')"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="plan-zone-tarifaire" class="etiquette">Zone tarifaire</label>
+            <select
+              id="plan-zone-tarifaire"
+              formControlName="zoneTarifaireId"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('zoneTarifaireId')"
+            >
+              <option [ngValue]="null" disabled>Choisissez une zone</option>
+              @for (z of zonesTarifaires(); track z.id) {
+                <option [ngValue]="z.id">{{ z.nom }} ({{ z.capacite }} tables)</option>
+              }
+            </select>
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="plan-tables" class="etiquette">Nombre de tables</label>
+            <input
+              id="plan-tables"
+              type="number"
+              min="1"
+              step="1"
+              inputmode="numeric"
+              formControlName="nbTables"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('nbTables')"
+            />
+          </div>
+        </div>
+        @if (formulaire.invalid && formulaire.touched) {
+          <p class="message-champ mt-3">
+            Renseignez le nom (80 caractères au plus), la zone tarifaire et un nombre entier de
+            tables.
+          </p>
+        }
+        <div class="mt-4 flex flex-wrap items-center gap-4">
+          <button type="submit" class="bouton" [disabled]="envoi()">
+            {{
+              envoi() ? 'Enregistrement…' : enEdition() ? 'Enregistrer la zone' : 'Ajouter la zone'
+            }}
+          </button>
+          @if (enEdition()) {
+            <button type="button" class="bouton-annuler" (click)="quitterEdition()">Annuler</button>
+          }
+        </div>
+      </form>
+    }
+  }
+</section>
