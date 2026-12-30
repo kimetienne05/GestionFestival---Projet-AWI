@@ -10,6 +10,10 @@ import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur
 import { creerUtilisateurService } from './services/utilisateur.service.js';
 import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
 import helmet from 'helmet';
+import { creerJeuControleur } from './controleurs/jeu.controleur.js';
+import { creerJeuDepot } from './depots/jeu.depot.js';
+import { creerJeuRoutes, creerTypeJeuRoutes } from './routes/jeu.routes.js';
+import { creerJeuService } from './services/jeu.service.js';
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
  * Ces en-têtes ne bloquent rien eux-mêmes : ce sont des consignes données au navigateur, qui les applique pour se protéger
@@ -107,6 +111,14 @@ export function creerApp({
       authentifierSiPossible,
     ),
   );
+
+  // Catalogue de jeux (BF6) : lecture dès le niveau membre, écriture au gestionnaire de jeux.
+
+  const jeuControleur = creerJeuControleur(creerJeuService(creerJeuDepot(db)));
+  
+  app.use('/api/v1/jeux', creerJeuRoutes(jeuControleur, authentifier));
+  app.use('/api/v1/types-jeu', creerTypeJeuRoutes(jeuControleur, authentifier));
+
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 
   app.use((_req, res) => {
