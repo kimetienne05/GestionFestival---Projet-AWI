@@ -161,6 +161,43 @@ export interface Contact {
   email: string | null;
 }
 
+
+/** Type de jeu (GET /types-jeu). */
+
+export interface TypeJeu {
+  id: number;
+  libelle: string;
+}
+
+/** Jeu (GET /jeux). */
+
+export interface Jeu {
+  id: number;
+  nom: string;
+  auteurs: string | null;
+  editeur: { id: number; nom: string };
+  distributeur: { id: number; nom: string } | null;
+  type: TypeJeu | null;
+  ageMin: number | null;
+  ageMax: number | null;
+  nbJoueursMin: number | null;
+  nbJoueursMax: number | null;
+}
+
+/** Jeu à créer (POST /jeux, gestionnaire de jeux). */
+
+export interface JeuSaisi {
+  nom: string;
+  auteurs: string | null;
+  editeurId: number;
+  distributeurId: number | null;
+  typeJeuId: number | null;
+  ageMin: number | null;
+  ageMax: number | null;
+  nbJoueursMin: number | null;
+  nbJoueursMax: number | null;
+}
+
 /** Contact à créer ou à modifier (POST, PUT /structures/:id/contacts…, commercial). */
 
 export type ContactSaisi = Omit<Contact, 'id' | 'structureId'>;
