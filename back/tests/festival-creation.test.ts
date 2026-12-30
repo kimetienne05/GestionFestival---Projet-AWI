@@ -716,3 +716,71 @@ describe('détail et modification d’un festival (GET et PUT /festivals/:id)', 
     expect(res.status).toBe(200);
   });
 });
+
+describe('suppression d’un festival (DELETE /festivals/:id)', () => {
+  async function creerFestival(nom: string): Promise<number> {
+    const res = await request(app)
+      .post('/api/v1/festivals')
+      .set('Cookie', admin)
+      .send({ ...NOUVEAU, nom });
+    expect(res.status).toBe(201);
+    return res.body.id as number;
+  }
+
+  const compter = async (table: 'zone_tarifaire' | 'zone_plan', festivalId: number) =>
+    (
+      await base.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM ${table} WHERE festival_id = $1`,
+        [festivalId],
+      )
+    ).rows[0]!.n;
+
+  it('refuse un visiteur (401) et un commercial (403), sans rien supprimer', async () => {
+    const id = await creerFestival('Festival à garder');
+    const url = `/api/v1/festivals/${id}`;
+    expect((await request(app).delete(url)).status).toBe(401);
+    expect((await request(app).delete(url).set('Cookie', commercial)).status).toBe(403);
+    expect((await request(app).get(url)).status).toBe(200);
+  });
+
+  it('supprime un festival sans réservation, avec ses zones tarifaires et ses zones du plan', async () => {
+    const id = await creerFestival('Festival à supprimer');
+    await base.query(
+      `INSERT INTO zone_plan (festival_id, zone_tarifaire_id, nom, nb_tables)
+       SELECT $1, id, 'Allée A', 10 FROM zone_tarifaire WHERE festival_id = $1 LIMIT 1`,
+      [id],
+    );
+    expect(await compter('zone_plan', id)).toBe(1);
+
+    const res = await request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect(res.status).toBe(204);
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(404);
+    expect(await compter('zone_tarifaire', id)).toBe(0);
+    expect(await compter('zone_plan', id)).toBe(0);
+  });
+
+  it('refuse un festival qui a un dossier de réservation, même « pas contacté » (409)', async () => {
+    const id = await creerFestival('Festival avec un dossier');
+    await base.query(
+      `INSERT INTO reservation (festival_id, exposant_id, createur_id, statut)
+       SELECT $1, (SELECT min(id) FROM structure WHERE est_exposant),
+              (SELECT id FROM utilisateur WHERE login = 'admin'), 'pas_contacte'`,
+      [id],
+    );
+    const res = await request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: 'FESTIVAL_RESERVE',
+      details: { nbReservations: 1 },
+    });
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(200);
+    expect(await compter('zone_tarifaire', id)).toBe(2);
+  });
+
+  it('répond 404 pour un festival inconnu ou un identifiant invalide', async () => {
+    const supprimer = (id: string) =>
+      request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect((await supprimer('99999')).status).toBe(404);
+    expect((await supprimer('abc')).status).toBe(404);
+  });
+});

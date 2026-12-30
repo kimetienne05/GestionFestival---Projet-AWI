@@ -278,6 +278,28 @@ export function creerFestivalDepot(db: Executeur) {
       }
     },
 
+    /** Nombre de réservations du festival, tous statuts confondus. */
+    async compterReservations(id: number): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM reservation WHERE festival_id = $1',
+        [id],
+      );
+      return res.rows[0]?.total ?? 0;
+    },
+
+    /** Supprime les zones du plan d'un festival (avant le festival lui-même, voir supprimer). */
+    async supprimerZonesPlan(festivalId: number): Promise<void> {
+      await db.query('DELETE FROM zone_plan WHERE festival_id = $1', [festivalId]);
+    },
+
+    /**
+     * Supprime un festival ; ses zones tarifaires partent avec lui (CASCADE).
+     * Ses zones du plan doivent déjà être supprimées : elles retiennent les zones tarifaires (RESTRICT).
+     */
+    async supprimer(id: number): Promise<void> {
+      await db.query('DELETE FROM festival WHERE id = $1', [id]);
+    },
+
     /** Archive ou désarchive un festival ; faux s'il n'existe pas. */
     async changerArchivage(id: number, estArchive: boolean): Promise<boolean> {
       const res = await db.query('UPDATE festival SET est_archive = $2 WHERE id = $1', [
