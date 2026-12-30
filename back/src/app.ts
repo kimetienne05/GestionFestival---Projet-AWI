@@ -115,7 +115,7 @@ export function creerApp({
   // Catalogue de jeux (BF6) : lecture dès le niveau membre, écriture au gestionnaire de jeux.
 
   const jeuControleur = creerJeuControleur(creerJeuService(creerJeuDepot(db)));
-  
+
   app.use('/api/v1/jeux', creerJeuRoutes(jeuControleur, authentifier));
   app.use('/api/v1/types-jeu', creerTypeJeuRoutes(jeuControleur, authentifier));
 
