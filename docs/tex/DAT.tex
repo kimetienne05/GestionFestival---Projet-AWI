@@ -4,7 +4,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small DAT - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.6}}
+\fancyhead[R]{\small \texttt{dat-v1.7}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -39,7 +39,7 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Version :} & initiale (cible), \texttt{dat-v1.6}\\
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.7}\\
   \textbf{Date :} & 26/11/2026\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
@@ -405,7 +405,7 @@ La \figref{fig:deploiement} place chaque brique de la \figref{fig:briques} sur l
 \end{center}
 
 \begin{itemize}[nosep]
-  \item \textenotecodes{200,401}\textbf{Conteneurisation} : Docker rootless (installé par \texttt{dockerd-rootless-setuptool.sh install}) sous le compte \texttt{mathieu.marty}, avec \texttt{loginctl enable-linger} pour qu'il survive à la déconnexion \hypo{linger autorisé} ; trois images (\texttt{front}, \texttt{api}, \texttt{postgres}), Dockerfiles multi-étapes ; un réseau interne ; volumes \texttt{pgdata}, \texttt{regles} et \texttt{certs}, stockés dans \texttt{\textasciitilde/.local/share/docker}.
+  \item \textenotecodes{200,401}\textbf{Conteneurisation} : Docker rootless (installé par \texttt{dockerd-rootless-setuptool.sh install}) sous le compte \texttt{mathieu.marty}, avec \texttt{loginctl enable-linger} pour qu'il survive à la déconnexion (vérifié le 15/12/2026 : linger activé sans l'administrateur, \texttt{ip\_unprivileged\_port\_start} à 1024, port 8443 joignable par VPN) ; trois images (\texttt{front}, \texttt{api}, \texttt{postgres}), Dockerfiles multi-étapes ; un réseau interne ; volumes \texttt{pgdata}, \texttt{regles} et \texttt{certs}, stockés dans \texttt{\textasciitilde/.local/share/docker}.
   \item \textbf{Environnements} : \texttt{docker-compose.yml} (développement) construit les images, monte le code, lance \texttt{ng serve} et publie 4200, 3000 et 5432 en local ; \texttt{docker-compose.prod.yml} utilise les images du registre et ne publie que le port HTTPS de \texttt{front}.
   \item \textbf{Persistance et sauvegarde} : sauvegarde quotidienne de la base de données à l'aide de \texttt{pg\_dump} (outil fourni avec PostgreSQL permettant d'exporter le contenu de la base à un instant donné), ainsi qu'archivage du volume \texttt{regles}. Les sauvegardes sont conservées pendant 14 jours, et le dernier dump est copié chaque nuit hors de la VM \hypo{destination}. En cas de perte ou de corruption de la base, la restauration s'effectue à l'aide de \texttt{pg\_restore}, procédure testée avant la soutenance.
   \item \textbf{Journalisation} : consultation des journaux des conteneurs via \texttt{docker compose logs}, rotation des journaux Docker avec le pilote \texttt{json-file} et journalisation des accès Nginx. Aucune solution de supervision dédiée n'est mise en place.
@@ -824,7 +824,8 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \texttt{dat-v1.6} & 26/11/2026 & Prix au m\textsuperscript{2} par zone tarifaire (ADR-016) ; repas facultatif par festival (\texttt{prix\_repas} NULL) ; zones tarifaires : liste, ajout, suppression refusée (409) si la zone est réservée, si c'est la dernière ou si une zone du plan y est rattachée & Notes du client (UC2, entité Festival) ; tous les festivals ne proposent pas de repas & décidée \\
 \addlinespace
 \texttt{dat-v1.6} & 26/11/2026 & Écart : les migrations ne sont pas appliquées au démarrage de l'API, il n'existe ni lanceur ni table \texttt{schema\_migrations} & Cause : lanceur non développé, migrations passées à la main. Conséquence : une base sans la migration 002 fait échouer l'API (500). Retour au plan : écrire le lanceur prévu en section 4.2 & écart subi \\
+\texttt{dat-v1.7} & 15/12/2026 & VM préparée : Docker rootless 29 installé sous \texttt{mathieu.marty} (Debian 13), linger activé ; port HTTPS 8443 confirmé (\texttt{ip\_unprivileged\_port\_start} = 1024, joignable par VPN). L'hypothèse « linger autorisé » est levée & Mise en place de la VM (issue \#70) & décidée \\
 \end{xltabular}}
-Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}). Un écart subi est noté en \texttt{dat-v1.6} (lanceur de migrations) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}). Un écart subi est noté en \texttt{dat-v1.6} (lanceur de migrations) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
 
 \end{document}

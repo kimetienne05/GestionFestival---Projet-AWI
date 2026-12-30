@@ -42,8 +42,8 @@ Références : DAT sections 7 et 8, figures 5 et 6, ADR-010. Responsable du dép
 
 ## VM (162.38.111.31)
 
-- Docker **rootless** sous le compte `mathieu.marty`, avec linger ; pas de sudo.
-- Les ports inférieurs à 1024 ne sont pas publiables sans réglage de l'administrateur [à confirmer : 443 ou port haut].
-- HTTPS terminé par nginx dans le conteneur front ; Let's Encrypt impossible (VM joignable seulement depuis Polytech ou le VPN).
-- Sauvegarde : `pg_dump` chaque nuit et archive du volume `regles`, gardés 14 jours ; restauration testée avec `pg_restore`.
+- Docker **rootless** (29, Debian 13) sous le compte `mathieu.marty`, avec linger activé ; pas de sudo. Contexte CLI `rootless`, socket `/run/user/1002/docker.sock`.
+- Les ports inférieurs à 1024 ne sont pas publiables (`ip_unprivileged_port_start` = 1024) : HTTPS sur **8443**, vérifié le 15/12/2026.
+- HTTPS terminé par nginx dans le conteneur front ; Let's Encrypt impossible (VM joignable seulement depuis Polytech ou le VPN) [à confirmer : certificat de l'école ou auto-signé, #74].
+- Sauvegarde : `pg_dump` chaque nuit et archive du volume `regles`, gardés 14 jours ; restauration avec `pg_restore`, à tester avant la soutenance (#73).
 - Journaux : `docker compose logs`, rotation `json-file`, journaux d'accès nginx.
