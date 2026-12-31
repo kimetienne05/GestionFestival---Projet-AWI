@@ -21,7 +21,7 @@ const HACHE_FACTICE = bcrypt.hashSync('mot-de-passe-factice', COUT_BCRYPT);
  */
 
 export function creerAuthService(
-  depot: Pick<UtilisateurDepot, 'trouverParLogin'>,
+  depot: Pick<UtilisateurDepot, 'trouverParLogin' | 'trouverParId' | 'changerMotDePasse'>,
   secretJwt: string,
 ) {
   return {
@@ -56,7 +56,7 @@ export function creerAuthService(
       };
 
       // Signature avec la clé secrète de l'API (HS256) : toute modification du jeton
-      // casse la signature. Le jeton expire au bout de 8 h, sans renouvellement.
+      // casse la signature. Le jeton expire au bout de 2 h, sans renouvellement (ADR-006).
 
       const jeton = jwt.sign(utilisateur, secretJwt, {
         algorithm: 'HS256',
@@ -64,6 +64,20 @@ export function creerAuthService(
       });
 
       return { utilisateur, jeton };
+    },
+
+    /**
+     * Change le mot de passe du compte connecté, après vérification de l'actuel : une session
+     * laissée ouverte ne suffit donc pas à s'approprier le compte.
+     */
+
+    async changerMotDePasse(id: number, actuel: string, nouveau: string): Promise<void> {
+      const compte = await depot.trouverParId(id);
+      if (!compte?.actif) throw new ErreurNonAuthentifie();
+      if (!(await bcrypt.compare(actuel, compte.motDePasseHash))) {
+        throw new ErreurNonAuthentifie('IDENTIFIANTS_INVALIDES', 'Mot de passe actuel incorrect');
+      }
+      await depot.changerMotDePasse(id, await hacherMotDePasse(nouveau));
     },
 
     /** Vérifie la signature et l'expiration du jeton, puis renvoie le compte qu'il décrit. */

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { niveauGuard } from './core/guards/niveau.guard';
 import { NAVIGATION, accesGuard } from './core/navigation/navigation';
 import { visiteurGuard } from './core/guards/visiteur.guard';
 
@@ -44,6 +45,15 @@ export const routes: Routes = [
   {
     path: 'connexion',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
+  },
+  {
+    // Tout compte connecté, pour lui-même.
+    path: 'mot-de-passe',
+    canMatch: [niveauGuard(1)],
+    loadComponent: () =>
+      import('./features/auth/changer-mot-de-passe/changer-mot-de-passe').then(
+        (m) => m.ChangerMotDePasse,
+      ),
   },
   ...rubriquesAVenir,
   {
