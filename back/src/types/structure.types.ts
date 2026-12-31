@@ -28,6 +28,9 @@ export interface Structure {
   clientDouteux: boolean; // posé quand un chèque est refusé (Q9) : pas modifiable par ces routes
 }
 
+/** Structure lue par l'API : `clientDouteux` est absent si le compte n'a pas le droit de le voir. */
+export type StructureLue = Omit<Structure, 'clientDouteux'> & { clientDouteux?: boolean };
+
 /** Structure créée ou remplacée (POST /structures, PUT /structures/:id, commercial). */
 export type StructureSaisie = Omit<Structure, 'id' | 'estAssociation' | 'clientDouteux'>;
 

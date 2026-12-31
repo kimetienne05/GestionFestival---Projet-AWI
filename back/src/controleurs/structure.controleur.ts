@@ -47,6 +47,18 @@ function lireEmail(valeur: unknown, nom: string): string | null {
   return email;
 }
 
+/**
+ * Adresse de logo facultative, en https seulement : `javascript:` serait dangereux dans une page,
+ * et une image http serait bloquée sur le site en HTTPS.
+ */
+function lireUrlHttps(valeur: unknown, nom: string): string | null {
+  const url = lireTexteFacultatif(valeur, nom, 255);
+  if (url !== null && !(/^https:\/\/\S+$/i.test(url) && URL.canParse(url))) {
+    throw invalide(`« ${nom} » doit être une adresse qui commence par https://`);
+  }
+  return url;
+}
+
 function lireBooleen(valeur: unknown, nom: string): boolean {
   if (typeof valeur !== 'boolean') throw invalide(`« ${nom} » doit valoir true ou false`);
   return valeur;
@@ -119,7 +131,7 @@ export function lireStructure(corps: unknown): StructureSaisie {
     adresse: lireTexteFacultatif(c['adresse'], 'adresse', 255),
     ville: lireTexteFacultatif(c['ville'], 'ville', 80),
     pays: lireTexteFacultatif(c['pays'], 'pays', 60),
-    logoUrl: lireTexteFacultatif(c['logoUrl'], 'logoUrl', 255),
+    logoUrl: lireUrlHttps(c['logoUrl'], 'logoUrl'),
     estEditeur: lireBooleen(c['estEditeur'] ?? false, 'estEditeur'),
     estDistributeur: lireBooleen(c['estDistributeur'] ?? false, 'estDistributeur'),
     estExposant: lireBooleen(c['estExposant'] ?? false, 'estExposant'),
@@ -130,11 +142,12 @@ export function lireStructure(corps: unknown): StructureSaisie {
 export function creerStructureControleur(service: StructureService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.lister(lireRechercheStructures(req.query)));
+      const recherche = lireRechercheStructures(req.query);
+      res.status(200).json(await service.lister(recherche, req.utilisateur!));
     },
 
     async trouver(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.trouver(lireId(req.params['id'])));
+      res.status(200).json(await service.trouver(lireId(req.params['id']), req.utilisateur!));
     },
 
     async creer(req: Request, res: Response): Promise<void> {

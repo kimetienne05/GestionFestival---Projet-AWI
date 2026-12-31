@@ -88,7 +88,7 @@ describe('GET /api/v1/structures', () => {
   it('donne tous les champs en camelCase', async () => {
     const res = await request(app)
       .get('/api/v1/structures?recherche=ludikraft')
-      .set('Cookie', cookies['membre']!);
+      .set('Cookie', cookies['commercial']!);
     expect(res.body.elements).toEqual([
       {
         id: expect.any(Number),
@@ -185,6 +185,40 @@ describe('Fiche d’une structure', () => {
         .send(corps);
       expect(res.status).toBe(400);
     }
+  });
+
+  it('refuse un logo dont l’adresse n’est pas en https (400)', async () => {
+    const id = await idDe('Ludikraft');
+    for (const logoUrl of [
+      'javascript:alert(1)',
+      'http://exemple.test/logo.png',
+      'data:image/png;base64,AAAA',
+      'logo.png',
+      'https://',
+      'https://exemple.test/mon logo.png',
+    ]) {
+      for (const requete of [
+        request(app).post('/api/v1/structures'),
+        request(app).put(`/api/v1/structures/${id}`),
+      ]) {
+        const res = await requete
+          .set('Cookie', cookies['commercial']!)
+          .send({ ...NOUVELLE, logoUrl });
+        expect({ logoUrl, statut: res.status }).toEqual({ logoUrl, statut: 400 });
+        expect(res.body.code).toBe('DONNEES_INVALIDES');
+      }
+    }
+  });
+
+  it('accepte un logo en https', async () => {
+    const logoUrl = 'https://exemple.test/logo.png?v=2';
+    const res = await request(app)
+      .post('/api/v1/structures')
+      .set('Cookie', cookies['commercial']!)
+      .send({ ...NOUVELLE, nom: 'Avec logo', logoUrl });
+    expect(res.status).toBe(201);
+    expect(res.body.logoUrl).toBe(logoUrl);
+    await base.query('DELETE FROM structure WHERE id = $1', [res.body.id]);
   });
 
   it('ne laisse pas modifier « client douteux » ni « association » (400)', async () => {
@@ -289,6 +323,25 @@ describe('Matrice des droits des structures (annexe C)', () => {
       }
     });
   }
+
+  it.each([
+    ['membre', false],
+    ['jeux', false],
+    ['plan', false],
+    ['tresorier', true],
+    ['commercial', true],
+    ['admin', true],
+  ] as const)('« client douteux » dans la liste et la fiche : %s → %s', async (compte, visible) => {
+    const id = await idDe('Atelier Pions & Cie');
+    const liste = await request(app).get('/api/v1/structures').set('Cookie', cookies[compte]!);
+    const fiche = await request(app)
+      .get(`/api/v1/structures/${id}`)
+      .set('Cookie', cookies[compte]!);
+    expect(liste.body.elements.length).toBeGreaterThan(0);
+    for (const structure of [...liste.body.elements, fiche.body]) {
+      expect('clientDouteux' in structure).toBe(visible);
+    }
+  });
 
   it('DELETE /structures/:id : commercial seulement', async () => {
     const id = await idDe('Atelier Pions & Cie');

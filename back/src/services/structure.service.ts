@@ -1,27 +1,43 @@
 import type { StructureDepot } from '../depots/structure.depot.js';
 import { ErreurIntrouvable } from '../erreurs.js';
 import type { Liste } from '../types/festival.types.js';
-import type { RechercheStructures, Structure, StructureSaisie } from '../types/structure.types.js';
+import type { UtilisateurConnecte } from '../types/auth.types.js';
+import type {
+  RechercheStructures,
+  Structure,
+  StructureLue,
+  StructureSaisie,
+} from '../types/structure.types.js';
+
+type Lecteur = Pick<UtilisateurConnecte, 'niveau' | 'estTresorier'>;
+
+/**
+ * Retire « client douteux » (un chèque refusé) pour qui ne suit ni les exposants ni les paiements :
+ * seuls le commercial, l'administrateur et le trésorier le voient, comme les contacts.
+ */
+function pourLecteur(structure: Structure, lecteur: Lecteur): StructureLue {
+  if (lecteur.niveau >= 4 || lecteur.estTresorier) return structure;
+  const { clientDouteux: _masque, ...visible } = structure;
+  return visible;
+}
 
 /**
  * Règles métier des structures (BF4, UC3) ; ne connaît rien de HTTP (ADR-005).
  * Les droits (lecture membre, écriture commercial) sont appliqués par les routes, selon l'annexe C.
  */
 export function creerStructureService(depot: StructureDepot) {
-  /** La structure existe, sinon 404. */
-  async function exiger(id: number): Promise<Structure> {
-    const structure = await depot.trouverParId(id);
-    if (!structure) throw new ErreurIntrouvable('Structure introuvable');
-    return structure;
-  }
-
   return {
-    async lister(r: RechercheStructures): Promise<Liste<Structure>> {
+    async lister(r: RechercheStructures, lecteur: Lecteur): Promise<Liste<StructureLue>> {
       const [total, elements] = await Promise.all([depot.compter(r), depot.lister(r)]);
-      return { elements, total };
+      return { elements: elements.map((s) => pourLecteur(s, lecteur)), total };
     },
 
-    trouver: exiger,
+    /** La structure existe, sinon 404. */
+    async trouver(id: number, lecteur: Lecteur): Promise<StructureLue> {
+      const structure = await depot.trouverParId(id);
+      if (!structure) throw new ErreurIntrouvable('Structure introuvable');
+      return pourLecteur(structure, lecteur);
+    },
 
     creer(s: StructureSaisie): Promise<Structure> {
       return depot.creer(s);
