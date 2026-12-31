@@ -40,7 +40,7 @@ function invalide(message: string): ErreurMetier {
 }
 
 /** Texte non vide, sans espaces superflus, d'au plus `max` caractères. */
-function lireTexte(valeur: unknown, nom: string, max: number): string {
+export function lireTexte(valeur: unknown, nom: string, max: number): string {
   if (typeof valeur !== 'string' || valeur.trim() === '' || valeur.trim().length > max) {
     throw invalide(`« ${nom} » est obligatoire (${max} caractères au plus)`);
   }
@@ -60,7 +60,7 @@ export function lireDate(valeur: unknown, nom: string): string {
 }
 
 /** Entier strictement positif. */
-function lireEntierPositif(valeur: unknown, nom: string, max = 1_000_000): number {
+export function lireEntierPositif(valeur: unknown, nom: string, max = 1_000_000): number {
   if (typeof valeur !== 'number' || !Number.isInteger(valeur) || valeur < 1 || valeur > max) {
     throw invalide(`« ${nom} » doit être un entier positif`);
   }
@@ -105,7 +105,7 @@ export function lireZone(valeur: unknown, libelle: string): NouvelleZone {
 }
 
 /** Identifiant passé dans l'URL (:id, :zoneId) : entier positif, sinon 404 (la ressource ne peut pas exister). */
-function lireId(valeur: unknown): number {
+export function lireId(valeur: unknown): number {
   const n = typeof valeur === 'string' && /^\d{1,9}$/.test(valeur) ? Number(valeur) : NaN;
   if (!Number.isInteger(n) || n < 1) throw new ErreurIntrouvable();
   return n;
@@ -180,7 +180,8 @@ export function lireArchivage(corps: unknown): Archivage {
 export function creerFestivalControleur(service: FestivalService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.listerPublic(lirePagination(req.query)));
+      const connecte = req.utilisateur !== undefined;
+      res.status(200).json(await service.listerPublic(lirePagination(req.query), connecte));
     },
 
     async creer(req: Request, res: Response): Promise<void> {

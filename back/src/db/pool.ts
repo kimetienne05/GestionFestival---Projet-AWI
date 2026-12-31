@@ -13,10 +13,23 @@ import pg from 'pg';
  *
  * Le pool est créé une seule fois, au démarrage (serveur.ts), et partagé par toute l'API.
  * Il ouvre tout seul une connexion perdue (si PostgreSQL redémarre, par exemple).
+ *
+ * - connectionTimeoutMillis : au bout de 2 s sans connexion, la requête échoue au lieu d'attendre
+ *   sans fin ; /sante répond donc 503 avant le délai du test de santé de Docker (3 s).
+ * - pool.on('error') : quand PostgreSQL s'arrête, il ferme les connexions en réserve et le pool émet
+ *   « error ». Sans écouteur, Node.js arrêterait toute l'API (#93). Le pool retire lui-même la connexion.
  */
 
 export function creerPool(urlBase: string): pg.Pool {
-  return new pg.Pool({ connectionString: urlBase, max: 10 });
+  const pool = new pg.Pool({
+    connectionString: urlBase,
+    max: 10,
+    connectionTimeoutMillis: 2_000,
+  });
+  pool.on('error', (erreur) => {
+    console.error('Connexion à PostgreSQL perdue :', erreur.message);
+  });
+  return pool;
 }
 
 /**

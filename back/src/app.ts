@@ -8,6 +8,10 @@ import { creerContactRoutes } from './routes/contact.routes.js';
 import { creerFestivalRoutes } from './routes/festival.routes.js';
 import { creerContactService } from './services/contact.service.js';
 import { creerFestivalService } from './services/festival.service.js';
+import { creerZonePlanControleur } from './controleurs/zone-plan.controleur.js';
+import { creerZonePlanDepot } from './depots/zone-plan.depot.js';
+import { creerZonePlanRoutes } from './routes/zone-plan.routes.js';
+import { creerZonePlanService } from './services/zone-plan.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
@@ -101,6 +105,14 @@ export function creerApp({
     '/api/v1/festivals',
     creerFestivalRoutes(
       creerFestivalControleur(creerFestivalService(creerFestivalDepot(db), transactionParDefaut)),
+      authentifier,
+      creerAuthentifierSiPossible(service),
+    ),
+    // Zones du plan (BF3) : lecture publique, écriture par l'administrateur (annexe G).
+    creerZonePlanRoutes(
+      creerZonePlanControleur(
+        creerZonePlanService(creerFestivalDepot(db), creerZonePlanDepot(db), transactionParDefaut),
+      ),
       authentifier,
       creerAuthentifierSiPossible(service),
     ),

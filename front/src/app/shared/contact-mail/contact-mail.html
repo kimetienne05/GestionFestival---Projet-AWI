@@ -1,0 +1,53 @@
+<section
+  class="rounded-2xl bg-moutarde-400 px-6 py-8 sm:px-10 sm:py-10"
+  aria-labelledby="titre-contact"
+>
+  <h2 id="titre-contact" class="font-titre text-4xl font-extrabold tracking-tight">
+    Tout se fait par mail
+  </h2>
+  <div class="mt-6 grid gap-8" [class.md:grid-cols-2]="reservable()">
+    @if (reservable()) {
+      <div class="flex flex-col items-start">
+        <h3 class="font-titre text-2xl font-bold tracking-tight">
+          Vous êtes éditeur ou prestataire&nbsp;?
+        </h3>
+        <p class="mt-2 mb-5 max-w-[46ch]">
+          Réservez vos tables en écrivant à l’association. Le message est déjà préparé : complétez
+          votre structure, le nombre de tables et vos jeux.
+        </p>
+        <a [href]="lienReservation()" data-test="mail-reservation" class="bouton mt-auto"
+          >Réserver des tables par mail</a
+        >
+      </div>
+    }
+    <div class="flex flex-col items-start">
+      <h3 class="font-titre text-2xl font-bold tracking-tight">Vous avez une question&nbsp;?</h3>
+      <p class="mt-2 mb-5 max-w-[46ch]">
+        Horaires, accès, déroulement : l’association vous répond par mail.
+      </p>
+      <a [href]="lienQuestion()" data-test="mail-question" class="bouton-secondaire mt-auto"
+        >Poser une question par mail</a
+      >
+    </div>
+  </div>
+  <p class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-nuit-900/25 pt-5">
+    <span class="font-bold break-all select-all" data-test="adresse">{{ adresse }}</span>
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg py-1 font-bold underline underline-offset-4 hover:bg-moutarde-100"
+      (click)="copier()"
+    >
+      Copier l’adresse
+    </button>
+    <span role="status">
+      @switch (copie()) {
+        @case ('faite') {
+          Adresse copiée
+        }
+        @case ('impossible') {
+          Copie impossible : sélectionnez l’adresse à la main
+        }
+      }
+    </span>
+  </p>
+</section>

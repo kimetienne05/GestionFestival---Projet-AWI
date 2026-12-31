@@ -48,17 +48,19 @@
 
         <div class="flex flex-col gap-2">
           <label for="mot-de-passe" class="text-[15px] font-bold">Mot de passe</label>
-          <input
-            id="mot-de-passe"
-            type="password"
-            formControlName="motDePasse"
-            autocomplete="current-password"
-            [attr.aria-invalid]="
-              formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid
-            "
-            aria-describedby="mot-de-passe-erreur"
-            class="rounded-[10px] border-2 border-bord-champ bg-white px-4 py-3 text-[17px] text-nuit-900 focus-visible:border-lagon-700 aria-invalid:border-tomate-700"
-          />
+          <div class="relative">
+            <input
+              id="mot-de-passe"
+              [type]="oeil.type()"
+              formControlName="motDePasse"
+              autocomplete="current-password"
+              [attr.aria-invalid]="
+                formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid
+              "
+              aria-describedby="mot-de-passe-erreur"
+              class="w-full rounded-[10px] border-2 border-bord-champ bg-white pr-12 pl-4 py-3 text-[17px] text-nuit-900 focus-visible:border-lagon-700 aria-invalid:border-tomate-700"
+            /><app-oeil-mot-de-passe #oeil champ="mot-de-passe" />
+          </div>
           @if (formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid) {
             <p id="mot-de-passe-erreur" class="text-sm font-semibold text-tomate-700">
               Saisissez votre mot de passe.

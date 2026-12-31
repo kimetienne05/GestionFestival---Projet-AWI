@@ -4,7 +4,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small DAT - Application de gestion de festival}
-\fancyhead[R]{\small \texttt{dat-v1.7}}
+\fancyhead[R]{\small \texttt{dat-v1.8}}
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -39,8 +39,8 @@
 {\large Kim Etienne -- Ines Mazgar -- Mathieu Marty}
 \vfill
 \begin{tabular}{rl}
-  \textbf{Version :} & initiale (cible), \texttt{dat-v1.7}\\
-  \textbf{Date :} & 26/11/2026\\
+  \textbf{Version :} & initiale (cible), \texttt{dat-v1.8}\\
+  \textbf{Date :} & 30/12/2026\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} &
@@ -270,7 +270,7 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
   card/.style={font=\large\bfseries, fill=white, inner sep=1pt},
   >=Stealth]
 \entite{paie}{(0,0)}{\textbf{paiement}\\ PK id\\ FK facture\_id, enregistre\_par\\ montant, moyen, statut\\ date\_emission, date\_paiement}
-\entite{fest}{(3.9,0)}{\textbf{festival}\\ PK id\\ nom (unique), lieu, dates\\ surface\_totale\_m2, taille\_table\_m2\\ prix\_repas (NULL : pas de repas)}
+\entite{fest}{(3.9,0)}{\textbf{festival}\\ PK id\\ nom (unique), lieu, dates\\ surface\_totale\_m2, taille\_table\_m2\\ prix\_repas (facultatif)\\ est\_archive}
 \entite{zt}{(7.8,0)}{\textbf{zone\_tarifaire}\\ PK id\\ FK festival\_id\\ nom, capacite\\ prix\_table, prix\_m2\\ remise\_precommande, date\_limite}
 \entite{zp}{(11.7,0)}{\textbf{zone\_plan}\\ PK id\\ FK festival\_id, zone\_tarifaire\_id\\ nom, nb\_tables}
 \entite{util}{(0,-9.8)}{\textbf{utilisateur}\\ PK id\\ login (unique), hash\\ niveau (1 à 5), est\_tresorier\\ actif}
@@ -328,7 +328,7 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
   \item \textbf{Représentation des données} : montants en \texttt{NUMERIC(10,2)} (calculs exacts) ; \texttt{DATE} pour les dates calendaires, \texttt{TIMESTAMPTZ} pour les actions datées ; états en \texttt{VARCHAR} contraints par \texttt{CHECK}, plus simples à faire évoluer qu'un \texttt{ENUM}.
   \item \textbf{Contraintes d'intégrité} : clés étrangères en \texttt{RESTRICT}\footnote{\texttt{ON DELETE RESTRICT} : la base refuse de supprimer une ligne tant que d'autres lignes y font référence (un festival qui a des réservations, par exemple).} par défaut, \texttt{CASCADE}\footnote{\texttt{ON DELETE CASCADE} : supprimer une ligne supprime aussi automatiquement les lignes qui en dépendent (les contacts d'une structure supprimée, par exemple).} pour les seules données dépendantes (contacts, lignes de réservation) ; unicités (nom de festival, zone par festival, numéro de facture) ; \texttt{CHECK}\footnote{\texttt{CHECK} : condition vérifiée par la base à chaque écriture, par exemple \texttt{nb\_tables > 0} ; une valeur qui ne la respecte pas est refusée.} sur les quantités, les dates et le non-cumul des remises \hypo{Q19} ; déclencheur d'immuabilité des factures.
   \item \textbf{Index} : toutes les clés étrangères ; \texttt{reservation(festival\_id, statut)} pour le suivi ; noms des structures et des jeux.
-  \item \textbf{Gestion du schéma} : migrations SQL\footnote{Migration SQL : fichier numéroté (\texttt{001\_initial.sql}, \texttt{002\_ajout\_repas.sql}\dots) qui fait évoluer la structure de la base d'une version à la suivante. Chaque migration n'est appliquée qu'une fois, dans l'ordre ; la table \texttt{schema\_migrations} note celles déjà passées.} numérotées, appliquées au démarrage de l'API (table \texttt{schema\_migrations}), uniquement additives (ADR-010) ; script d'import des données fournies, sans le lien type de jeu $\to$ zone.
+  \item \textbf{Gestion du schéma} : migrations SQL\footnote{Migration SQL : fichier numéroté (\texttt{001\_initial.sql}, \texttt{002\_ajout\_repas.sql}\dots) qui fait évoluer la structure de la base d'une version à la suivante. Chaque migration n'est appliquée qu'une fois, dans l'ordre ; la table \texttt{schema\_migrations} note celles déjà passées.} numérotées, appliquées au démarrage de l'API (table \texttt{schema\_migrations}), chacune dans sa transaction : si l'une échoue, elle est annulée et l'API ne démarre pas ; uniquement additives (ADR-010). En développement, des scripts SQL chargent des données de démonstration ; l'import des données fournies, prévu à l'origine, n'est pas réalisé (écart noté en \texttt{dat-v1.8}, annexe~\ref{sec:journal}).
 \end{itemize}
 
 % ============================================================
@@ -342,7 +342,7 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
   \item \textbf{Autorisation} : à chaque requête, l'API vérifie le jeton puis le niveau exigé par la route (\texttt{exigerNiveau(n)}, \texttt{exigerRole('tresorier')}) ; les services masquent ensuite les informations commerciales (ADR-002). Cacher un bouton dans Angular ne protège rien. Les zones tarifaires passent par \texttt{authentifierSiPossible} : leurs prix ne sont donnés qu'avec un cookie valide.
   \item \textbf{Protections} : contre l'\emph{injection SQL}, des requêtes paramétrées ; contre le \emph{XSS} (un pirate fait exécuter son script dans la page d'un autre utilisateur), Angular affiche les données comme du texte et non comme du code, et la CSP (\emph{Content Security Policy}) envoyée par nginx n'autorise que les scripts du site ; contre le \emph{CSRF} (un site piégé envoie une requête avec votre cookie), \texttt{SameSite=Strict} et la même adresse pour le front et l'API, donc pas de CORS (autorisation donnée à un autre site d'appeler l'API) ; \texttt{helmet}, qui ajoute en une ligne les en-têtes de sécurité usuels d'Express ; au plus 10 essais de connexion par minute et par IP ; PDF limités en taille et en type.
   \item \textbf{Secrets} : mots de passe de la base et clé du JWT dans des variables d'environnement, jamais dans Git ; \texttt{.env} local ignoré (seul \texttt{.env.example} est versionné) ; variables protégées de GitLab en production.
-  \item \textbf{Transport} : HTTPS chiffre les échanges entre le navigateur et nginx ; personne sur le réseau ne peut lire le mot de passe ou le cookie. La VM n'étant joignable que depuis Polytech ou par VPN (réseau privé virtuel de l'école), Let's Encrypt n'est pas utilisable \hypo{certificat de l'école ou auto-signé}. Sans HTTPS, l'option \texttt{Secure} bloquerait le cookie et la connexion.
+  \item \textbf{Transport} : HTTPS chiffre les échanges entre le navigateur et nginx ; personne sur le réseau ne peut lire le mot de passe ou le cookie. La VM n'étant joignable que depuis Polytech ou par VPN (réseau privé virtuel de l'école), Let's Encrypt n'est pas utilisable : le certificat est auto-signé. Les échanges sont bien chiffrés, mais le navigateur affiche un avertissement à accepter, car aucune autorité reconnue ne garantit l'identité du serveur. Sans HTTPS, l'option \texttt{Secure} bloquerait le cookie et la connexion.
 \end{itemize}
 
 \paragraph{Matrice des droits.} Tableau~\ref{tab:droits} de l'\annexeref{sec:droits}, vérifié par les tests rôle $\times$ route de la CI.
@@ -513,17 +513,18 @@ ADR-002 & Validation de la réservation et masquage en liste blanche & Acceptée
 ADR-003 & Facturation réservée au trésorier, facture immuable & Acceptée & 14/10/2026 \\
 ADR-004 & Numéro retiré : correction d'erreur tracée dans le journal & Retiré & 23/10/2026 \\
 ADR-005 & Back-end en quatre couches (routes, contrôleurs, services, dépôts) & Acceptée & 24/10/2026 \\
-ADR-006 & JWT en cookie HttpOnly, durée selon l'opération & Proposée & révisée le 10/11/2026 \\
-ADR-007 & Facture : instantané des lignes, immuabilité garantie en base & Proposée & 23/10/2026 \\
-ADR-008 & Contrôle de capacité par verrouillage transactionnel & Proposée & 23/10/2026 \\
+ADR-006 & JWT en cookie HttpOnly, durée selon l'opération & Acceptée & révisée le 10/11/2026 \\
+ADR-007 & Facture : instantané des lignes, immuabilité garantie en base & Acceptée & 23/10/2026 \\
+ADR-008 & Contrôle de capacité par verrouillage transactionnel & Acceptée & 23/10/2026 \\
 ADR-009 & Statut « considéré absent » calculé à la lecture & Acceptée & 24/10/2026 \\
 ADR-010 & Images versionnées, Docker rootless sur la VM & Acceptée & 24/10/2026 \\
 ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
-ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Proposée & 24/10/2026 \\
+ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
 ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
 ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
 ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
+ADR-017 & Archivage d'un festival par une simple étiquette & Proposée & 28/12/2026 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -536,6 +537,47 @@ ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 
   \item \textbf{Limites} : une seule VM ; jeton non révocable 2~h hors opérations sensibles (ADR-006).
   \item \textbf{Passage à l'échelle ($\times$100)} : API dupliquée, CDN, réplica PostgreSQL.
 \end{itemize}
+
+\subsection{Évolutions depuis la version initiale}\label{sec:evolutions}
+Chaque évolution est soit \emph{décidée} (une information nouvelle a fait changer l'équipe d'avis, \tabref{tab:evolutions-decidees}), soit un \emph{écart subi} (l'architecture prévue n'a pas été respectée, \tabref{tab:ecarts-subis}). Le détail, version par version, est dans le journal (\annexeref{sec:journal}).
+
+\begin{center}\scriptsize
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Principales évolutions décidées}\label{tab:evolutions-decidees}
+\begin{tabularx}{\textwidth}{>{\hsize=.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=1.1\hsize}Y l}
+\toprule
+\textbf{Avant} & \textbf{Maintenant} & \textbf{Information nouvelle} & \textbf{Décision} \\
+\midrule
+Pas de notion d'exposant & Table unique \texttt{structure} à indicateurs de rôle ; la réservation porte l'exposant & Le client distingue l'exposant de l'éditeur & ADR-011 \\
+Back-end en trois couches & Quatre couches : routes, contrôleurs, services, dépôts & Une seule responsabilité par couche ; organisation proposée par la trame & ADR-005 \\
+Table \texttt{utilisateur\_role} & \texttt{niveau} et \texttt{est\_tresorier} dans le compte & Le trésorier était bloqué en lecture avec l'ancien modèle & ADR-013 \\
+Déploiement sans connaître la VM & Docker rootless, HTTPS sans Let's Encrypt, port 8443 & Caractéristiques de la VM fournie & ADR-010 \\
+Session unique de 8~h & Session de 2~h, mot de passe redemandé pour les opérations sensibles & Retour de l'enseignant du 10/11/2026 & ADR-006 \\
+Facture annulée par un simple statut & Annulation par un avoir, numérotation continue & Réponse du client (Q30) & ADR-014 \\
+Charte d'origine & Charte « Plateau », styles avec Tailwind CSS & Texte peu lisible, styles à partager & ADR-015 \\
+Prix de la table seul & Prix au m\textsuperscript{2} stocké par zone tarifaire & Relecture des notes du client (UC2) & ADR-016 \\
+Pas d'archivage & Festival archivé par une étiquette & Décision de l'équipe du 27/11/2026 & ADR-017 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\begin{center}\scriptsize
+\begin{minipage}{\textwidth}\centering
+\captionof{table}{Écarts subis}\label{tab:ecarts-subis}
+\begin{tabularx}{\textwidth}{Y Y Y Y Y l}
+\toprule
+\textbf{Prévu} & \textbf{Réel} & \textbf{Cause} & \textbf{Conséquence} & \textbf{Retour au plan} & \textbf{État} \\
+\midrule
+Migrations appliquées au démarrage de l'API & Migrations passées à la main, sans table \texttt{schema\_migrations} & Lanceur non développé & Une base sans la migration 002 faisait échouer l'API (500) & Lanceur écrit et testé (issue \#67) & Résolu \\
+\addlinespace
+Session de 2~h (ADR-006) & Jeton valable 8~h dans le code & Constante non mise à jour après la révision du 10/11/2026 & Un compte désactivé gardait l'accès aux routes non sensibles jusqu'à 8~h & Durée ramenée à 2~h et vérifiée par un test (issue \#45) & Résolu \\
+\addlinespace
+Script d'import des données fournies (CSV) & Aucun import ; données de démonstration en SQL & Manque de temps ; import non demandé par l'énoncé, priorité aux besoins du client & Application non essayée avec les 307 structures et 1\,445 jeux fournis & Écrire le script : écarter les 4 jeux sans éditeur connu, fusionner les doublons (issue \#68) & Ouvert \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
 
 % ============================================================
 \newpage
@@ -681,7 +723,7 @@ POST & /auth/\allowbreak connexion & Connexion, pose le cookie (public) & 200, 4
 POST & /auth/\allowbreak deconnexion & Déconnexion, efface le cookie & 204 \\
 GET & /auth/\allowbreak moi & Profil du compte connecté (login, niveau, trésorier) & 200, 401 \\
 POST & /auth/\allowbreak confirmation & Ressaisie du mot de passe avant une opération sensible ; renvoie un nouveau jeton (ADR-006) & 200, 400, 401, 429 \\
-PATCH & /auth/\allowbreak moi/\allowbreak mot-de-passe & Changement de son propre mot de passe (tout compte connecté) \hypo{le membre peut-il modifier lui-même son compte ?} & 204, 400, 401 \\
+PATCH & /auth/\allowbreak moi/\allowbreak mot-de-passe & Changement de son propre mot de passe (tout compte connecté), après vérification de l'actuel ; au plus 10 essais par minute et par IP & 204, 400, 401, 429 \\
 \addlinespace
 \multicolumn{4}{@{}l}{\textbf{Comptes (ADR-013)}} \\*
 GET, POST & /utilisateurs & Liste ; création d'un compte avec son niveau et l'indicateur trésorier (admin) & 200, 201, 400, 401, 403, 409 \\
@@ -690,13 +732,14 @@ PATCH & /utilisateurs/\allowbreak :id/\allowbreak desactivation & Désactivation
 DELETE & /utilisateurs/\allowbreak :id & Suppression d'un compte qui n'a encore aucune action enregistrée, sinon 409 (admin) & 204, 401, 403, 404, 409 \\
 \addlinespace
 \multicolumn{4}{@{}l}{\textbf{Festivals et zones}} \\*
-GET & /festivals & Liste des festivals, cartes avec tables disponibles (public) & 200 \\
+GET & /festivals & Liste des festivals (public) : nom, lieu, dates, date de création, indicateur \texttt{estArchive}, tables disponibles par zone & 200, 400 \\
 POST & /festivals & Création ; avec \texttt{copieDe}, recopie un festival précédent selon la règle « Copie d'un festival » de l'\annexeref{sec:besoins} (admin) & 201, 400, 401, 403, 404, 409 \\
-GET & /festivals/\allowbreak :id & Détail et disponibilités (public) & 200, 404 \\
-PUT, DELETE & /festivals/\allowbreak :id & Modification ; suppression refusée (409) si des réservations existent (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+GET & /festivals/\allowbreak :id & Détail et disponibilités (public) ; avec un cookie valide, aussi \texttt{surfaceTotaleM2}, \texttt{tailleTableM2} et \texttt{prixRepas} (intergiciel \texttt{authentifierSiPossible}) & 200, 404 \\
+PUT, DELETE & /festivals/\allowbreak :id & Modification : tous les champs sont obligatoires, \texttt{prixRepas} vaut \texttt{null} sans repas, et \texttt{zones} ou \texttt{copieDe} sont refusés (400) ; 409 \texttt{SURFACE\_INSUFFISANTE} ou \texttt{TAILLE\_TABLE\_VERROUILLEE} (règle « Limite de commande ») ; suppression refusée (409) si des réservations existent (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+PATCH & /festivals/\allowbreak :id/\allowbreak archivage & Archive ou désarchive un festival, \texttt{\{estArchive\}} (ADR-017) (admin) & 200, 400, 401, 403, 404 \\
 GET & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Forme publique (nom, capacité, tables restantes) sans cookie ; avec un cookie valide, prix de la table, prix au m\textsuperscript{2} et remise (intergiciel \texttt{authentifierSiPossible}) & 200, 404 \\
 POST & /festivals/\allowbreak :id/\allowbreak zones-tarifaires & Création d'une zone tarifaire ; prix au m\textsuperscript{2} par défaut si non saisi (ADR-016) ; 409 si le nom est déjà pris dans le festival (admin) & 201, 400, 401, 403, 404, 409 \\
-PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-tarifaires/\allowbreak :zoneId & Modification ; suppression refusée (409) si la zone est réservée (\texttt{ZONE\_RESERVEE}), si c'est la dernière du festival (\texttt{DERNIERE\_ZONE}) ou si une zone du plan y est rattachée (\texttt{ZONE\_UTILISEE\_PAR\_LE\_PLAN}) (admin) & 200, 204, 400, 401, 403, 404, 409 \\
+PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-tarifaires/\allowbreak :zoneId & Modification : remplacement complet, prix au m\textsuperscript{2} recalculé s'il n'est pas donné (ADR-016), 409 \texttt{CAPACITE\_INSUFFISANTE} sous les tables déjà réservées ; suppression refusée (409) si la zone est réservée (\texttt{ZONE\_RESERVEE}), si c'est la dernière du festival (\texttt{DERNIERE\_ZONE}) ou si une zone du plan y est rattachée (\texttt{ZONE\_UTILISEE\_PAR\_LE\_PLAN}) (admin) & 200, 204, 400, 401, 403, 404, 409 \\
 GET & /festivals/\allowbreak :id/\allowbreak zones-plan & Zones du plan (public) & 200, 404 \\
 POST & /festivals/\allowbreak :id/\allowbreak zones-plan & Création d'une zone du plan (admin) & 201, 400, 401, 403, 404 \\
 PUT, DELETE & /festivals/\allowbreak :id/\allowbreak zones-plan/\allowbreak :zoneId & Modification ; suppression refusée (409) si des jeux y sont placés (admin) & 200, 204, 400, 401, 403, 404, 409 \\
@@ -752,6 +795,8 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \endhead
 \bottomrule
 \endfoot
+\texttt{festival} & Une édition d'un festival, avec son paramétrage. \texttt{est\_archive} est une simple étiquette : un festival archivé reste visible et modifiable (ADR-017). \\
+\addlinespace
 \texttt{structure} & Une entreprise ou une association, quel que soit son rôle. Les indicateurs \texttt{est\_editeur}, \texttt{est\_distributeur}, \texttt{est\_exposant}, \texttt{est\_association} disent ce qu'elle est ; une même structure peut en cumuler plusieurs (ADR-011). \\
 \addlinespace
 \texttt{contact} & Une \emph{personne} chez une structure (nom, téléphones, fonction). Elle existe d'un festival à l'autre. \\
@@ -774,6 +819,7 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \end{xltabular}}
 
 \subsection{Script SQL initial}\label{sec:sql}
+Ce script est la migration \texttt{001}. Deux migrations additives le complètent dans \texttt{db/migrations/} : \texttt{002\_prix\_m2\_repas\_facultatif.sql} (prix au m\textsuperscript{2} des zones et repas facultatif, ADR-016) et \texttt{003\_festival\_archive.sql} (colonne \texttt{festival.est\_archive}, booléen, faux par défaut, ADR-017).
 \lstinputlisting{001_initial.sql}
 
 \subsection{Journal des évolutions}\label{sec:journal}
@@ -793,7 +839,7 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \endfoot
 \texttt{dat-v1} (brouillon) & 09/10/2026 & Version initiale & Cadrage avant le code & -- \\
 \addlinespace
-\texttt{dat-v1} & 15/10/2026 & ADR-001 à ADR-003 ; correction des cardinalités réservation--facture et facture--paiement du schéma (ex-ADR-004) & Précisions du client sur les rôles ; relecture & décidée ; correction \\
+\texttt{dat-v1} & 15/10/2026 & ADR-001 à ADR-003 ; correction des cardinalités réservation--facture et facture--paiement du schéma (ex-ADR-004) & Précisions du client sur les rôles ; relecture & décidée \\
 \addlinespace
 \texttt{dat-v1.1} & 23/10/2026 & Restructuration selon la trame (C4, sécurité, déploiement, CI/CD) ; ADR au format critères et options ; ADR-005 à ADR-011 proposés ; notion d'exposant ; lignes de facture ; correction du SQL ; légende, types et libellés sur tous les diagrammes & Conformité à la trame et à la checklist C4 ; notion d'exposant introduite par le client ; données fournies & décidée \\
 \addlinespace
@@ -809,7 +855,7 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \addlinespace
 \texttt{dat-v1.2} & 24/10/2026 & ADR-009, ADR-010 et ADR-011 acceptés par l'équipe & Relecture des ADR proposés & décidée \\
 \addlinespace
-\texttt{dat-v1.3} & 24/10/2026 & Liste des endpoints corrigée : règles PDF, historique des contacts de suivi, droits du trésorier, forme publique des zones tarifaires, désactivation des comptes, suppressions refusées (409), routes de collection et d'élément séparées & Relecture de cohérence avec le DAT & correction \\
+\texttt{dat-v1.3} & 24/10/2026 & Liste des endpoints corrigée : règles PDF, historique des contacts de suivi, droits du trésorier, forme publique des zones tarifaires, désactivation des comptes, suppressions refusées (409), routes de collection et d'élément séparées & Relecture de cohérence avec le DAT & -- \\
 \addlinespace
 \texttt{dat-v1.3} & 24/10/2026 & Visiteur sans compte confirmé par le client (entrevue du 23/10, Q26) ; explications des ADR-002 (liste blanche) et ADR-004 (numéro retiré) reformulées, sans changer les décisions & Précision du client ; clarté & décidée \\
 \addlinespace
@@ -824,8 +870,27 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \texttt{dat-v1.6} & 26/11/2026 & Prix au m\textsuperscript{2} par zone tarifaire (ADR-016) ; repas facultatif par festival (\texttt{prix\_repas} NULL) ; zones tarifaires : liste, ajout, suppression refusée (409) si la zone est réservée, si c'est la dernière ou si une zone du plan y est rattachée & Notes du client (UC2, entité Festival) ; tous les festivals ne proposent pas de repas & décidée \\
 \addlinespace
 \texttt{dat-v1.6} & 26/11/2026 & Écart : les migrations ne sont pas appliquées au démarrage de l'API, il n'existe ni lanceur ni table \texttt{schema\_migrations} & Cause : lanceur non développé, migrations passées à la main. Conséquence : une base sans la migration 002 fait échouer l'API (500). Retour au plan : écrire le lanceur prévu en section 4.2 & écart subi \\
+\addlinespace
 \texttt{dat-v1.7} & 15/12/2026 & VM préparée : Docker rootless 29 installé sous \texttt{mathieu.marty} (Debian 13), linger activé ; port HTTPS 8443 confirmé (\texttt{ip\_unprivileged\_port\_start} = 1024, joignable par VPN). L'hypothèse « linger autorisé » est levée & Mise en place de la VM (issue \#70) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Chaque compte peut changer lui-même son mot de passe : l'hypothèse de l'annexe G est levée, le mot de passe actuel est vérifié et les essais sont limités (429). Session de 2~h confirmée (ADR-006) ; le délai de 15~min reste à confirmer & Accord de l'équipe (issue \#45) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Écart : le code donnait au jeton une durée de 8~h au lieu des 2~h de l'ADR-006 révisé & Cause : constante non mise à jour après la révision du 10/11/2026. Conséquence : un compte désactivé gardait l'accès aux routes non sensibles jusqu'à 8~h. Retour au plan : durée ramenée à 2~h et vérifiée par un test (issue \#45) & écart subi \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Lanceur de migrations écrit : l'API applique au démarrage les migrations manquantes et les note dans \texttt{schema\_migrations}. L'écart noté en \texttt{dat-v1.6} est résolu & Retour au plan de la section 5 (issue \#67) & écart subi (résolu) \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Archivage d'un festival par une étiquette (ADR-017 proposé) : route \texttt{PATCH}, colonne \texttt{est\_archive} (migration 003), indicateur ajouté à la forme publique & Décision de l'équipe du 27/11/2026, codée avant d'être notée ici (issue \#86) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 28/12/2026 & Règles et codes 409 ajoutés : surface et capacité jamais inférieures à ce qui est réservé, taille de table verrouillée ; routes des festivals et des zones précisées (annexe G) & Relecture de cohérence avec le code (issue \#86) & -- \\
+\addlinespace
+\texttt{dat-v1.8} & 29/12/2026 & Écart : le script d'import des données fournies (\texttt{editeur.csv}, \texttt{jeu.csv}, \texttt{typeJeu.csv}), prévu en section 5, n'est pas réalisé & Cause : manque de temps ; l'énoncé ne le demande pas, la priorité va aux besoins du client. Conséquence : l'application n'est pas essayée avec les 307 structures et 1\,445 jeux fournis, seulement avec des données de démonstration. Retour au plan : écrire le script (issue \#68) en écartant les 4 jeux sans éditeur connu, en fusionnant les doublons et en laissant vides les nombres de joueurs à 0 & écart subi \\
+\addlinespace
+\texttt{dat-v1.8} & 29/12/2026 & Section 10 complétée : évolutions décidées et écarts subis depuis la version initiale ; type « correction » retiré de ce journal & Classement demandé par l'énoncé & -- \\
+\addlinespace
+\texttt{dat-v1.8} & 30/12/2026 & Certificat HTTPS auto-signé : l'hypothèse de la section 6 est levée & Let's Encrypt est impossible, la VM n'étant joignable que depuis Polytech ou par VPN (issue \#74) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 30/12/2026 & Statut « Acceptée » rétabli pour les ADR-006, 007, 008 et 012 dans leurs fiches et dans le tableau des décisions, comme dans le registre & Relecture : ces ADR étaient déjà acceptés (issue \#76) & -- \\
 \end{xltabular}}
-Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}). Un écart subi est noté en \texttt{dat-v1.6} (lanceur de migrations) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan.
+Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}, \texttt{dat-v1.8}). Des écarts subis sont notés en \texttt{dat-v1.6} (lanceur de migrations) et en \texttt{dat-v1.8} (durée du jeton, import des données fournies) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan. Un tiret signale une simple mise à jour du document, sans changement de décision. La synthèse est en section~\ref{sec:evolutions}.
 
 \end{document}

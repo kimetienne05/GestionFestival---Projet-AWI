@@ -46,7 +46,7 @@ export interface Festival {
   dateDebut: string; // AAAA-MM-JJ
   dateFin: string;
   creeLe: string; // horodatage ISO : sert à choisir le festival courant par défaut (le dernier créé)
-  estArchive: boolean; // simple étiquette : le festival reste visible et modifiable
+  estArchive: boolean; // étiquette : caché au visiteur, toujours visible et modifiable avec un compte
   zones: ZoneDisponibilite[];
 }
 
@@ -69,6 +69,20 @@ export interface ZoneTarifaire extends ZoneDisponibilite {
   remisePrecommandePct: number;
   dateLimiteRemise: string | null;
   nbReservations: number; // la zone n'est supprimable que sans réservation
+}
+
+/** Zone du plan à créer ou à modifier (POST, PUT /festivals/:id/zones-plan, administrateur). */
+
+export interface NouvelleZonePlan {
+  nom: string;
+  nbTables: number;
+  zoneTarifaireId: number; // zone tarifaire du même festival
+}
+
+/** Zone du plan : emplacement où l'on place les jeux (GET /festivals/:id/zones-plan). */
+
+export interface ZonePlan extends NouvelleZonePlan {
+  id: number;
 }
 
 /**

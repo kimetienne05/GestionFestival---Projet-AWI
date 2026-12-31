@@ -9,8 +9,9 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { creerApp } from '../src/app.js';
+import { DUREE_JETON_HEURES } from '../src/config.js';
 import { creerAuthentifier } from '../src/middlewares/authentifier.js';
 import { exigerNiveau, exigerRole } from '../src/middlewares/droits.js';
 import { gestionErreurs } from '../src/middlewares/gestion-erreurs.js';
@@ -58,6 +59,8 @@ const comptes = [
 
 const depotFactice = {
   trouverParLogin: async (login: string) => comptes.find((c) => c.login === login) ?? null,
+  trouverParId: async (id: number) => comptes.find((c) => c.id === id) ?? null,
+  changerMotDePasse: async () => {}, // testé sur une vraie base : mot-de-passe.test.ts
 };
 
 const authService = creerAuthService(depotFactice, SECRET);
@@ -78,6 +81,16 @@ async function cookiePour(login: string): Promise<string> {
   return `jeton=${jeton}`;
 }
 
+/** Avance l'horloge (Date seulement : supertest a besoin des vrais minuteurs). */
+
+function avancerDe(secondes: number): void {
+  vi.setSystemTime(Date.now() + secondes * 1000);
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 // Connexion
 
 describe('POST /api/v1/auth/connexion', () => {
@@ -97,6 +110,7 @@ describe('POST /api/v1/auth/connexion', () => {
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/SameSite=Strict/);
+    expect(cookie).toMatch(/Max-Age=7200/); // 2 h (ADR-006)
   });
 
   // Même réponse dans les trois cas : on ne révèle pas si le login existe.
@@ -117,6 +131,56 @@ describe('POST /api/v1/auth/connexion', () => {
   });
 });
 
+// Limite des essais de connexion (DAT, section 6)
+
+describe('limite de 10 essais de connexion par minute et par adresse IP', () => {
+  /** Un essai depuis une adresse donnée, lue dans X-Forwarded-For comme derrière nginx. */
+  const essayer = (ip: string, motDePasse: string) =>
+    request(app)
+      .post('/api/v1/auth/connexion')
+      .set('X-Forwarded-For', ip)
+      .send({ login: 'commercial', motDePasse });
+
+  async function epuiserLesEssais(ip: string): Promise<void> {
+    for (let essai = 1; essai <= 10; essai++) {
+      expect((await essayer(ip, 'faux')).status, `essai ${essai}`).toBe(401);
+    }
+  }
+
+  it('refuse le 11e essai (429), même avec le bon mot de passe', async () => {
+    await epuiserLesEssais('203.0.113.1');
+    const rep = await essayer('203.0.113.1', MOT_DE_PASSE);
+    expect(rep.status).toBe(429);
+    expect(rep.body.code).toBe('TROP_DE_TENTATIVES');
+    expect(rep.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('ne bloque pas une autre adresse IP', async () => {
+    await epuiserLesEssais('203.0.113.2');
+    expect((await essayer('203.0.113.2', MOT_DE_PASSE)).status).toBe(429);
+    expect((await essayer('203.0.113.3', MOT_DE_PASSE)).status).toBe(200);
+  });
+
+  it('accepte de nouveau les essais après une minute', async () => {
+    await epuiserLesEssais('203.0.113.4');
+    expect((await essayer('203.0.113.4', MOT_DE_PASSE)).status).toBe(429);
+    avancerDe(61);
+    expect((await essayer('203.0.113.4', MOT_DE_PASSE)).status).toBe(200);
+  });
+});
+
+// Déconnexion
+
+describe('POST /api/v1/auth/deconnexion', () => {
+  it('efface le cookie (204)', async () => {
+    const rep = await request(app)
+      .post('/api/v1/auth/deconnexion')
+      .set('Cookie', await cookiePour('commercial'));
+    expect(rep.status).toBe(204);
+    expect(String(rep.headers['set-cookie'])).toMatch(/^jeton=;.*Expires=Thu, 01 Jan 1970/);
+  });
+});
+
 // Profil du compte connecté
 
 describe('GET /api/v1/auth/moi', () => {
@@ -131,6 +195,19 @@ describe('GET /api/v1/auth/moi', () => {
       .set('Cookie', await cookiePour('tresorier'));
     expect(rep.status).toBe(200);
     expect(rep.body).toEqual({ id: 2, login: 'tresorier', niveau: 1, tresorier: true });
+  });
+
+  it('accepte le jeton jusqu’à la fin de sa durée, puis renvoie 401 JETON_EXPIRE', async () => {
+    const cookie = await cookiePour('commercial');
+    const moi = () => request(app).get('/api/v1/auth/moi').set('Cookie', cookie);
+
+    avancerDe(DUREE_JETON_HEURES * 3600 - 60);
+    expect((await moi()).status).toBe(200);
+
+    avancerDe(61);
+    const rep = await moi();
+    expect(rep.status).toBe(401);
+    expect(rep.body.code).toBe('JETON_EXPIRE');
   });
 });
 
