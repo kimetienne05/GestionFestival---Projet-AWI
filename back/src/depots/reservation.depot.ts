@@ -30,6 +30,8 @@ export interface LigneReservation {
   exposant_se_deplace: boolean;
   animation_par_association: boolean;
   notes: string | null;
+  tables_offertes: number;
+  remise_montant: string;
   validee_le: Date | null;
   cree_le: Date;
   modifiee_le: Date;
@@ -51,6 +53,7 @@ export interface LigneZoneReservee {
 const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom AS exposant_nom,
        v.statut_effectif, v.facturable, to_char(v.reservee_le, 'YYYY-MM-DD') AS reservee_le,
        v.exposant_se_deplace, v.animation_par_association, v.notes,
+       v.tables_offertes, v.remise_montant::text AS remise_montant,
        v.validee_le, v.cree_le, v.modifiee_le
   FROM v_reservation_statut v
   JOIN structure s ON s.id = v.exposant_id`;
@@ -145,8 +148,9 @@ export function creerReservationDepot(db: Executeur) {
     ): Promise<number> {
       const res = await db.query<{ id: number }>(
         `INSERT INTO reservation (festival_id, exposant_id, createur_id, facturable, reservee_le,
-                                  exposant_se_deplace, animation_par_association, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                                  exposant_se_deplace, animation_par_association, notes,
+                                  tables_offertes, remise_montant)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING id`,
         [
           r.festivalId,
@@ -157,19 +161,29 @@ export function creerReservationDepot(db: Executeur) {
           r.exposantSeDeplace,
           r.animationParAssociation,
           r.notes,
+          r.tablesOffertes,
+          r.remiseMontant,
         ],
       );
       return res.rows[0]!.id;
     },
 
-    /** Modifie un dossier, sans ses tables. Validation, statut et remises ne sont pas touchés. */
+    /** Modifie un dossier, sans ses tables. Validation et statut ne sont pas touchés. */
     async modifier(id: number, r: ReservationSaisie): Promise<void> {
       await db.query(
         `UPDATE reservation
             SET reservee_le = $1, exposant_se_deplace = $2, animation_par_association = $3,
-                notes = $4, modifiee_le = now()
-          WHERE id = $5`,
-        [r.reserveeLe, r.exposantSeDeplace, r.animationParAssociation, r.notes, id],
+                notes = $4, tables_offertes = $5, remise_montant = $6, modifiee_le = now()
+          WHERE id = $7`,
+        [
+          r.reserveeLe,
+          r.exposantSeDeplace,
+          r.animationParAssociation,
+          r.notes,
+          r.tablesOffertes,
+          r.remiseMontant,
+          id,
+        ],
       );
     },
 

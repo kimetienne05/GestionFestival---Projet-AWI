@@ -4,6 +4,7 @@ import type { ReservationService } from '../services/reservation.service.js';
 import type {
   FiltreReservations,
   NouvelleReservation,
+  Remises,
   ReservationSaisie,
   TriReservation,
   ZoneSaisie,
@@ -36,6 +37,29 @@ function lireEntier(valeur: unknown, nom: string, max: number): number {
 function lireBooleen(valeur: unknown, nom: string): boolean {
   if (typeof valeur !== 'boolean') throw invalide(`« ${nom} » doit valoir true ou false`);
   return valeur;
+}
+
+/** Remises : « tablesOffertes » ou « remiseMontant », l'autre vaut 0 (pas de cumul, Q19). */
+function lireRemises(c: Record<string, unknown>): Remises {
+  const tablesOffertes = c['tablesOffertes'];
+  if (
+    typeof tablesOffertes !== 'number' ||
+    !Number.isInteger(tablesOffertes) ||
+    tablesOffertes < 0 ||
+    tablesOffertes > TABLES_MAX
+  ) {
+    throw invalide(`« tablesOffertes » doit être un entier entre 0 et ${TABLES_MAX}`);
+  }
+  const remiseMontant = c['remiseMontant'];
+  if (typeof remiseMontant !== 'string' || !/^\d{1,8}(\.\d{1,2})?$/.test(remiseMontant)) {
+    throw invalide('« remiseMontant » doit être un montant comme "50.00" ("0" : pas de remise)');
+  }
+  if (tablesOffertes > 0 && Number(remiseMontant) > 0) {
+    throw invalide(
+      'Les remises ne se cumulent pas : des tables offertes ou un montant, pas les deux',
+    );
+  }
+  return { tablesOffertes, remiseMontant };
 }
 
 /** Notes : texte ou null ; un texte vide donne null. PostgreSQL refuse le caractère nul. */
@@ -91,6 +115,7 @@ export function lireReservation(corps: unknown): ReservationSaisie {
     exposantSeDeplace: lireBooleen(c['exposantSeDeplace'], 'exposantSeDeplace'),
     animationParAssociation: lireBooleen(c['animationParAssociation'], 'animationParAssociation'),
     notes: lireNotes(c['notes']),
+    ...lireRemises(c),
   };
 }
 
@@ -106,6 +131,8 @@ export function lireNouvelleReservation(corps: unknown): NouvelleReservation {
       exposantSeDeplace: false,
       animationParAssociation: false,
       notes: null,
+      tablesOffertes: 0,
+      remiseMontant: '0',
       ...c,
     }),
   };

@@ -32,7 +32,7 @@ export interface Remises {
 }
 
 /** Ce que le commercial peut modifier (PUT). Statut et repas ont leurs propres routes. */
-export interface ReservationSaisie {
+export interface ReservationSaisie extends Remises {
   zones: ZoneSaisie[];
   /** Date de réservation, AAAA-MM-JJ : elle donne droit au prix de précommande. */
   reserveeLe: string | null;
@@ -67,7 +67,7 @@ export interface PrixReservation {
 }
 
 /** Forme complète : commercial, administrateur et trésorier seulement (ADR-002). */
-export interface ReservationComplete {
+export interface ReservationComplete extends Remises {
   id: number;
   festivalId: number;
   exposant: { id: number; nom: string };

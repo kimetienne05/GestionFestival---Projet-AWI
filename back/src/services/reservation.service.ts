@@ -20,7 +20,7 @@ import type {
   ZoneSaisie,
 } from '../types/reservation.types.js';
 import { tablesPourSurface } from './festival.service.js';
-import { calculerPrix } from './prix-reservation.service.js';
+import { calculerPrix, enCentimes, enMontant } from './prix-reservation.service.js';
 
 const SANS_TABLES: readonly string[] = STATUTS_SANS_TABLES;
 
@@ -142,6 +142,8 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     exposantSeDeplace: r.exposant_se_deplace,
     animationParAssociation: r.animation_par_association,
     notes: r.notes,
+    tablesOffertes: r.tables_offertes,
+    remiseMontant: r.remise_montant,
     valideeLe: r.validee_le,
     creeLe: r.cree_le,
     modifieeLe: r.modifiee_le,
@@ -156,8 +158,22 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
       })),
       r.reservee_le,
       r.facturable,
+      { tablesOffertes: r.tables_offertes, remiseMontant: r.remise_montant },
     ),
   };
+}
+
+/** Refuse (400) une remise plus grande que ce qui est réservé : sans doute une faute de frappe. */
+function verifierRemises(r: ReservationComplete): ReservationComplete {
+  const nbTables = somme(r.zones, (z) => z.nbTables);
+  if (r.tablesOffertes > nbTables) {
+    throw invalide(`Tables offertes : ${r.tablesOffertes}, mais ${nbTables} réservée(s)`);
+  }
+  const prix = enCentimes(r.prix.tables) + enCentimes(r.prix.repas);
+  if (enCentimes(r.remiseMontant) > prix) {
+    throw invalide(`La remise (${r.remiseMontant} €) dépasse le prix (${enMontant(prix)} €)`);
+  }
+  return r;
 }
 
 /** Règles métier des réservations ; ne connaît rien de HTTP (ADR-005). */
@@ -244,7 +260,7 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         // L'association se réserve des espaces sans les payer (BF7).
         const id = await ecriture.inserer(r, createurId, !exposant.est_association);
         await enregistrerZones(client, r.festivalId, id, r.zones);
-        return trouver(id, ecriture);
+        return verifierRemises(await trouver(id, ecriture));
       });
     },
 
@@ -257,7 +273,7 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
 
         await enregistrerZones(client, festivalId, id, r.zones);
         await ecriture.modifier(id, r);
-        return trouver(id, ecriture);
+        return verifierRemises(await trouver(id, ecriture));
       });
     },
   };
