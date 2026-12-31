@@ -139,8 +139,13 @@ describe('contrôle de capacité', () => {
       await modifierZones(LUNE, [demande(HALL, 60)]);
       await base.query('UPDATE reservation SET statut = $1 WHERE id = $2', [statut, LUNE]);
       await modifierZones(PHARE, [demande(HALL, 60)]);
-      // Ses anciennes tables ne lui donnent plus de priorité : elles sont à quelqu'un d'autre.
-      expect((await erreurDe(modifierZones(LUNE, [demande(HALL, 60)]))).statut).toBe(409);
+      // Le dossier reste modifiable : il n'occupe plus de tables.
+      await modifierZones(LUNE, [demande(HALL, 60)]);
+      // Ses anciennes tables ne lui donnent plus de priorité : le réactiver serait refusé.
+      const reactivation = transaction((c) =>
+        verifierCapacite(c, 1, LUNE, [{ ...demande(HALL, 60), surfaceM2: null }]),
+      );
+      expect((await erreurDe(reactivation)).statut).toBe(409);
     },
   );
 

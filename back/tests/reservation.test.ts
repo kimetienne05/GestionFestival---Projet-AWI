@@ -263,6 +263,33 @@ describe('PUT /reservations/:id', () => {
     expect((await lire(`/${body.id}`)).body).toEqual(body);
   });
 
+  it.each(['annulee', 'sera_absent'])(
+    'réservation « %s » : reste modifiable même si ses tables ont été reprises',
+    async (statut) => {
+      const zones = [{ zoneId: mezzanine, nbTables: 3 }];
+      const { body } = await creer({ festivalId: festival, exposantId: phare, zones });
+      await base.query('UPDATE reservation SET statut = $1 WHERE id = $2', [statut, body.id]);
+      const repreneur = await idDe(
+        'INSERT INTO structure (nom, est_exposant) VALUES ($1, TRUE) RETURNING id',
+        `Repreneur ${statut}`,
+      );
+      const reprise = await creer({ festivalId: festival, exposantId: repreneur, zones });
+      expect(reprise.status).toBe(201);
+
+      const res = await modifier(body.id, { ...CONTENU, zones, notes: 'malade' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ statut, notes: 'malade', zones });
+
+      // Une zone inconnue reste refusée.
+      const inconnue = await modifier(body.id, {
+        ...CONTENU,
+        zones: [{ zoneId: 99999, nbTables: 1 }],
+      });
+      expect(inconnue.status).toBe(400);
+      await base.query('DELETE FROM reservation WHERE id = $1', [reprise.body.id]);
+    },
+  );
+
   it.each(Object.keys(CONTENU))('refuse (400) si « %s » manque', async (champ) => {
     const { body } = await creer({ festivalId: festival, exposantId: phare });
     const res = await modifier(body.id, { ...CONTENU, [champ]: undefined });

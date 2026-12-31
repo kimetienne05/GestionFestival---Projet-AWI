@@ -1,6 +1,6 @@
 import type { Executeur } from '../db/pool.js';
 import type { Transactionneur } from '../db/transaction.js';
-import { creerFestivalDepot } from '../depots/festival.depot.js';
+import { creerFestivalDepot, STATUTS_SANS_TABLES } from '../depots/festival.depot.js';
 import {
   creerReservationDepot,
   type LigneOccupation,
@@ -21,6 +21,8 @@ import type {
 } from '../types/reservation.types.js';
 import { tablesPourSurface } from './festival.service.js';
 import { calculerPrix } from './prix-reservation.service.js';
+
+const SANS_TABLES: readonly string[] = STATUTS_SANS_TABLES;
 
 function invalide(message: string): ErreurMetier {
   return new ErreurMetier(400, 'DONNEES_INVALIDES', message);
@@ -70,6 +72,25 @@ function messageDepassement({ zones, festival }: DetailsCapacite): string {
   return `Plus assez de tables : ${manques.join(', ')}`;
 }
 
+/** Verrouille le festival puis les zones demandées (ADR-008) ; 400 si une zone n'est pas du festival. */
+async function verrouillerZonesDemandees(
+  client: Executeur,
+  festivalId: number,
+  demandes: DemandeZone[],
+): Promise<void> {
+  if (!(await creerFestivalDepot(client).verrouillerFestival(festivalId))) {
+    throw new ErreurIntrouvable('Festival introuvable');
+  }
+  const trouvees = await creerReservationDepot(client).verrouillerZones(
+    festivalId,
+    demandes.map((d) => d.zoneId),
+  );
+  const inconnue = demandes.find((d) => !trouvees.includes(d.zoneId));
+  if (inconnue) {
+    throw invalide(`La zone tarifaire ${inconnue.zoneId} n'existe pas dans ce festival`);
+  }
+}
+
 /**
  * Verrouille le festival puis les zones demandées, recompte les tables libres et refuse (409)
  * un dépassement (ADR-008). À appeler dans une transaction, AVANT toute écriture : les verrous
@@ -82,20 +103,9 @@ export async function verifierCapacite(
   reservationId: number | null,
   demandes: DemandeZone[],
 ): Promise<void> {
+  await verrouillerZonesDemandees(client, festivalId, demandes);
+
   const depot = creerReservationDepot(client);
-
-  if (!(await creerFestivalDepot(client).verrouillerFestival(festivalId))) {
-    throw new ErreurIntrouvable('Festival introuvable');
-  }
-  const trouvees = await depot.verrouillerZones(
-    festivalId,
-    demandes.map((d) => d.zoneId),
-  );
-  const inconnue = demandes.find((d) => !trouvees.includes(d.zoneId));
-  if (inconnue) {
-    throw invalide(`La zone tarifaire ${inconnue.zoneId} n'existe pas dans ce festival`);
-  }
-
   const depassement = chercherDepassement(
     demandes,
     await depot.listerOccupation(festivalId, reservationId),
@@ -161,6 +171,9 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
   /**
    * Convertit, vérifie la place, puis enregistre les tables. Le festival est verrouillé avant de
    * lire sa taille de table : elle ne peut pas changer entre la conversion et l'enregistrement.
+   *
+   * Une réservation annulée ou absente n'occupe aucune table : sa place n'est pas vérifiée ici.
+   * Elle doit l'être quand la réservation redevient active (`verifierCapacite`, avant le changement).
    */
   async function enregistrerZones(
     client: Executeur,
@@ -174,8 +187,16 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
     if (!parametres) throw new ErreurIntrouvable('Festival introuvable');
 
     const demandes = enTables(zones, Number(parametres.taille_table_m2));
-    await verifierCapacite(client, festivalId, reservationId, demandes);
-    await creerReservationDepot(client).remplacerZones(reservationId, demandes);
+    const ecriture = creerReservationDepot(client);
+    const reservation = await ecriture.trouverParId(reservationId);
+    if (!reservation) throw new ErreurIntrouvable('Réservation introuvable');
+
+    if (SANS_TABLES.includes(reservation.statut_effectif)) {
+      await verrouillerZonesDemandees(client, festivalId, demandes);
+    } else {
+      await verifierCapacite(client, festivalId, reservationId, demandes);
+    }
+    await ecriture.remplacerZones(reservationId, demandes);
   }
 
   return {
