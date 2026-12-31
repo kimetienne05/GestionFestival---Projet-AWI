@@ -42,6 +42,18 @@ describe('calculerPrix', () => {
     expect(calculerPrix([zone], reserveeLe, true).total).toBe(total);
   });
 
+  it.each([
+    ['1 table offerte : la moins chère', { tablesOffertes: 1, remiseMontant: '0' }, '120.00'],
+    ['4 tables offertes, sur 2 zones', { tablesOffertes: 4, remiseMontant: '0' }, '510.00'],
+    ['montant sur le total', { tablesOffertes: 0, remiseMontant: '50.50' }, '50.50'],
+    ['jamais plus que le prix', { tablesOffertes: 0, remiseMontant: '999' }, '660.00'],
+  ])('remise : %s, sans la précommande', (_cas, remises, remise) => {
+    // Prix sans précommande : 3 × 120 + 2 × 150 = 660 €.
+    const prix = calculerPrix([MEZZANINE, HALL], '2026-12-01', true, remises);
+    expect(prix).toMatchObject({ tables: '660.00', remise });
+    expect(Number(prix.total)).toBe(660 - Number(remise));
+  });
+
   it('arrondit au centime le prix d’une table, sans erreur de flottant', () => {
     const zone = { ...HALL, nbTables: 3, prixTable: '0.35', remisePrecommandePct: '12.50' };
     // 0,35 € - 12,5 % = 0,30625 €, arrondi à 0,31 € ; puis 3 tables.
