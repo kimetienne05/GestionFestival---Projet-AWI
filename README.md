@@ -104,6 +104,14 @@ L'application est déployée sur la VM du groupe (`162.38.111.31`), joignable de
 
   Cet administrateur crée ensuite les autres comptes depuis l'application.
 
+- Certificat HTTPS : nginx lit `certificat.pem` et `cle.pem` dans le volume `certs`, et ne démarre pas sans eux. Pour en créer un auto-signé, valable un an :
+
+  ```bash
+  docker run --rm -v festival-prod_certs:/certs alpine/openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+    -subj "/CN=162.38.111.31" -addext "subjectAltName=IP:162.38.111.31" \
+    -keyout /certs/cle.pem -out /certs/certificat.pem
+  ```
+
 Le détail est dans les sections 7 et 8 du DAT.
 
 ## Organisation du dépôt
