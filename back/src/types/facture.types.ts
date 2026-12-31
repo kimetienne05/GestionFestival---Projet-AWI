@@ -23,6 +23,10 @@ export interface Facture {
   type: TypePiece;
   numero: string;
   reservationId: number;
+  /** Avoir : la facture qu'il annule. Facture : null. */
+  avoirDeId: number | null;
+  /** Facture de correction : la facture annulée qu'elle remplace, sinon null. */
+  remplaceId: number | null;
   /** Coordonnées de l'exposant au moment de l'émission. */
   exposant: { nom: string; adresse: string | null };
   lignes: LigneFacture[];
@@ -31,4 +35,17 @@ export interface Facture {
   emiseLe: Date;
   annuleeLe: Date | null;
   rembourseeLe: Date | null;
+}
+
+/** Pièces d'une réservation et ce qu'il reste à payer (négatif : à rembourser à l'exposant). */
+export interface FacturesReservation {
+  elements: Facture[];
+  total: number;
+  resteAPayer: string;
+}
+
+/** Résultat d'une annulation : la facture, avec son nouveau statut, et l'avoir qui l'annule. */
+export interface Annulation {
+  facture: Facture;
+  avoir: Facture;
 }
