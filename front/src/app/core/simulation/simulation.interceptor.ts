@@ -321,6 +321,14 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   if (method === 'GET' && url === '/api/v1/auth/moi') {
     return connecte ? ok(connecte) : erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
   }
+  if (method === 'PATCH' && url === '/api/v1/auth/moi/mot-de-passe') {
+    const compte = COMPTES.find((c) => c.id === connecte?.id);
+    if (!compte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
+    if (compte.motDePasse !== corps['motDePasseActuel'])
+      return erreur(401, 'IDENTIFIANTS_INVALIDES', 'Mot de passe actuel incorrect');
+    compte.motDePasse = String(corps['nouveauMotDePasse']);
+    return ok(null, 204);
+  }
   if (method === 'POST' && url === '/api/v1/auth/deconnexion') {
     connecte = null;
     return ok(null, 204);

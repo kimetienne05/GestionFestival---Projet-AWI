@@ -1,0 +1,94 @@
+<section class="mx-auto max-w-xl px-4 pt-12 pb-20 sm:px-8">
+  <h1 class="font-titre text-4xl font-extrabold tracking-tight">Changer mon mot de passe</h1>
+  <p class="mt-3 text-lg text-nuit-600">
+    Compte <strong class="text-nuit-900">{{ session.profil()?.login }}</strong>
+  </p>
+
+  <form
+    [formGroup]="formulaire"
+    (ngSubmit)="enregistrer()"
+    novalidate
+    class="mt-8 flex flex-col gap-6"
+  >
+    <div class="flex flex-col gap-5 rounded-2xl border border-trait bg-white p-6">
+      <!-- Identifiant caché : le gestionnaire de mots de passe sait quel compte mettre à jour -->
+      <input
+        type="text"
+        autocomplete="username"
+        [value]="session.profil()?.login ?? ''"
+        readonly
+        hidden
+      />
+      <div class="flex flex-col gap-2">
+        <label for="actuel" class="etiquette">Mot de passe actuel</label>
+        <input
+          id="actuel"
+          type="password"
+          formControlName="actuel"
+          autocomplete="current-password"
+          class="champ-saisie"
+          [attr.aria-invalid]="invalide('actuel')"
+          [attr.aria-describedby]="invalide('actuel') ? 'actuel-erreur' : null"
+        />
+        @if (invalide('actuel')) {
+          <p id="actuel-erreur" class="message-champ">Saisissez votre mot de passe actuel.</p>
+        }
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="nouveau" class="etiquette">Nouveau mot de passe</label>
+        <input
+          id="nouveau"
+          type="password"
+          formControlName="nouveau"
+          autocomplete="new-password"
+          class="champ-saisie"
+          [attr.aria-invalid]="invalide('nouveau')"
+          [attr.aria-describedby]="invalide('nouveau') ? 'nouveau-erreur' : 'nouveau-aide'"
+        />
+        @if (invalide('nouveau')) {
+          <p id="nouveau-erreur" class="message-champ">
+            Saisissez un mot de passe de 12 caractères au moins (72 au plus, moins avec des
+            accents).
+          </p>
+        } @else {
+          <p id="nouveau-aide" class="text-[15px] text-nuit-600">12 caractères au moins.</p>
+        }
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="confirmation" class="etiquette">Confirmer le nouveau mot de passe</label>
+        <input
+          id="confirmation"
+          type="password"
+          formControlName="confirmation"
+          autocomplete="new-password"
+          class="champ-saisie"
+          [attr.aria-invalid]="invalide('confirmation')"
+          [attr.aria-describedby]="invalide('confirmation') ? 'confirmation-erreur' : null"
+        />
+        @if (invalide('confirmation')) {
+          <p id="confirmation-erreur" class="message-champ">
+            Saisissez le même nouveau mot de passe.
+          </p>
+        }
+      </div>
+    </div>
+
+    @if (reussite()) {
+      <p role="status" class="rounded-xl bg-menthe-100 px-4 py-3 font-semibold">
+        Votre mot de passe a été changé.
+      </p>
+    }
+    @if (erreur(); as message) {
+      <p role="alert" class="rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700">
+        {{ message }}
+      </p>
+    }
+
+    <div class="flex flex-wrap items-center gap-4">
+      <button type="submit" class="bouton" [disabled]="envoi()">
+        {{ envoi() ? 'Enregistrement…' : 'Changer le mot de passe' }}
+      </button>
+      <a routerLink="/festivals" class="bouton-annuler">Annuler</a>
+    </div>
+  </form>
+</section>

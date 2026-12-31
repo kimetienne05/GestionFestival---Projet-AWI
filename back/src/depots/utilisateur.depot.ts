@@ -61,6 +61,13 @@ export function creerUtilisateurDepot(db: Executeur) {
       );
       return res.rows[0]!.id;
     },
+
+    async changerMotDePasse(id: number, motDePasseHash: string): Promise<void> {
+      await db.query('UPDATE utilisateur SET mot_de_passe_hash = $2 WHERE id = $1', [
+        id,
+        motDePasseHash,
+      ]);
+    },
   };
 }
 
