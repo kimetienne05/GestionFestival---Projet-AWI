@@ -89,4 +89,16 @@ describe('ChangerMotDePasse', () => {
       .flush({ code: 'JETON_EXPIRE', message: '' }, { status: 401, statusText: '' });
     expect(naviguer).toHaveBeenCalledWith(['/connexion'], expect.anything());
   });
+
+  it('a un œil par champ, qui n’affiche que le sien', async () => {
+    const { fixture, element } = await creer();
+    const type = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!.type;
+    element.querySelector<HTMLButtonElement>('button[aria-controls="nouveau"]')!.click();
+    await fixture.whenStable();
+    expect(['actuel', 'nouveau', 'confirmation'].map(type)).toEqual([
+      'password',
+      'text',
+      'password',
+    ]);
+  });
 });

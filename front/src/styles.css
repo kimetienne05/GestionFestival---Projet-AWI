@@ -92,6 +92,11 @@
   }
 }
 
+/* Edge ajoute son propre œil aux mots de passe : on garde seulement le nôtre */
+::-ms-reveal {
+  display: none;
+}
+
 /* Champ de formulaire : bord lisible (3,7:1), focus lagon, erreur tomate */
 .champ-saisie {
   @apply w-full rounded-[10px] border-2 border-bord-champ bg-white px-4 py-2.5 text-[17px] text-nuit-900

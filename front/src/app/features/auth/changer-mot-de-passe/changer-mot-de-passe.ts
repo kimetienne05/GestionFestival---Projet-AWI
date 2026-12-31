@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { ErreurApi } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
+import { OeilMotDePasse } from '../../../shared/oeil-mot-de-passe/oeil-mot-de-passe';
 
 /** bcrypt ignore ce qui dépasse 72 octets : même limite que l'API. */
 function auPlus72Octets(ctrl: AbstractControl): ValidationErrors | null {
@@ -31,7 +32,7 @@ const MESSAGES: Record<string, string> = {
 
 /** Changement de son propre mot de passe, ouvert à tout compte connecté. */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, OeilMotDePasse, RouterLink],
   templateUrl: './changer-mot-de-passe.html',
 })
 export class ChangerMotDePasse {
