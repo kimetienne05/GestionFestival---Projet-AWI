@@ -1,4 +1,4 @@
-# Developpement (DAT section 7). Prod : docker-compose.prod.yml a ecrire plus tard (#81).
+# Developpement (DAT section 7). Production : docker-compose.prod.yml.
 # Healthchecks portés par les Dockerfiles (db, api) ; un compose peut surcharger leurs chiffres si besoin.
 # Pas de « restart » en dev : les conteneurs tournent seulement entre « docker compose up » et « down ».
 name: festival

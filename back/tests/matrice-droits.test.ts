@@ -40,6 +40,8 @@ const ROLES: Role[] = ['visiteur', ...CONNECTES];
 const PUBLIC: readonly Role[] = ROLES;
 const TOUT_COMPTE: readonly Role[] = CONNECTES;
 const ADMIN: readonly Role[] = ['admin'];
+const COMMERCIAL: readonly Role[] = ['commercial', 'admin'];
+const COMMERCIAL_OU_TRESORIER: readonly Role[] = [...COMMERCIAL, 'tresorier'];
 
 type Methode = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -54,6 +56,7 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['post', '/api/v1/auth/connexion', PUBLIC],
   ['post', '/api/v1/auth/deconnexion', PUBLIC],
   ['get', '/api/v1/auth/moi', TOUT_COMPTE],
+  ['patch', '/api/v1/auth/moi/mot-de-passe', TOUT_COMPTE],
 
   // Festivals et zones tarifaires : lecture publique (annexe G), écriture par l'administrateur.
   ['get', '/api/v1/festivals', PUBLIC],
@@ -61,10 +64,23 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/festivals/:id', PUBLIC],
   ['put', '/api/v1/festivals/:id', ADMIN],
   ['patch', '/api/v1/festivals/:id/archivage', ADMIN],
+  ['delete', '/api/v1/festivals/:id', ADMIN],
   ['get', '/api/v1/festivals/:id/zones-tarifaires', PUBLIC],
   ['post', '/api/v1/festivals/:id/zones-tarifaires', ADMIN],
   ['put', '/api/v1/festivals/:id/zones-tarifaires/:zoneId', ADMIN],
   ['delete', '/api/v1/festivals/:id/zones-tarifaires/:zoneId', ADMIN],
+
+  // Zones du plan : lecture publique, écriture par l'administrateur.
+  ['get', '/api/v1/festivals/:id/zones-plan', PUBLIC],
+  ['post', '/api/v1/festivals/:id/zones-plan', ADMIN],
+  ['put', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
+  ['delete', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
+
+  // Contacts d'une structure : lecture par le commercial et le trésorier, écriture par le commercial.
+  ['get', '/api/v1/structures/:id/contacts', COMMERCIAL_OU_TRESORIER],
+  ['post', '/api/v1/structures/:id/contacts', COMMERCIAL],
+  ['put', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
+  ['delete', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)
