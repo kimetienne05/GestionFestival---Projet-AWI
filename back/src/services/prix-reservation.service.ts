@@ -1,4 +1,4 @@
-import type { LignePrix, PrixReservation } from '../types/reservation.types.js';
+import type { LignePrix, PrixReservation, Remises } from '../types/reservation.types.js';
 
 /** Zone réservée, avec ce qu'il faut pour calculer son prix. */
 export interface ZoneAPayer {
@@ -11,11 +11,11 @@ export interface ZoneAPayer {
 }
 
 /** "120.50" donne 12050. Tout se calcule en centimes entiers, sans erreur d'arrondi. */
-function enCentimes(montant: string): number {
+export function enCentimes(montant: string): number {
   return Math.round(Number(montant) * 100);
 }
 
-function enMontant(centimes: number): string {
+export function enMontant(centimes: number): string {
   return (centimes / 100).toFixed(2);
 }
 
@@ -33,19 +33,43 @@ function prixUnitaire(zone: ZoneAPayer, reserveeLe: string | null): number {
   return Math.round((prix * (10_000 - centiemesDePourcent)) / 10_000);
 }
 
+const SANS_REMISE: Remises = { tablesOffertes: 0, remiseMontant: '0' };
+
+/** Valeur des tables offertes, en centimes : les moins chères de la réservation. */
+function valeurTablesOffertes(
+  zones: { nbTables: number; unitaire: number }[],
+  tablesOffertes: number,
+): number {
+  let reste = tablesOffertes;
+  let valeur = 0;
+  for (const z of [...zones].sort((a, b) => a.unitaire - b.unitaire)) {
+    const offertes = Math.min(reste, z.nbTables);
+    valeur += offertes * z.unitaire;
+    reste -= offertes;
+  }
+  return valeur;
+}
+
 /**
- * Prix d'une réservation : somme sur les zones de (tables × prix de la table).
- * Les repas (#60) et les remises (#29) s'ajouteront ici ; ils valent 0 en attendant.
+ * Prix d'une réservation : somme sur les zones de (tables × prix de la table), moins la remise.
+ * Pas de cumul (Q19) : une remise du commercial remplace le prix de précommande
+ * [à confirmer avec le client : la précommande est-elle aussi exclusive des deux autres ?].
+ * Les repas (#60) s'ajouteront ici ; ils valent 0 en attendant.
  * Une réservation non facturable (l'association) coûte 0.
  */
 export function calculerPrix(
   zones: ZoneAPayer[],
   reserveeLe: string | null,
   facturable: boolean,
+  remises: Remises = SANS_REMISE,
 ): PrixReservation {
+  const remiseMontant = enCentimes(remises.remiseMontant);
+  const datePrecommande = remises.tablesOffertes > 0 || remiseMontant > 0 ? null : reserveeLe;
+  const unitaires = zones.map((z) => (facturable ? prixUnitaire(z, datePrecommande) : 0));
+
   let tables = 0;
-  const lignes: LignePrix[] = zones.map((zone) => {
-    const unitaire = facturable ? prixUnitaire(zone, reserveeLe) : 0;
+  const lignes: LignePrix[] = zones.map((zone, rang) => {
+    const unitaire = unitaires[rang]!;
     const montant = unitaire * zone.nbTables;
     tables += montant;
     return {
@@ -57,11 +81,18 @@ export function calculerPrix(
     };
   });
 
+  const offertes = valeurTablesOffertes(
+    zones.map((z, rang) => ({ nbTables: z.nbTables, unitaire: unitaires[rang]! })),
+    remises.tablesOffertes,
+  );
+  // Jamais plus que le prix, même si le prix d'une zone a baissé depuis la saisie de la remise.
+  const remise = Math.min(offertes + remiseMontant, tables);
+
   return {
     lignes,
     tables: enMontant(tables),
     repas: enMontant(0),
-    remise: enMontant(0),
-    total: enMontant(tables),
+    remise: enMontant(remise),
+    total: enMontant(tables - remise),
   };
 }

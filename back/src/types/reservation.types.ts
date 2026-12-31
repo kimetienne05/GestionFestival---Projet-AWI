@@ -24,7 +24,14 @@ export interface DetailsCapacite {
 export type ZoneSaisie =
   { zoneId: number; nbTables: number } | { zoneId: number; surfaceM2: string };
 
-/** Ce que le commercial peut modifier (PUT). Statut, remises et repas ont leurs propres routes. */
+/** Remises accordées par le commercial : l'une ou l'autre, jamais les deux (pas de cumul, Q19). */
+export interface Remises {
+  tablesOffertes: number;
+  /** Montant retiré du total, en chaîne décimale. */
+  remiseMontant: string;
+}
+
+/** Ce que le commercial peut modifier (PUT). Statut et repas ont leurs propres routes. */
 export interface ReservationSaisie {
   zones: ZoneSaisie[];
   /** Date de réservation, AAAA-MM-JJ : elle donne droit au prix de précommande. */
@@ -54,6 +61,7 @@ export interface PrixReservation {
   lignes: LignePrix[];
   tables: string;
   repas: string;
+  /** Montant déduit : tables offertes ou remise sur le total. La précommande est déjà dans les lignes. */
   remise: string;
   total: string;
 }
