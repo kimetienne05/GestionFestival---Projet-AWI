@@ -2,6 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Festival } from '../../core/models/api.types';
 import { CarteFestival } from './carte-festival';
 
@@ -94,6 +95,36 @@ describe('CarteFestival', () => {
     expect(bouton?.getAttribute('aria-label')).toBe('Gérer le festival Festival du Jeu 2027');
     bouton?.click();
     expect(choix).toEqual([3]);
+  });
+
+  it('mène le visiteur à la page du festival, et marque un festival passé « Terminé »', async () => {
+    TestBed.configureTestingModule({
+      imports: [CarteFestival],
+      providers: [{ provide: LOCALE_ID, useValue: 'fr' }, provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(CarteFestival);
+    const element = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('festival', {
+      ...FESTIVAL,
+      dateDebut: '2999-03-12',
+      dateFin: '2999-03-14',
+    });
+    fixture.componentRef.setInput('consultable', true);
+    await fixture.whenStable();
+    expect(element.querySelector('[data-test="consulter"]')?.getAttribute('href')).toBe(
+      '/festivals/3',
+    );
+    expect(element.querySelector('[data-test="termine"]')).toBeNull();
+    expect(element.querySelector('[data-test="total"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('festival', {
+      ...FESTIVAL,
+      dateDebut: '2020-03-12',
+      dateFin: '2020-03-14',
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('[data-test="termine"]')).not.toBeNull();
+    expect(element.querySelector('[data-test="total"]')).toBeNull();
   });
 
   it('ne propose de gérer le festival qu’à un compte connecté', async () => {

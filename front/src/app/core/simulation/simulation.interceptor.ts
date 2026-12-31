@@ -14,6 +14,7 @@ import {
   Niveau,
   Profil,
   Structure,
+  ZonePlan,
   ZoneTarifaire,
 } from '../models/api.types';
 
@@ -227,6 +228,20 @@ for (const f of FESTIVALS) {
   }
 }
 
+/** Zones du plan par festival ; des jeux sont placés dans la première (suppression refusée). */
+const ZONES_PLAN = new Map<number, ZonePlan[]>([
+  [
+    3,
+    [
+      { id: 1, nom: 'Hall A', nbTables: 60, zoneTarifaireId: 7 },
+      { id: 2, nom: 'Hall B', nbTables: 60, zoneTarifaireId: 7 },
+      { id: 3, nom: 'Mezzanine', nbTables: 40, zoneTarifaireId: 8 },
+      { id: 4, nom: 'Coin des petits', nbTables: 30, zoneTarifaireId: 9 },
+    ],
+  ],
+]);
+const ZONE_PLAN_OCCUPEE = 1;
+
 /** Paramètres des festivals (détail réservé aux comptes connectés). */
 const PARAMETRES_PAR_DEFAUT = {
   surfaceTotaleM2: 3000,
@@ -332,12 +347,22 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   if (method === 'GET' && url === '/api/v1/auth/moi') {
     return connecte ? ok(connecte) : erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
   }
+  if (method === 'PATCH' && url === '/api/v1/auth/moi/mot-de-passe') {
+    const compte = COMPTES.find((c) => c.id === connecte?.id);
+    if (!compte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
+    if (compte.motDePasse !== corps['motDePasseActuel'])
+      return erreur(401, 'IDENTIFIANTS_INVALIDES', 'Mot de passe actuel incorrect');
+    compte.motDePasse = String(corps['nouveauMotDePasse']);
+    return ok(null, 204);
+  }
   if (method === 'POST' && url === '/api/v1/auth/deconnexion') {
     connecte = null;
     return ok(null, 204);
   }
   if (method === 'GET' && url === '/api/v1/festivals') {
-    const liste: Liste<Festival> = { elements: FESTIVALS, total: FESTIVALS.length };
+    // Comme l'API : le visiteur ne voit pas les festivals archivés.
+    const visibles = FESTIVALS.filter((f) => connecte || !f.estArchive);
+    const liste: Liste<Festival> = { elements: visibles, total: visibles.length };
     return ok(liste);
   }
 
@@ -385,7 +410,8 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
   const routeFestival = /^\/api\/v1\/festivals\/(\d+)$/.exec(url);
   if (routeFestival) {
     const festival = FESTIVALS.find((f) => f.id === Number(routeFestival[1]));
-    if (!festival) return erreur(404, 'INTROUVABLE', 'Festival introuvable');
+    if (!festival || (festival.estArchive && !connecte))
+      return erreur(404, 'INTROUVABLE', 'Festival introuvable');
     const parametres = PARAMETRES.get(festival.id) ?? PARAMETRES_PAR_DEFAUT;
     if (method === 'GET') return ok(connecte ? { ...festival, ...parametres } : festival);
     if (method === 'PUT') {
@@ -433,6 +459,18 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       const detail: FestivalDetaille = { ...festival, ...modifies };
       return ok(detail);
     }
+    if (method === 'DELETE') {
+      if (connecte?.niveau !== 5) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
+      if (festival.zones.some((z) => (DETAILS.get(z.id)?.nbReservations ?? 0) > 0)) {
+        return erreur(
+          409,
+          'FESTIVAL_RESERVE',
+          'Ce festival a des dossiers de réservation : il ne peut pas être supprimé',
+        );
+      }
+      FESTIVALS.splice(FESTIVALS.indexOf(festival), 1);
+      return ok(null, 204);
+    }
   }
 
   const routeArchivage = /^\/api\/v1\/festivals\/(\d+)\/archivage$/.exec(url);
@@ -451,10 +489,55 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     return ok(detail);
   }
 
+  const routePlan = /^\/api\/v1\/festivals\/(\d+)\/zones-plan(?:\/(\d+))?$/.exec(url);
+  if (routePlan) {
+    const festival = FESTIVALS.find((f) => f.id === Number(routePlan[1]));
+    if (!festival) return erreur(404, 'INTROUVABLE', 'Festival introuvable');
+    const zones = ZONES_PLAN.get(festival.id) ?? [];
+    const zoneId = routePlan[2] ? Number(routePlan[2]) : null;
+    if (method === 'GET' && zoneId === null) return ok([...zones]);
+    if (!connecte) return erreur(401, 'NON_AUTHENTIFIE', 'Authentification requise');
+    if (connecte.niveau !== 5) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
+    if (zoneId !== null && !zones.some((z) => z.id === zoneId)) {
+      return erreur(404, 'INTROUVABLE', 'Zone du plan introuvable');
+    }
+    if (method === 'DELETE' && zoneId !== null) {
+      if (zoneId === ZONE_PLAN_OCCUPEE) {
+        return erreur(409, 'ZONE_OCCUPEE', 'Des jeux sont placés dans cette zone du plan');
+      }
+      ZONES_PLAN.set(
+        festival.id,
+        zones.filter((z) => z.id !== zoneId),
+      );
+      return ok(null, 204);
+    }
+    if ((method === 'POST' && zoneId === null) || (method === 'PUT' && zoneId !== null)) {
+      const saisie = {
+        nom: String(corps['nom']),
+        nbTables: Number(corps['nbTables']),
+        zoneTarifaireId: Number(corps['zoneTarifaireId']),
+      };
+      if (!festival.zones.some((z) => z.id === saisie.zoneTarifaireId)) {
+        return erreur(400, 'DONNEES_INVALIDES', 'La zone tarifaire doit être celle du festival');
+      }
+      if (zones.some((z) => z.id !== zoneId && z.nom === saisie.nom)) {
+        return erreur(409, 'NOM_DEJA_UTILISE', `Une zone du plan s'appelle déjà « ${saisie.nom} »`);
+      }
+      const id = zoneId ?? Math.max(0, ...[...ZONES_PLAN.values()].flat().map((z) => z.id)) + 1;
+      const zone: ZonePlan = { id, ...saisie };
+      ZONES_PLAN.set(
+        festival.id,
+        zoneId === null ? [...zones, zone] : zones.map((z) => (z.id === zoneId ? zone : z)),
+      );
+      return ok(zone, zoneId === null ? 201 : 200);
+    }
+  }
+
   const routeZones = /^\/api\/v1\/festivals\/(\d+)\/zones-tarifaires(?:\/(\d+))?$/.exec(url);
   if (routeZones) {
     const festival = FESTIVALS.find((f) => f.id === Number(routeZones[1]));
-    if (!festival) return erreur(404, 'INTROUVABLE', 'Festival introuvable');
+    if (!festival || (festival.estArchive && !connecte))
+      return erreur(404, 'INTROUVABLE', 'Festival introuvable');
     const zoneId = routeZones[2] ? Number(routeZones[2]) : null;
 
     if (method === 'GET' && zoneId === null) {
@@ -545,6 +628,13 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
       }
       if (festival.zones.length <= 1)
         return erreur(409, 'DERNIERE_ZONE', 'Un festival a au moins une zone tarifaire');
+      if (ZONES_PLAN.get(festival.id)?.some((z) => z.zoneTarifaireId === zoneId)) {
+        return erreur(
+          409,
+          'ZONE_UTILISEE_PAR_LE_PLAN',
+          'Une zone du plan est rattachée à cette zone tarifaire',
+        );
+      }
       festival.zones.splice(rang, 1);
       return ok(null, 204);
     }

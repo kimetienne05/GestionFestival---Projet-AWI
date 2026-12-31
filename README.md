@@ -66,6 +66,14 @@ Puis ouvrir :
 
 Au démarrage, l'API applique les migrations SQL qui manquent (dossier `db/migrations`).
 
+Pour charger les données de démonstration (une seule fois, sur une base neuve, en développement seulement), une fois l'API démarrée :
+
+```bash
+docker compose exec db sh -c 'for f in /seed/*.sql; do psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -1 -f "$f" || exit 1; done'
+```
+
+Une base de développement créée avant le lanceur de migrations est refusée par l'API : la recréer avec `docker compose down -v` (efface ses données), puis `docker compose up --build`.
+
 Pour arrêter :
 
 ```bash

@@ -8,6 +8,8 @@ import {
   Liste,
   NouveauFestival,
   NouvelleZone,
+  NouvelleZonePlan,
+  ZonePlan,
   ZoneTarifaire,
 } from '../../core/models/api.types';
 
@@ -64,6 +66,11 @@ export class FestivalService {
       .pipe(tap(() => this.charger()));
   }
 
+  /** Supprime un festival sans réservation (administrateur) ; l'API répond 409 sinon. */
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/festivals/${id}`).pipe(tap(() => this.charger()));
+  }
+
   /** Zones tarifaires d'un festival, avec prix (compte connecté). */
   zones(festivalId: number): Observable<ZoneTarifaire[]> {
     return this.http.get<ZoneTarifaire[]>(`/api/v1/festivals/${festivalId}/zones-tarifaires`);
@@ -88,5 +95,27 @@ export class FestivalService {
     return this.http
       .delete<void>(`/api/v1/festivals/${festivalId}/zones-tarifaires/${zoneId}`)
       .pipe(tap(() => this.charger()));
+  }
+
+  /** Zones du plan d'un festival. Elles ne changent pas les cartes : la liste n'est pas rechargée. */
+  zonesPlan(festivalId: number): Observable<ZonePlan[]> {
+    return this.http.get<ZonePlan[]>(`/api/v1/festivals/${festivalId}/zones-plan`);
+  }
+
+  ajouterZonePlan(festivalId: number, zone: NouvelleZonePlan): Observable<ZonePlan> {
+    return this.http.post<ZonePlan>(`/api/v1/festivals/${festivalId}/zones-plan`, zone);
+  }
+
+  modifierZonePlan(
+    festivalId: number,
+    zoneId: number,
+    zone: NouvelleZonePlan,
+  ): Observable<ZonePlan> {
+    return this.http.put<ZonePlan>(`/api/v1/festivals/${festivalId}/zones-plan/${zoneId}`, zone);
+  }
+
+  /** Supprime une zone du plan sans jeu placé (administrateur) ; l'API répond 409 sinon. */
+  supprimerZonePlan(festivalId: number, zoneId: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/festivals/${festivalId}/zones-plan/${zoneId}`);
   }
 }

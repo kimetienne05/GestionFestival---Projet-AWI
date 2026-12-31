@@ -6,8 +6,7 @@ ENV POSTGRES_USER=festival \
     POSTGRES_DB=festival \
     TZ=Europe/Paris
 
-# Le schema est cree par les migrations : en dev, par db/init.sh au premier demarrage (monte par le compose) ;
-# a terme, par le lanceur de migrations de l'API (#67), seul mecanisme prevu en prod
+# Le schema est cree par les migrations (db/migrations), que l'API applique a son demarrage (#67)
 
 EXPOSE 5432
 

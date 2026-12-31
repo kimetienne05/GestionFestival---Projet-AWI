@@ -9,6 +9,9 @@
   @if (festival(); as f) {
     <p class="mt-3 text-lg text-nuit-600">{{ f.nom }}</p>
   }
+  <a [routerLink]="['/festivals', id(), 'zones-plan']" class="bouton-secondaire mt-5"
+    >Voir les zones du plan</a
+  >
 
   @if (erreur(); as message) {
     <div

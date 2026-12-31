@@ -60,6 +60,15 @@ export class SessionService {
     );
   }
 
+  /** L'API vérifie le mot de passe actuel ; la session en cours reste ouverte. */
+
+  changerMotDePasse(motDePasseActuel: string, nouveauMotDePasse: string): Observable<void> {
+    return this.http.patch<void>('/api/v1/auth/moi/mot-de-passe', {
+      motDePasseActuel,
+      nouveauMotDePasse,
+    });
+  }
+
   /** Appelé par l'intercepteur quand l'API répond 401 : la session n'est plus valable. */
 
   oublier(): void {

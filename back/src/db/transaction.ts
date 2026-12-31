@@ -8,6 +8,10 @@ import type { Executeur } from './pool.js';
 /**
  * Exécute `travail` dans une transaction : COMMIT si tout réussit, ROLLBACK sinon.
  * Le même client est passé à tous les dépôts concernés (ADR-005).
+ *
+ * Si PostgreSQL s'arrête pendant la transaction, la connexion empruntée émet « error » : le pool ne
+ * l'écoute plus à ce moment-là, donc on l'écoute ici, sinon Node.js arrêterait l'API (#93).
+ * La base annule d'elle-même la transaction, et la connexion morte est retirée du pool.
  */
 
 export async function avecTransaction<T>(
@@ -15,6 +19,11 @@ export async function avecTransaction<T>(
   travail: (client: pg.PoolClient) => Promise<T>,
 ): Promise<T> {
   const client = await pool.connect();
+  let connexionPerdue: Error | undefined;
+  const noterPerte = (erreur: Error) => {
+    connexionPerdue = erreur;
+  };
+  client.on('error', noterPerte);
 
   try {
     await client.query('BEGIN');
@@ -22,10 +31,12 @@ export async function avecTransaction<T>(
     await client.query('COMMIT');
     return resultat;
   } catch (erreur) {
-    await client.query('ROLLBACK');
+    // Un ROLLBACK impossible ne doit pas cacher l'erreur d'origine
+    await client.query('ROLLBACK').catch(noterPerte);
     throw erreur;
   } finally {
-    client.release();
+    client.release(connexionPerdue);
+    client.off('error', noterPerte);
   }
 }
 
