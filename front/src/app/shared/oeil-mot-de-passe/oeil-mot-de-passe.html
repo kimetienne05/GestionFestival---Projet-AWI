@@ -1,0 +1,27 @@
+<!-- mousedown neutralisé : le curseur reste dans le champ quand on clique sur l'œil -->
+<button
+  type="button"
+  class="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-[10px] text-nuit-600 hover:text-nuit-900"
+  [attr.aria-label]="libelle()"
+  [attr.aria-controls]="champ()"
+  [title]="libelle()"
+  (mousedown)="$event.preventDefault()"
+  (click)="basculer()"
+>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="size-5"
+    aria-hidden="true"
+  >
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    @if (estVisible()) {
+      <path d="M4 4l16 16" />
+    }
+  </svg>
+</button>

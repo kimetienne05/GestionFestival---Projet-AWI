@@ -1,0 +1,74 @@
+# Production (DAT section 7, ADR-010) : la VM télécharge les images fabriquées par la CI, elle ne compile rien.
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+# Le fichier .env de la VM est écrit par le job de déploiement (#71) :
+#   TAG                SHA court du commit à lancer ; remettre l'ancien pour revenir en arrière
+#   POSTGRES_PASSWORD  mot de passe de la base
+#   JWT_SECRET         clé de signature des jetons, 32 caractères au moins
+
+# Nom différent du projet de développement (« festival ») : les deux ne partagent jamais leurs volumes.
+name: festival-prod
+
+# Réglages communs aux trois services
+x-commun: &commun
+  restart: unless-stopped # relancé après une panne ou un redémarrage de la VM (linger activé, #70)
+  networks: [festival_net]
+  logging: # au plus 5 fichiers de 10 Mo par conteneur, sinon les journaux finissent par remplir le disque
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *commun
+    image: postgres:18-alpine # image officielle : le schéma est créé par l'API à son démarrage (#67)
+    environment:
+      POSTGRES_USER: festival
+      POSTGRES_DB: festival
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}
+      TZ: Europe/Paris
+    volumes:
+      # PostgreSQL 18 : on monte /var/lib/postgresql (et non .../data)
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    <<: *commun
+    image: gitlab.polytech.umontpellier.fr:5050/mathieu.marty/awi_kim_mathieu_ines/api:${TAG:?Variable TAG manquante dans le .env}
+    # COOKIE_SECURE n'est pas donné : il vaut vrai par défaut, et doit le rester en production
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://festival:${POSTGRES_PASSWORD:?Variable POSTGRES_PASSWORD manquante dans le .env}@db:5432/festival
+      JWT_SECRET: ${JWT_SECRET:?Variable JWT_SECRET manquante dans le .env}
+    volumes:
+      - regles:/app/regles
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    <<: *commun
+    image: gitlab.polytech.umontpellier.fr:5050/mathieu.marty/awi_kim_mathieu_ines/front:${TAG:?Variable TAG manquante dans le .env}
+    volumes:
+      - certs:/etc/nginx/certs:ro
+    # Seul port ouvert vers l'extérieur ; les ports sous 1024 sont interdits en Docker rootless.
+    # Provisoire : nginx n'écoute qu'en HTTP. Passer à "8443:8443" avec le HTTPS (#69, #74).
+    ports:
+      - "8443:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  festival_net:
+
+volumes:
+  pgdata:
+  regles:
+  certs:

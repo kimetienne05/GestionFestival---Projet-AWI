@@ -26,6 +26,9 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+# Migrations appliquees au demarrage. Elles sont hors de back/ : contexte de build nomme, a passer avec
+# docker build --build-context migrations=db/migrations
+COPY --from=migrations . /db/migrations
 # volume "regles" (PDF des regles de jeux) : seul dossier ou l'API ecrit ; le code reste en lecture seule pour node
 RUN mkdir -p /app/regles && chown node:node /app/regles
 USER node

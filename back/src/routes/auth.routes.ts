@@ -15,5 +15,8 @@ export function creerAuthRoutes(
   routeur.get('/moi', authentifier, controleur.moi);
   routeur.post('/confirmation', limiteConnexion, authentifier, controleur.confirmation);
 
+  // Tout compte change son propre mot de passe ; mêmes essais limités que la connexion, car l'actuel est vérifié.
+  routeur.patch('/moi/mot-de-passe', authentifier, limiteConnexion, controleur.changerMotDePasse);
+
   return routeur;
 }

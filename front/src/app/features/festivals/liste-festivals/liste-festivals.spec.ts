@@ -67,9 +67,16 @@ describe('ListeFestivals', () => {
     expect(noms()).toEqual([1, 3, 2]);
   });
 
-  it('garde l’ordre de l’API pour le visiteur, qui n’a pas de festival courant', async () => {
-    const { noms } = await creerPage(false);
-    expect(noms()).toEqual([3, 2, 1]);
+  it('cache au visiteur les festivals archivés et leur filtre, et mène à la page du festival', async () => {
+    const { noms, page, fixture } = await creerPage(false);
+    const element = fixture.nativeElement as HTMLElement;
+    expect([...noms()].sort()).toEqual([2, 3]);
+    expect(element.textContent).not.toContain('Archivé');
+    expect(element.querySelector('input[name="filtre-archive"]')).toBeNull();
+    expect(element.querySelector('a[href="/festivals/3"]')).not.toBeNull();
+    // Filtre resté actif après une déconnexion : sans effet pour le visiteur.
+    page['filtreArchive'].set('archives');
+    expect([...noms()].sort()).toEqual([2, 3]);
   });
 
   it('filtre sur le nom ou le lieu, sans tenir compte des accents ni des majuscules', async () => {

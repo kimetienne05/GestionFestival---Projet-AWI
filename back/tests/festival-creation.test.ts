@@ -273,7 +273,7 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
     expect(res.body.estArchive).toBe(false);
   });
 
-  it('archive puis désarchive un festival, qui reste dans la liste publique avec son étiquette', async () => {
+  it('archive puis désarchive un festival : caché au visiteur, visible avec un compte', async () => {
     const id = (
       await request(app)
         .post('/api/v1/festivals')
@@ -286,13 +286,24 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
     expect(archive.status).toBe(200);
     expect(archive.body).toMatchObject({ id, estArchive: true, nom: 'Festival à archiver' });
 
-    const liste = (await request(app).get('/api/v1/festivals?taille=100')).body.elements as {
-      id: number;
-      estArchive: boolean;
-    }[];
-    expect(liste.find((f) => f.id === id)?.estArchive).toBe(true);
+    type Reponse = { total: number; elements: { id: number; estArchive: boolean }[] };
+    const connecte = (
+      await request(app).get('/api/v1/festivals?taille=100').set('Cookie', commercial)
+    ).body as Reponse;
+    expect(connecte.elements.find((f) => f.id === id)?.estArchive).toBe(true);
 
-    // Simple étiquette : le festival archivé reste modifiable.
+    // Le visiteur ne le voit plus : ni dans la liste ni dans le total, ni par son adresse.
+    const visiteur = (await request(app).get('/api/v1/festivals?taille=100')).body as Reponse;
+    expect(visiteur.elements.some((f) => f.estArchive)).toBe(false);
+    expect(visiteur.total).toBe(connecte.total - 1);
+    expect(visiteur.elements).toHaveLength(visiteur.total);
+    for (const chemin of ['', '/zones-tarifaires']) {
+      const adresse = `/api/v1/festivals/${id}${chemin}`;
+      expect((await request(app).get(adresse)).status).toBe(404);
+      expect((await request(app).get(adresse).set('Cookie', commercial)).status).toBe(200);
+    }
+
+    // L'étiquette ne verrouille rien : le festival archivé reste modifiable.
     const modifie = await request(app).put(`/api/v1/festivals/${id}`).set('Cookie', admin).send({
       nom: 'Festival à archiver',
       lieu: 'Nîmes',
@@ -310,6 +321,7 @@ describe('archivage d’un festival (PATCH /festivals/:id/archivage, migration 0
       .set('Cookie', admin)
       .send({ estArchive: false });
     expect(desarchive.body.estArchive).toBe(false);
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(200);
   });
 
   it('refuse un visiteur (401), un commercial (403), un corps invalide (400) et un festival inconnu (404)', async () => {
@@ -714,5 +726,73 @@ describe('détail et modification d’un festival (GET et PUT /festivals/:id)', 
       .set('Cookie', admin)
       .send({ ...MODIFIE, nom: 'Festival même nom' });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('suppression d’un festival (DELETE /festivals/:id)', () => {
+  async function creerFestival(nom: string): Promise<number> {
+    const res = await request(app)
+      .post('/api/v1/festivals')
+      .set('Cookie', admin)
+      .send({ ...NOUVEAU, nom });
+    expect(res.status).toBe(201);
+    return res.body.id as number;
+  }
+
+  const compter = async (table: 'zone_tarifaire' | 'zone_plan', festivalId: number) =>
+    (
+      await base.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM ${table} WHERE festival_id = $1`,
+        [festivalId],
+      )
+    ).rows[0]!.n;
+
+  it('refuse un visiteur (401) et un commercial (403), sans rien supprimer', async () => {
+    const id = await creerFestival('Festival à garder');
+    const url = `/api/v1/festivals/${id}`;
+    expect((await request(app).delete(url)).status).toBe(401);
+    expect((await request(app).delete(url).set('Cookie', commercial)).status).toBe(403);
+    expect((await request(app).get(url)).status).toBe(200);
+  });
+
+  it('supprime un festival sans réservation, avec ses zones tarifaires et ses zones du plan', async () => {
+    const id = await creerFestival('Festival à supprimer');
+    await base.query(
+      `INSERT INTO zone_plan (festival_id, zone_tarifaire_id, nom, nb_tables)
+       SELECT $1, id, 'Allée A', 10 FROM zone_tarifaire WHERE festival_id = $1 LIMIT 1`,
+      [id],
+    );
+    expect(await compter('zone_plan', id)).toBe(1);
+
+    const res = await request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect(res.status).toBe(204);
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(404);
+    expect(await compter('zone_tarifaire', id)).toBe(0);
+    expect(await compter('zone_plan', id)).toBe(0);
+  });
+
+  it('refuse un festival qui a un dossier de réservation, même « pas contacté » (409)', async () => {
+    const id = await creerFestival('Festival avec un dossier');
+    await base.query(
+      `INSERT INTO reservation (festival_id, exposant_id, createur_id, statut)
+       SELECT $1, (SELECT min(id) FROM structure WHERE est_exposant),
+              (SELECT id FROM utilisateur WHERE login = 'admin'), 'pas_contacte'`,
+      [id],
+    );
+    const res = await request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({
+      code: 'FESTIVAL_RESERVE',
+      details: { nbReservations: 1 },
+    });
+    expect((await request(app).get(`/api/v1/festivals/${id}`)).status).toBe(200);
+    expect(await compter('zone_tarifaire', id)).toBe(2);
+  });
+
+  it('répond 404 pour un festival inconnu ou un identifiant invalide', async () => {
+    const supprimer = (id: string) =>
+      request(app).delete(`/api/v1/festivals/${id}`).set('Cookie', admin);
+    expect((await supprimer('99999')).status).toBe(404);
+    expect((await supprimer('abc')).status).toBe(404);
   });
 });
