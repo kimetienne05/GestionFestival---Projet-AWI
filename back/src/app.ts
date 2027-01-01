@@ -16,6 +16,10 @@ import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
 import helmet from 'helmet';
+import { creerFactureControleur } from './controleurs/facture.controleur.js';
+import { creerFactureDepot } from './depots/facture.depot.js';
+import { creerFactureReservationRoutes, creerFactureRoutes } from './routes/facture.routes.js';
+import { creerFactureService } from './services/facture.service.js';
 import { creerReservationControleur } from './controleurs/reservation.controleur.js';
 import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
@@ -139,6 +143,17 @@ export function creerApp({
       authentifier,
     ),
   );
+
+  // Factures et avoirs (BF10, BF11) : écriture par le trésorier, lecture aussi au commercial.
+
+  const factures = creerFactureControleur(
+    creerFactureService(creerFactureDepot(db), transactionParDefaut),
+  );
+  app.use(
+    '/api/v1/reservations/:id/factures',
+    creerFactureReservationRoutes(factures, authentifier),
+  );
+  app.use('/api/v1/factures', creerFactureRoutes(factures, authentifier));
 
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

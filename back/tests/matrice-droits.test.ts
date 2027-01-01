@@ -41,6 +41,7 @@ const PUBLIC: readonly Role[] = ROLES;
 const TOUT_COMPTE: readonly Role[] = CONNECTES;
 const ADMIN: readonly Role[] = ['admin'];
 const COMMERCIAL: readonly Role[] = ['commercial', 'admin'];
+const TRESORIER: readonly Role[] = ['tresorier'];
 const COMMERCIAL_OU_TRESORIER: readonly Role[] = [...COMMERCIAL, 'tresorier'];
 
 type Methode = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -90,6 +91,12 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['put', '/api/v1/reservations/:id', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/validation', COMMERCIAL],
+
+  // Factures : lecture par le commercial et le trésorier, écriture par le trésorier seul (ADR-003).
+  ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],
+  ['post', '/api/v1/reservations/:id/factures', TRESORIER],
+  ['patch', '/api/v1/factures/:id/annulation', TRESORIER],
+  ['patch', '/api/v1/factures/:id/remboursement', TRESORIER],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)
