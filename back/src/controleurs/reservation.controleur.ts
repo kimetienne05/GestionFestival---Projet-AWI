@@ -166,11 +166,13 @@ export function lireFiltreReservations(query: Request['query']): FiltreReservati
 export function creerReservationControleur(service: ReservationService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.lister(lireFiltreReservations(req.query)));
+      res
+        .status(200)
+        .json(await service.lister(lireFiltreReservations(req.query), req.utilisateur!));
     },
 
     async trouver(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.trouver(lireId(req.params['id'])));
+      res.status(200).json(await service.consulter(lireId(req.params['id']), req.utilisateur!));
     },
 
     async creer(req: Request, res: Response): Promise<void> {
@@ -189,6 +191,10 @@ export function creerReservationControleur(service: ReservationService) {
     async changerStatut(req: Request, res: Response): Promise<void> {
       const id = lireId(req.params['id']);
       res.status(200).json(await service.changerStatut(id, lireStatut(req.body)));
+    },
+
+    async valider(req: Request, res: Response): Promise<void> {
+      res.status(200).json(await service.valider(lireId(req.params['id'])));
     },
   };
 }

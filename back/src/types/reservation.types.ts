@@ -92,6 +92,17 @@ export interface ReservationComplete extends SuiviJeux {
   prix: PrixReservation;
 }
 
+/**
+ * Forme publique d'une réservation validée, pour les autres rôles (ADR-002). Liste blanche : ni prix,
+ * ni remise, ni note, ni statut, ni date commerciale. Les jeux se lisent par /reservations/:id/jeux.
+ */
+export interface ReservationPublique {
+  id: number;
+  festivalId: number;
+  exposant: { id: number; nom: string };
+  zones: { zoneId: number; nom: string; nbTables: number }[];
+}
+
 export type TriReservation = 'exposant' | 'statut' | 'creeLe';
 
 export interface FiltreReservations {

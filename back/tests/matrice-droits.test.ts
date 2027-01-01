@@ -82,12 +82,14 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['put', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
   ['delete', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
 
-  // Réservations : lecture par le commercial et le trésorier, écriture par le commercial.
-  ['get', '/api/v1/reservations', COMMERCIAL_OU_TRESORIER],
+  // Réservations : lecture par tout compte, sous une forme publique sans information commerciale pour
+  // les rôles inférieurs (ADR-002, reservation-publique.test.ts) ; écriture par le commercial.
+  ['get', '/api/v1/reservations', TOUT_COMPTE],
   ['post', '/api/v1/reservations', COMMERCIAL],
-  ['get', '/api/v1/reservations/:id', COMMERCIAL_OU_TRESORIER],
+  ['get', '/api/v1/reservations/:id', TOUT_COMPTE],
   ['put', '/api/v1/reservations/:id', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
+  ['patch', '/api/v1/reservations/:id/validation', COMMERCIAL],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)

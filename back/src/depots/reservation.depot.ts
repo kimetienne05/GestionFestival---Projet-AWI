@@ -80,24 +80,38 @@ const TRIS: Record<TriReservation, Record<'asc' | 'desc', string>> = {
   },
 };
 
+/**
+ * Limite aux réservations visibles de tous les comptes (ADR-002) : validées, ni annulées ni absentes.
+ * $2 : true pour appliquer la limite ; $3 : statuts sans tables.
+ */
+const SEULEMENT_PUBLIQUES =
+  '(NOT $2::boolean OR (v.validee_le IS NOT NULL AND v.statut_effectif <> ALL ($3::text[])))';
+
 /** Seule couche qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 export function creerReservationDepot(db: Executeur) {
   return {
-    async compter(festivalId: number): Promise<number> {
+    async compter(festivalId: number, seulementPubliques: boolean): Promise<number> {
       const res = await db.query<{ total: number }>(
-        'SELECT count(*)::int AS total FROM reservation WHERE festival_id = $1',
-        [festivalId],
+        `SELECT count(*)::int AS total FROM v_reservation_statut v
+          WHERE v.festival_id = $1 AND ${SEULEMENT_PUBLIQUES}`,
+        [festivalId, seulementPubliques, [...STATUTS_SANS_TABLES]],
       );
       return res.rows[0]?.total ?? 0;
     },
 
-    async lister(f: FiltreReservations): Promise<LigneReservation[]> {
+    async lister(f: FiltreReservations, seulementPubliques: boolean): Promise<LigneReservation[]> {
       const res = await db.query<LigneReservation>(
         `${SELECTION_RESERVATION}
-          WHERE v.festival_id = $1
+          WHERE v.festival_id = $1 AND ${SEULEMENT_PUBLIQUES}
           ${TRIS[f.tri][f.ordre]}
-          LIMIT $2 OFFSET $3`,
-        [f.festivalId, f.taille, (f.page - 1) * f.taille],
+          LIMIT $4 OFFSET $5`,
+        [
+          f.festivalId,
+          seulementPubliques,
+          [...STATUTS_SANS_TABLES],
+          f.taille,
+          (f.page - 1) * f.taille,
+        ],
       );
       return res.rows;
     },
@@ -203,6 +217,15 @@ export function creerReservationDepot(db: Executeur) {
             SET statut = $1, statut_modifie_le = now(), modifiee_le = now()
           WHERE id = $2 AND statut <> $1`,
         [statut, id],
+      );
+    },
+
+    /** Valide une réservation ; une réservation déjà validée garde sa première date. */
+    async valider(id: number): Promise<void> {
+      await db.query(
+        `UPDATE reservation SET validee_le = now(), modifiee_le = now()
+          WHERE id = $1 AND validee_le IS NULL`,
+        [id],
       );
     },
 
