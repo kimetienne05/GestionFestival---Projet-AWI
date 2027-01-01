@@ -10,19 +10,20 @@ export function creerFestivalRoutes(
 ): Router {
   const routeur = Router();
 
-  // Public : le visiteur sans compte voit aussi la liste (annexe G, Q26).
+  // Public : le visiteur sans compte voit aussi la liste (annexe G, Q26), sans les festivals archivés.
 
-  routeur.get('/', controleur.lister);
+  routeur.get('/', authentifierSiPossible, controleur.lister);
 
   // Création, avec ou sans copie d'un festival précédent : administrateur seulement (annexe C).
 
   routeur.post('/', authentifier, exigerNiveau(5), controleur.creer);
 
   // Détail public (annexe G) : paramètres du festival en plus pour un compte connecté ;
-  // modification par l'administrateur (annexe C).
+  // modification et suppression (refusée si des réservations existent) par l'administrateur (annexe C).
 
   routeur.get('/:id', authentifierSiPossible, controleur.trouver);
   routeur.put('/:id', authentifier, exigerNiveau(5), controleur.modifier);
+  routeur.delete('/:id', authentifier, exigerNiveau(5), controleur.supprimer);
 
   // Archivage : simple étiquette, décidée par l'équipe le 27/11/2026 (absente de l'annexe G : DAT à mettre à jour).
 
@@ -45,8 +46,6 @@ export function creerFestivalRoutes(
     exigerNiveau(5),
     controleur.supprimerZone,
   );
-
-  // DELETE /:id : issue suivante.
 
   return routeur;
 }

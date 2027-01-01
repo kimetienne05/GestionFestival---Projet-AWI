@@ -185,9 +185,12 @@
       </fieldset>
 
       <p class="text-[15px] text-nuit-600">
-        Les zones tarifaires se modifient sur
+        Les prix et les capacités se modifient sur
         <a [routerLink]="['/festivals', id(), 'zones']" class="font-bold text-nuit-900"
-          >la page des zones</a
+          >la page des zones tarifaires</a
+        >, les emplacements de la salle sur
+        <a [routerLink]="['/festivals', id(), 'zones-plan']" class="font-bold text-nuit-900"
+          >la page des zones du plan</a
         >.
       </p>
 
@@ -198,10 +201,10 @@
           <p class="text-[15px] text-nuit-600">
             @if (festival()?.estArchive) {
               Ce festival est <strong class="text-nuit-900">archivé</strong> : sa carte porte
-              l’étiquette « Archivé ». Il reste visible et modifiable.
+              l’étiquette « Archivé » et les visiteurs ne le voient plus. Il reste modifiable.
             } @else {
-              Archiver ajoute l’étiquette « Archivé » sur la carte du festival. Il reste visible et
-              modifiable.
+              Archiver ajoute l’étiquette « Archivé » sur la carte du festival et le cache aux
+              visiteurs. Il reste visible et modifiable avec un compte.
             }
           </p>
           <button
@@ -211,6 +214,25 @@
             [disabled]="archivage()"
           >
             {{ festival()?.estArchive ? 'Désarchiver' : 'Archiver le festival' }}
+          </button>
+        </div>
+      </fieldset>
+
+      <!-- 4. Suppression : l'API la refuse dès qu'un dossier de réservation existe -->
+      <fieldset class="rounded-2xl border border-trait bg-white p-6">
+        <legend class="px-2 font-titre text-xl font-bold">Suppression</legend>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <p class="text-[15px] text-nuit-600">
+            Supprime définitivement le festival et ses zones. Impossible s’il a des dossiers de
+            réservation.
+          </p>
+          <button
+            type="button"
+            class="bouton-annuler"
+            (click)="supprimer()"
+            [disabled]="suppression()"
+          >
+            {{ suppression() ? 'Suppression…' : 'Supprimer le festival' }}
           </button>
         </div>
       </fieldset>

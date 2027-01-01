@@ -88,13 +88,21 @@ const COLONNES_DETAIL = `id, nom, lieu,
 /** Seule couche qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 export function creerFestivalDepot(db: Executeur) {
   return {
-    async compter(): Promise<number> {
-      const res = await db.query<{ total: number }>('SELECT count(*)::int AS total FROM festival');
+    /** Nombre de festivals ; sans les archivés pour le visiteur. */
+    async compter(avecArchives: boolean): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM festival WHERE $1::boolean OR NOT est_archive',
+        [avecArchives],
+      );
       return res.rows[0]?.total ?? 0;
     },
 
     /** Festivals du plus récent au plus ancien (par date de création : festival courant par défaut, UC1). */
-    async lister(limite: number, decalage: number): Promise<LigneFestival[]> {
+    async lister(
+      limite: number,
+      decalage: number,
+      avecArchives: boolean,
+    ): Promise<LigneFestival[]> {
       // Dates converties en texte dans la requête : pas de décalage de fuseau horaire en JavaScript.
       const res = await db.query<LigneFestival>(
         `SELECT id, nom, lieu,
@@ -103,9 +111,10 @@ export function creerFestivalDepot(db: Executeur) {
                 to_char(cree_le AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS cree_le,
                 est_archive
            FROM festival
+          WHERE $3::boolean OR NOT est_archive
           ORDER BY cree_le DESC, id DESC
           LIMIT $1 OFFSET $2`,
-        [limite, decalage],
+        [limite, decalage, avecArchives],
       );
       return res.rows;
     },
@@ -278,17 +287,34 @@ export function creerFestivalDepot(db: Executeur) {
       }
     },
 
+    /** Nombre de réservations du festival, tous statuts confondus. */
+    async compterReservations(id: number): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM reservation WHERE festival_id = $1',
+        [id],
+      );
+      return res.rows[0]?.total ?? 0;
+    },
+
+    /** Supprime les zones du plan d'un festival (avant le festival lui-même, voir supprimer). */
+    async supprimerZonesPlan(festivalId: number): Promise<void> {
+      await db.query('DELETE FROM zone_plan WHERE festival_id = $1', [festivalId]);
+    },
+
+    /**
+     * Supprime un festival ; ses zones tarifaires partent avec lui (CASCADE).
+     * Ses zones du plan doivent déjà être supprimées : elles retiennent les zones tarifaires (RESTRICT).
+     */
+    async supprimer(id: number): Promise<void> {
+      await db.query('DELETE FROM festival WHERE id = $1', [id]);
+    },
+
     /** Archive ou désarchive un festival ; faux s'il n'existe pas. */
     async changerArchivage(id: number, estArchive: boolean): Promise<boolean> {
       const res = await db.query('UPDATE festival SET est_archive = $2 WHERE id = $1', [
         id,
         estArchive,
       ]);
-      return (res.rowCount ?? 0) > 0;
-    },
-
-    async festivalExiste(id: number): Promise<boolean> {
-      const res = await db.query('SELECT 1 FROM festival WHERE id = $1', [id]);
       return (res.rowCount ?? 0) > 0;
     },
 

@@ -62,4 +62,16 @@ describe('Connexion', () => {
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(attendu);
   });
+
+  it('affiche le mot de passe avec l’œil, sans envoyer le formulaire', async () => {
+    const fixture = await creer();
+    const element = fixture.nativeElement as HTMLElement;
+    remplir(element, 'admin', 'demo');
+    element.querySelector<HTMLButtonElement>('app-oeil-mot-de-passe button')!.click();
+    await fixture.whenStable();
+    const champ = element.querySelector<HTMLInputElement>('#mot-de-passe')!;
+    expect(champ.type).toBe('text');
+    expect(champ.value).toBe('demo');
+    http.expectNone('/api/v1/auth/connexion');
+  });
 });

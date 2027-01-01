@@ -1,9 +1,17 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
+import { creerContactControleur } from './controleurs/contact.controleur.js';
 import { creerFestivalControleur } from './controleurs/festival.controleur.js';
+import { creerContactDepot } from './depots/contact.depot.js';
 import { creerFestivalDepot } from './depots/festival.depot.js';
+import { creerContactRoutes } from './routes/contact.routes.js';
 import { creerFestivalRoutes } from './routes/festival.routes.js';
+import { creerContactService } from './services/contact.service.js';
 import { creerFestivalService } from './services/festival.service.js';
+import { creerZonePlanControleur } from './controleurs/zone-plan.controleur.js';
+import { creerZonePlanDepot } from './depots/zone-plan.depot.js';
+import { creerZonePlanRoutes } from './routes/zone-plan.routes.js';
+import { creerZonePlanService } from './services/zone-plan.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur.js';
@@ -110,6 +118,14 @@ export function creerApp({
       authentifier,
       authentifierSiPossible,
     ),
+    // Zones du plan (BF3) : lecture publique, écriture par l'administrateur (annexe G).
+    creerZonePlanRoutes(
+      creerZonePlanControleur(
+        creerZonePlanService(creerFestivalDepot(db), creerZonePlanDepot(db), transactionParDefaut),
+      ),
+      authentifier,
+      authentifierSiPossible,
+    ),
   );
 
   // Catalogue de jeux (BF6) : lecture dès le niveau membre, écriture au gestionnaire de jeux.
@@ -118,6 +134,15 @@ export function creerApp({
 
   app.use('/api/v1/jeux', creerJeuRoutes(jeuControleur, authentifier));
   app.use('/api/v1/types-jeu', creerTypeJeuRoutes(jeuControleur, authentifier));
+  // Contacts d'une structure (BF5) : commercial, et trésorier en lecture (annexe C).
+
+  app.use(
+    '/api/v1/structures/:id/contacts',
+    creerContactRoutes(
+      creerContactControleur(creerContactService(creerContactDepot(db))),
+      authentifier,
+    ),
+  );
 
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

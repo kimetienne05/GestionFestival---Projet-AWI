@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ErreurApi } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
+import { OeilMotDePasse } from '../../../shared/oeil-mot-de-passe/oeil-mot-de-passe';
 
 /** Messages affichés selon le code renvoyé par l'API (back/src/erreurs.ts, gestion-erreurs.ts). */
 
@@ -16,7 +17,7 @@ const MESSAGES: Record<string, string> = {
 /** Page de connexion. */
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, OeilMotDePasse],
   templateUrl: './connexion.html',
 })
 export class Connexion {

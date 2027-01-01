@@ -71,6 +71,7 @@ export function creerUtilisateurDepot(db: Executeur) {
       return res.rows[0]!.id;
     },
 
+<<<<<<< HEAD
     async compter(): Promise<number> {
       const res = await db.query<{ total: number }>(
         `SELECT COUNT(*)::int AS total
@@ -234,6 +235,14 @@ function versUtilisateur(ligne: LigneProfilUtilisateur): Utilisateur {
     niveau: ligne.niveau as Niveau,
     estTresorier: ligne.est_tresorier,
     actif: ligne.actif,
+=======
+    async changerMotDePasse(id: number, motDePasseHash: string): Promise<void> {
+      await db.query('UPDATE utilisateur SET mot_de_passe_hash = $2 WHERE id = $1', [
+        id,
+        motDePasseHash,
+      ]);
+    },
+>>>>>>> 10fea49fe52868b882c4e2b999cfcf4d7a43a3bb
   };
 }
 

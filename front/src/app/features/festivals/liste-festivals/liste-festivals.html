@@ -24,12 +24,13 @@
         Cliquez sur un festival pour en faire le festival en cours de gestion. Les tables
         disponibles tiennent compte de toutes les réservations actives.
       } @else {
-        Les festivals organisés par l’association et les tables encore disponibles.
+        Choisissez un festival pour voir ses dates, son lieu et ses espaces de jeu. Les tables
+        disponibles sont celles que les exposants peuvent encore réserver.
       }
     </p>
   </header>
 
-  @if (service.chargement() && service.festivals().length === 0) {
+  @if (service.chargement() && festivalsVisibles().length === 0) {
     <p role="status" class="rounded-2xl border border-trait bg-white p-6">
       Chargement des festivals…
     </p>
@@ -48,10 +49,10 @@
       </div>
       <button type="button" class="bouton" (click)="service.charger()">Réessayer</button>
     </div>
-  } @else if (service.festivals().length === 0) {
+  } @else if (festivalsVisibles().length === 0) {
     <p class="rounded-2xl border border-trait bg-white p-6">Aucun festival pour le moment.</p>
   } @else {
-    <!-- Filtres : recherche sur le nom et le lieu, étiquette « Archivé » -->
+    <!-- Filtres : recherche sur le nom et le lieu ; étiquette « Archivé » pour un compte connecté -->
     <div
       role="search"
       aria-label="Filtrer les festivals"
@@ -102,26 +103,28 @@
         }
       </div>
 
-      <fieldset class="flex-none">
-        <legend class="sr-only">Archivage</legend>
-        <div class="flex rounded-xl bg-nuit-900 p-1">
-          @for (option of filtresArchive; track option.valeur) {
-            <label
-              class="flex-1 cursor-pointer rounded-lg px-4 py-2 text-center text-[15px] font-bold whitespace-nowrap text-papier-100 transition hover:text-white has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-white"
-            >
-              <input
-                type="radio"
-                name="filtre-archive"
-                class="sr-only"
-                [value]="option.valeur"
-                [checked]="filtreArchive() === option.valeur"
-                (change)="filtreArchive.set(option.valeur)"
-              />
-              {{ option.libelle }}
-            </label>
-          }
-        </div>
-      </fieldset>
+      @if (session.estConnecte()) {
+        <fieldset class="flex-none">
+          <legend class="sr-only">Archivage</legend>
+          <div class="flex rounded-xl bg-nuit-900 p-1">
+            @for (option of filtresArchive; track option.valeur) {
+              <label
+                class="flex-1 cursor-pointer rounded-lg px-4 py-2 text-center text-[15px] font-bold whitespace-nowrap text-papier-100 transition hover:text-white has-checked:bg-white has-checked:text-nuit-900 has-checked:shadow-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-white"
+              >
+                <input
+                  type="radio"
+                  name="filtre-archive"
+                  class="sr-only"
+                  [value]="option.valeur"
+                  [checked]="filtreArchive() === option.valeur"
+                  (change)="filtreArchive.set(option.valeur)"
+                />
+                {{ option.libelle }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
     </div>
 
     <div
@@ -131,7 +134,7 @@
         <strong class="text-nuit-900">{{ festivalsAffiches().length }}</strong>
         {{ festivalsAffiches().length > 1 ? 'festivals' : 'festival' }}
         @if (filtreActif()) {
-          sur {{ service.festivals().length }}
+          sur {{ festivalsVisibles().length }}
         }
       </p>
       @if (filtreActif()) {
@@ -161,6 +164,7 @@
               [couleur]="festival.id"
               [courant]="session.estConnecte() && courant.festivalCourant()?.id === festival.id"
               [choisissable]="session.estConnecte()"
+              [consultable]="!session.estConnecte()"
               (choisir)="courant.choisir($event)"
             />
           </li>
