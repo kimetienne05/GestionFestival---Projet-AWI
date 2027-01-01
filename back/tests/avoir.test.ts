@@ -139,6 +139,42 @@ describe('annulation par un avoir', () => {
   });
 });
 
+describe('remboursement', () => {
+  it('passe de « à rembourser » à « remboursée », avec la date, sans créer de pièce', async () => {
+    const { id } = await service.creer(LUNE, TRESORIER);
+    await payer(id, 50);
+    const { facture } = await service.annuler(id, TRESORIER);
+    expect(facture.rembourseeLe).toBeNull();
+
+    expect(await service.rembourser(id)).toEqual({
+      ...facture,
+      statut: 'remboursee',
+      rembourseeLe: expect.any(Date),
+    });
+    expect(await numeros()).toEqual(['F-000001', 'A-000002']);
+  });
+
+  it('refuse (409) une facture émise, annulée sans paiement ou déjà remboursée, et un avoir', async () => {
+    const refus = { statut: 409, code: 'RIEN_A_REMBOURSER' };
+    const payee = await service.creer(LUNE, TRESORIER);
+    await payer(payee.id, 50);
+    await expect(service.rembourser(payee.id)).rejects.toMatchObject(refus); // pas annulée
+    const { avoir } = await service.annuler(payee.id, TRESORIER);
+    await expect(service.rembourser(avoir.id)).rejects.toMatchObject(refus);
+    const { rembourseeLe } = await service.rembourser(payee.id);
+    await expect(service.rembourser(payee.id)).rejects.toMatchObject(refus);
+    expect((await service.lister(LUNE)).elements[0]!.rembourseeLe).toEqual(rembourseeLe);
+
+    const impayee = await service.creer(PHARE, TRESORIER);
+    await service.annuler(impayee.id, TRESORIER);
+    await expect(service.rembourser(impayee.id)).rejects.toMatchObject(refus);
+  });
+
+  it('répond 404 pour une facture inconnue', async () => {
+    await expect(service.rembourser(999)).rejects.toMatchObject({ statut: 404 });
+  });
+});
+
 describe('numérotation continue', () => {
   it('ne laisse pas de trou quand la création d’une facture ou d’un avoir échoue après la prise du numéro', async () => {
     const facture = await service.creer(LUNE, TRESORIER);
@@ -170,5 +206,15 @@ describe('reste à payer', () => {
 
     await service.creer(LUNE, TRESORIER);
     expect(await reste(LUNE)).toBe('200.30');
+  });
+
+  it('revient à zéro une fois l’argent rendu, et la facture suivante est due en entier', async () => {
+    const { id } = await service.creer(LUNE, TRESORIER);
+    await payer(id, 100);
+    await service.annuler(id, TRESORIER);
+    await service.rembourser(id);
+    expect(await reste(LUNE)).toBe('0.00');
+    await service.creer(LUNE, TRESORIER);
+    expect(await reste(LUNE)).toBe('300.30');
   });
 });

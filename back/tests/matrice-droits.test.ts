@@ -93,6 +93,7 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],
   ['post', '/api/v1/reservations/:id/factures', TRESORIER],
   ['patch', '/api/v1/factures/:id/annulation', TRESORIER],
+  ['patch', '/api/v1/factures/:id/remboursement', TRESORIER],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)
