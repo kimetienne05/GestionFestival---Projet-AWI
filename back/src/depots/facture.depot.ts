@@ -112,6 +112,18 @@ export function creerFactureDepot(db: Executeur) {
       return res.rows.length > 0;
     },
 
+    /** Verrouille les factures en cours d'une réservation, et renvoie leurs identifiants. */
+    async verrouillerEnCours(reservationId: number): Promise<number[]> {
+      const res = await db.query<{ id: number }>(
+        `SELECT id FROM facture
+          WHERE reservation_id = $1 AND type = 'facture' AND statut = 'emise'
+          ORDER BY id
+            FOR UPDATE`,
+        [reservationId],
+      );
+      return res.rows.map((f) => f.id);
+    },
+
     async aUnPaiementEncaisse(factureId: number): Promise<boolean> {
       const res = await db.query(
         `SELECT 1 FROM paiement WHERE facture_id = $1 AND statut = 'encaisse' LIMIT 1`,
