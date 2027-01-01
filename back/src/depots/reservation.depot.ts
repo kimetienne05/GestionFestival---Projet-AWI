@@ -4,6 +4,7 @@ import type {
   FiltreReservations,
   NouvelleReservation,
   ReservationSaisie,
+  StatutSaisi,
   TriReservation,
 } from '../types/reservation.types.js';
 import { STATUTS_SANS_TABLES } from './festival.depot.js';
@@ -25,11 +26,15 @@ export interface LigneReservation {
   exposant_id: number;
   exposant_nom: string;
   statut_effectif: string;
+  statut_modifie_le: Date | null;
   facturable: boolean;
   reservee_le: string | null;
   exposant_se_deplace: boolean;
   animation_par_association: boolean;
   notes: string | null;
+  liste_jeux_demandee_le: string | null;
+  liste_jeux_obtenue_le: string | null;
+  jeux_recus_le: string | null;
   validee_le: Date | null;
   cree_le: Date;
   modifiee_le: Date;
@@ -49,8 +54,12 @@ export interface LigneZoneReservee {
 
 /** Le statut est lu dans la vue v_reservation_statut (ADR-009). */
 const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom AS exposant_nom,
-       v.statut_effectif, v.facturable, to_char(v.reservee_le, 'YYYY-MM-DD') AS reservee_le,
+       v.statut_effectif, v.statut_modifie_le, v.facturable,
+       to_char(v.reservee_le, 'YYYY-MM-DD') AS reservee_le,
        v.exposant_se_deplace, v.animation_par_association, v.notes,
+       to_char(v.liste_jeux_demandee_le, 'YYYY-MM-DD') AS liste_jeux_demandee_le,
+       to_char(v.liste_jeux_obtenue_le, 'YYYY-MM-DD') AS liste_jeux_obtenue_le,
+       to_char(v.jeux_recus_le, 'YYYY-MM-DD') AS jeux_recus_le,
        v.validee_le, v.cree_le, v.modifiee_le
   FROM v_reservation_statut v
   JOIN structure s ON s.id = v.exposant_id`;
@@ -145,8 +154,9 @@ export function creerReservationDepot(db: Executeur) {
     ): Promise<number> {
       const res = await db.query<{ id: number }>(
         `INSERT INTO reservation (festival_id, exposant_id, createur_id, facturable, reservee_le,
-                                  exposant_se_deplace, animation_par_association, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                                  exposant_se_deplace, animation_par_association, notes,
+                                  liste_jeux_demandee_le, liste_jeux_obtenue_le, jeux_recus_le)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING id`,
         [
           r.festivalId,
@@ -157,6 +167,9 @@ export function creerReservationDepot(db: Executeur) {
           r.exposantSeDeplace,
           r.animationParAssociation,
           r.notes,
+          r.listeJeuxDemandeeLe,
+          r.listeJeuxObtenueLe,
+          r.jeuxRecusLe,
         ],
       );
       return res.rows[0]!.id;
@@ -167,9 +180,29 @@ export function creerReservationDepot(db: Executeur) {
       await db.query(
         `UPDATE reservation
             SET reservee_le = $1, exposant_se_deplace = $2, animation_par_association = $3,
-                notes = $4, modifiee_le = now()
-          WHERE id = $5`,
-        [r.reserveeLe, r.exposantSeDeplace, r.animationParAssociation, r.notes, id],
+                notes = $4, liste_jeux_demandee_le = $5, liste_jeux_obtenue_le = $6,
+                jeux_recus_le = $7, modifiee_le = now()
+          WHERE id = $8`,
+        [
+          r.reserveeLe,
+          r.exposantSeDeplace,
+          r.animationParAssociation,
+          r.notes,
+          r.listeJeuxDemandeeLe,
+          r.listeJeuxObtenueLe,
+          r.jeuxRecusLe,
+          id,
+        ],
+      );
+    },
+
+    /** Change le statut et le date. Redonner le statut déjà enregistré ne change pas sa date. */
+    async changerStatut(id: number, statut: StatutSaisi): Promise<void> {
+      await db.query(
+        `UPDATE reservation
+            SET statut = $1, statut_modifie_le = now(), modifiee_le = now()
+          WHERE id = $2 AND statut <> $1`,
+        [statut, id],
       );
     },
 
