@@ -213,3 +213,18 @@ export interface AnnulationReservation {
   reservation: ReservationComplete;
   annulations: { facture: { numero: string }; avoir: { numero: string } }[];
 }
+
+/** Facture ou avoir (GET /reservations/:id/factures, ADR-014) ; seulement les champs utilisés ici. */
+
+export interface Facture {
+  id: number;
+  type: 'facture' | 'avoir';
+  numero: string;
+  statut: 'emise' | 'annulee' | 'a_rembourser' | 'remboursee';
+}
+
+/** Pièces d'une réservation ; un reste à payer négatif est une somme à rendre à l'exposant. */
+
+export interface FacturesReservation extends Liste<Facture> {
+  resteAPayer: string;
+}
