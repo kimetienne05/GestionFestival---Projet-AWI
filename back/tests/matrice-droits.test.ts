@@ -31,7 +31,7 @@ const COMPTES = {
 } as const;
 
 type Role = 'visiteur' | keyof typeof COMPTES;
-
+const PLAN: readonly Role[] = ['plan', 'commercial', 'admin'];
 const CONNECTES = Object.keys(COMPTES) as (keyof typeof COMPTES)[];
 const ROLES: Role[] = ['visiteur', ...CONNECTES];
 
@@ -96,6 +96,10 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/reservations/:id', COMMERCIAL_OU_TRESORIER],
   ['put', '/api/v1/reservations/:id', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
+  
+  // Jeux d'une réservation : lecture par tout compte, écriture à partir du gestionnaire de plan.
+  ['get', '/api/v1/reservations/:id/jeux', TOUT_COMPTE],
+  ['put', '/api/v1/reservations/:id/jeux', PLAN],
 
   // Factures : lecture par le commercial et le trésorier, écriture par le trésorier seul (ADR-003).
   ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],
