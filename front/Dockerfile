@@ -21,4 +21,4 @@ FROM nginx:1.27-alpine AS prod
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 # projet "front" dans angular.json : le build sort dans dist/front/browser
 COPY --from=build /app/dist/front/browser /usr/share/nginx/html
-EXPOSE 80
+EXPOSE 8443

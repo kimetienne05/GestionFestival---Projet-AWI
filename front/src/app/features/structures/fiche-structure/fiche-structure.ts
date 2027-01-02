@@ -10,6 +10,7 @@ import {
   StructureSaisie,
 } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
+import { LogoStructure } from '../../../shared/logo-structure/logo-structure';
 import { StructureService } from '../structure.service';
 
 /** Champ texte facultatif : chaîne vide envoyée comme null. */
@@ -23,10 +24,11 @@ function ouNull(texte: string): string | null {
  * (/structures/:id), puis ses contacts. Droits (annexe C) :
  * - structure : lecture pour tout compte, modification par le commercial ;
  * - contacts : lecture par le commercial et le trésorier, modification par le commercial.
- * Les contacts n'apparaissent qu'une fois la structure créée. La sécurité est vérifiée par l'API.
+ * Les contacts n'apparaissent qu'une fois la structure créée : la fiche s'ouvre alors avec un message
+ * qui confirme l'enregistrement et propose d'en ajouter. La sécurité est vérifiée par l'API.
  */
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [LogoStructure, ReactiveFormsModule, RouterLink],
   templateUrl: './fiche-structure.html',
 })
 export class FicheStructure {
@@ -50,6 +52,10 @@ export class FicheStructure {
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly succes = signal<string | null>(null);
+  /** Vrai quand on arrive juste après la création (état de navigation, perdu si on recharge la page). */
+  protected readonly vientDEtreCreee = signal(
+    this.routeur.currentNavigation()?.extras.state?.['structureCreee'] === true,
+  );
 
   protected readonly formulaire = this.fb.group({
     nom: ['', [Validators.required, Validators.maxLength(120)]],
@@ -58,7 +64,8 @@ export class FicheStructure {
     adresse: ['', Validators.maxLength(255)],
     ville: ['', Validators.maxLength(80)],
     pays: ['', Validators.maxLength(60)],
-    logoUrl: ['', Validators.maxLength(255)],
+    // https : une image http serait bloquée par le navigateur sur le site en HTTPS.
+    logoUrl: ['', [Validators.pattern(/^\s*https:\/\/\S+\s*$/i), Validators.maxLength(255)]],
     estEditeur: [false],
     estDistributeur: [false],
     estExposant: [false],
@@ -72,6 +79,7 @@ export class FicheStructure {
   protected readonly contactModifie = signal<Contact | null>(null);
   protected readonly envoiContact = signal(false);
   protected readonly erreurContact = signal<string | null>(null);
+  protected readonly succesContact = signal<string | null>(null);
 
   protected readonly formulaireContact = this.fb.group({
     prenom: ['', Validators.maxLength(80)],
@@ -143,6 +151,7 @@ export class FicheStructure {
 
   enregistrer(): void {
     this.succes.set(null);
+    this.vientDEtreCreee.set(false);
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
       this.erreur.set('Certains champs sont à corriger.');
@@ -163,7 +172,7 @@ export class FicheStructure {
           this.succes.set('Les modifications sont enregistrées.');
         } else {
           // La structure existe : sa fiche permet maintenant d'ajouter des contacts.
-          void this.routeur.navigate(['/structures', s.id]);
+          void this.routeur.navigate(['/structures', s.id], { state: { structureCreee: true } });
         }
       },
       error: (reponse: HttpErrorResponse) => {
@@ -215,6 +224,7 @@ export class FicheStructure {
   protected modifierContact(c: Contact): void {
     this.contactModifie.set(c);
     this.erreurContact.set(null);
+    this.succesContact.set(null);
     this.formulaireContact.reset({
       prenom: c.prenom ?? '',
       nom: c.nom,
@@ -223,6 +233,10 @@ export class FicheStructure {
       telMobile: c.telMobile ?? '',
       telFixe: c.telFixe ?? '',
     });
+    this.allerAuFormulaireContact();
+  }
+
+  protected allerAuFormulaireContact(): void {
     // scrollIntoView est absent de certains environnements (jsdom des tests).
     document.getElementById('formulaire-contact')?.scrollIntoView?.({ behavior: 'smooth' });
     document.getElementById('contact-prenom')?.focus({ preventScroll: true });
@@ -244,6 +258,7 @@ export class FicheStructure {
     }
     this.envoiContact.set(true);
     this.erreurContact.set(null);
+    this.succesContact.set(null);
 
     const v = this.formulaireContact.getRawValue();
     const saisi: ContactSaisi = {
@@ -265,6 +280,8 @@ export class FicheStructure {
           modifie ? liste.map((x) => (x.id === c.id ? c : x)) : [...liste, c],
         );
         this.annulerContact();
+        this.vientDEtreCreee.set(false);
+        this.succesContact.set(`Le contact ${this.nomComplet(c)} est enregistré.`);
       },
       error: (reponse: HttpErrorResponse) => {
         this.envoiContact.set(false);
@@ -277,6 +294,7 @@ export class FicheStructure {
     const s = this.structure();
     if (!s || !confirm(`Supprimer le contact ${this.nomComplet(c)} ?`)) return;
     this.erreurContacts.set(null);
+    this.succesContact.set(null);
     this.service.supprimerContact(s.id, c.id).subscribe({
       next: () => {
         this.contacts.update((liste) => liste.filter((x) => x.id !== c.id));
