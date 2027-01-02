@@ -39,6 +39,7 @@ const ROLES: Role[] = ['visiteur', ...CONNECTES];
 
 const PUBLIC: readonly Role[] = ROLES;
 const TOUT_COMPTE: readonly Role[] = CONNECTES;
+const JEUX: readonly Role[] = ['jeux', 'plan', 'commercial', 'admin'];
 const ADMIN: readonly Role[] = ['admin'];
 const COMMERCIAL: readonly Role[] = ['commercial', 'admin'];
 const TRESORIER: readonly Role[] = ['tresorier'];
@@ -105,6 +106,27 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['post', '/api/v1/reservations/:id/factures', TRESORIER],
   ['patch', '/api/v1/factures/:id/annulation', TRESORIER],
   ['patch', '/api/v1/factures/:id/remboursement', TRESORIER],
+
+  // Catalogue des jeux
+  ['get', '/api/v1/jeux', TOUT_COMPTE],
+  ['get', '/api/v1/jeux/:id', TOUT_COMPTE],
+  ['post', '/api/v1/jeux', JEUX],
+  ['put', '/api/v1/jeux/:id', JEUX],
+  ['delete', '/api/v1/jeux/:id', JEUX],
+  ['get', '/api/v1/types-jeu', TOUT_COMPTE],
+
+  // Confirmation de l'authentification
+  ['post', '/api/v1/auth/confirmation', TOUT_COMPTE],
+
+  // Gestion des comptes utilisateurs
+  ['get', '/api/v1/utilisateurs', ADMIN],
+  ['get', '/api/v1/utilisateurs/:id', ADMIN],
+  ['post', '/api/v1/utilisateurs', ADMIN],
+  ['put', '/api/v1/utilisateurs/:id', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/activation', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/desactivation', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/mot-de-passe', ADMIN],
+  ['delete', '/api/v1/utilisateurs/:id', ADMIN],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)
@@ -155,6 +177,10 @@ afterAll(async () => {
 /** Appelle une route avec un rôle ; chaque paramètre (:id…) est remplacé par un identifiant inconnu. */
 async function appeler(methode: Methode, route: string, role: Role) {
   const requete = request(app)[methode](route.replace(/:\w+/g, '999999'));
+
+  // Une adresse IP par rôle pour isoler les tentatives de connexion.
+  requete.set('X-Forwarded-For', `192.0.2.${ROLES.indexOf(role) + 1}`);
+
   const cookie = cookies.get(role);
   if (cookie) requete.set('Cookie', cookie);
   return requete;
@@ -166,7 +192,7 @@ describe('matrice des droits rôle × route', () => {
       const { status, body } = await appeler(methode, route, role);
 
       if (autorises.includes(role)) {
-        expect([401, 403], `${role} devrait être autorisé`).not.toContain(status);
+        expect([401, 403, 429], `${role} devrait être autorisé`).not.toContain(status);
         expect(status, 'erreur interne').toBeLessThan(500);
       } else if (role === 'visiteur') {
         expect(status).toBe(401);

@@ -108,7 +108,7 @@ describe('PATCH /api/v1/auth/moi/mot-de-passe', () => {
     await base.query(`UPDATE utilisateur SET actif = FALSE WHERE login = 'marie'`);
     const rep = await changer(corps);
     expect(rep.status).toBe(401);
-    expect(rep.body.code).toBe('NON_AUTHENTIFIE');
+    expect(rep.body.code).toBe('COMPTE_INACTIF');
   });
 
   it('limite les essais, comme la connexion (429)', async () => {
