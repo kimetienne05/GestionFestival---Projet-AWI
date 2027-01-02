@@ -16,6 +16,10 @@ import { creerStructureControleur } from './controleurs/structure.controleur.js'
 import { creerStructureDepot } from './depots/structure.depot.js';
 import { creerStructureRoutes } from './routes/structure.routes.js';
 import { creerStructureService } from './services/structure.service.js';
+import { creerFestivalJeuControleur } from './controleurs/festival-jeu.controleur.js';
+import { creerFestivalJeuDepot } from './depots/festival-jeu.depot.js';
+import { creerFestivalJeuRoutes } from './routes/festival-jeu.routes.js';
+import { creerFestivalJeuService } from './services/festival-jeu.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
@@ -124,6 +128,14 @@ export function creerApp({
       ),
       authentifier,
       creerAuthentifierSiPossible(service),
+    ),
+
+    // Jeux du festival (BF20) : à partir du membre (annexe G).
+    creerFestivalJeuRoutes(
+      creerFestivalJeuControleur(
+        creerFestivalJeuService(creerFestivalDepot(db), creerFestivalJeuDepot(db)),
+      ),
+      authentifier,
     ),
   );
 
