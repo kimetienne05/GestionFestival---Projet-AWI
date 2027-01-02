@@ -31,12 +31,13 @@ Références : DAT sections 7 et 8, figures 5 et 6, ADR-010. Responsable du dép
 - Aucun secret dans Git : seul `.env.example` est versionné, avec des valeurs d'exemple commentées.
 - Jamais de valeur par défaut pour un secret dans un compose : `${VAR:?message}` (Docker refuse de démarrer si la variable manque), pas `${VAR:-valeur}`.
 - Noms des variables, les mêmes partout (compose, CI, `.env.example`) : `PORT`, `DATABASE_URL`, `JWT_SECRET`, `COOKIE_SECURE` pour l'API ; `POSTGRES_PASSWORD` pour la base.
-- En prod, les secrets sont des variables GitLab protégées et masquées (`SSH_KEY`, `JWT_SECRET`, `POSTGRES_PASSWORD`, jeton du registre), écrites dans le `.env` de la VM par le job `deploy`.
+- En prod, les secrets sont des variables GitLab protégées et masquées (`SSH_KEY`, `SSH_KNOWN_HOSTS`, `JWT_SECRET`, `POSTGRES_PASSWORD`), avec le jeton `gitlab-deploy-token` (lecture du registre), écrites dans le `.env` de la VM par le job `deploy`.
 
 ## Pipeline (`.gitlab-ci.yml`)
 
 - Toute branche et merge request : `lint` (ESLint, Prettier, `tsc --noEmit`) puis `test` (sur un PostgreSQL du pipeline).
-- `main` seulement : `build` (images poussées dans le registre, étiquette = SHA court) puis `deploy` (SSH, `pull`, `up -d`), qui échoue si `GET /api/v1/sante` ne répond pas 200 en 60 s.
+- `main` seulement : `build` (images poussées dans le registre, étiquette = SHA court) puis `deploy` (bouton manuel tant que le HTTPS n'est pas prêt ; SSH, `pull`, `up -d`), qui échoue si `GET /api/v1/sante` ne répond pas 200 en 60 s.
+- Le réseau de l'école bloque les runners partagés vers la VM (testé le 31/12/2026) : `deploy` tourne sur notre runner `vm-festival` (tag `vm`), le conteneur `gitlab-runner` de la VM. Il n'accepte que les jobs des branches protégées.
 - Job manuel `rollback` avec `TAG=<sha précédent>`.
 - Un échec arrête le pipeline : rien n'est déployé.
 

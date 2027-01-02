@@ -1,3 +1,5 @@
+import type { Annulation } from './facture.types.js';
+
 /** Tables demandées dans une zone tarifaire. Une zone apparaît au plus une fois par réservation. */
 export interface DemandeZone {
   zoneId: number;
@@ -38,8 +40,15 @@ export interface SuiviJeux {
   jeuxRecusLe: string | null;
 }
 
-/** Ce que le commercial peut modifier (PUT). Statut, remises et repas ont leurs propres routes. */
-export interface ReservationSaisie extends SuiviJeux {
+/** Remises accordées par le commercial : l'une ou l'autre, jamais les deux (pas de cumul, Q19). */
+export interface Remises {
+  tablesOffertes: number;
+  /** Montant retiré du total, en chaîne décimale. */
+  remiseMontant: string;
+}
+
+/** Ce que le commercial peut modifier (PUT). Statut et repas ont leurs propres routes. */
+export interface ReservationSaisie extends SuiviJeux, Remises {
   zones: ZoneSaisie[];
   /** Date de réservation, AAAA-MM-JJ : elle donne droit au prix de précommande. */
   reserveeLe: string | null;
@@ -68,18 +77,21 @@ export interface PrixReservation {
   lignes: LignePrix[];
   tables: string;
   repas: string;
+  /** Montant déduit : tables offertes ou remise sur le total. La précommande est déjà dans les lignes. */
   remise: string;
   total: string;
 }
 
 /** Forme complète : commercial, administrateur et trésorier seulement (ADR-002). */
-export interface ReservationComplete extends SuiviJeux {
+export interface ReservationComplete extends SuiviJeux, Remises {
   id: number;
   festivalId: number;
   exposant: { id: number; nom: string };
   statut: string;
   /** Dernier changement de statut ; null s'il n'a jamais changé. */
   statutModifieLe: Date | null;
+  /** Étiquette « à rembourser » : une facture payée puis annulée attend le remboursement du trésorier. */
+  aRembourser: boolean;
   facturable: boolean;
   zones: { zoneId: number; nom: string; nbTables: number; surfaceM2: string | null }[];
   reserveeLe: string | null;
@@ -90,6 +102,12 @@ export interface ReservationComplete extends SuiviJeux {
   creeLe: Date;
   modifieeLe: Date;
   prix: PrixReservation;
+}
+
+/** Résultat d'une annulation : la réservation, et chaque facture annulée avec son avoir. */
+export interface AnnulationReservation {
+  reservation: ReservationComplete;
+  annulations: Annulation[];
 }
 
 /**

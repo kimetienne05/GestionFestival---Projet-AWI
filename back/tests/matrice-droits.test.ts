@@ -102,10 +102,13 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/reservations/:id/jeux', TOUT_COMPTE],
   ['put', '/api/v1/reservations/:id/jeux', PLAN],
   ['patch', '/api/v1/reservations/:id/validation', COMMERCIAL],
+  ['patch', '/api/v1/reservations/:id/annulation', COMMERCIAL],
 
   // Factures : lecture par le commercial et le trésorier, écriture par le trésorier seul (ADR-003).
   ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],
   ['post', '/api/v1/reservations/:id/factures', TRESORIER],
+  ['patch', '/api/v1/factures/:id/annulation', TRESORIER],
+  ['patch', '/api/v1/factures/:id/remboursement', TRESORIER],
 ];
 
 // Application, sur un vrai PostgreSQL en mémoire (PGlite)

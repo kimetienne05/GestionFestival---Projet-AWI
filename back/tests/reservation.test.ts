@@ -54,6 +54,8 @@ const CONTENU = {
   listeJeuxDemandeeLe: null as string | null,
   listeJeuxObtenueLe: null as string | null,
   jeuxRecusLe: null as string | null,
+  tablesOffertes: 0,
+  remiseMontant: '0',
 };
 
 beforeAll(async () => {
@@ -298,6 +300,54 @@ describe('PUT /reservations/:id', () => {
     const res = await modifier(body.id, { ...CONTENU, [champ]: undefined });
     expect(res.status).toBe(400);
     expect(res.body.message).toContain(champ);
+  });
+
+  it('enregistre une remise, puis l’enlève', async () => {
+    const { body } = await creer({ festivalId: festival, exposantId: phare });
+    const contenu = {
+      ...CONTENU,
+      zones: [{ zoneId: hall, nbTables: 3 }],
+      reserveeLe: '2026-12-01',
+    };
+    const offerte = await modifier(body.id, { ...contenu, tablesOffertes: 1 });
+    expect(offerte.status).toBe(200);
+    expect(offerte.body).toMatchObject({
+      tablesOffertes: 1,
+      prix: { tables: '360.00', remise: '120.00', total: '240.00' },
+    });
+    const montant = await modifier(body.id, { ...contenu, remiseMontant: '50' });
+    expect(montant.body).toMatchObject({
+      tablesOffertes: 0,
+      remiseMontant: '50.00',
+      prix: { remise: '50.00', total: '310.00' },
+    });
+    // Sans remise, le prix de précommande revient : 3 × 108.
+    expect((await modifier(body.id, contenu)).body.prix.total).toBe('324.00');
+  });
+
+  it('accepte de changer les notes même si le prix de la zone a baissé sous la remise', async () => {
+    const { body } = await creer({ festivalId: festival, exposantId: phare });
+    const contenu = { ...CONTENU, zones: [{ zoneId: hall, nbTables: 1 }], remiseMontant: '100' };
+    await modifier(body.id, contenu);
+    await base.query('UPDATE zone_tarifaire SET prix_table = 50 WHERE id = $1', [hall]);
+    const res = await modifier(body.id, { ...contenu, notes: 'appel' });
+    await base.query('UPDATE zone_tarifaire SET prix_table = 120 WHERE id = $1', [hall]);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ notes: 'appel', prix: { total: '0.00' } });
+  });
+
+  it.each([
+    ['cumul', { tablesOffertes: 1, remiseMontant: '10' }],
+    ['plus de tables offertes que réservées', { tablesOffertes: 4 }],
+    ['montant plus grand que le prix', { remiseMontant: '360.01' }],
+    ['tables offertes négatives', { tablesOffertes: -1 }],
+    ['montant négatif', { remiseMontant: '-5' }],
+    ['montant en nombre', { remiseMontant: 50 }],
+  ])('refuse (400) une remise : %s, sans rien changer', async (_cas, remise) => {
+    const { body } = await creer({ festivalId: festival, exposantId: phare });
+    const zones = [{ zoneId: hall, nbTables: 3 }];
+    expect((await modifier(body.id, { ...CONTENU, zones, ...remise })).status).toBe(400);
+    expect((await lire(`/${body.id}`)).body).toEqual(body);
   });
 
   it('répond 404 pour une réservation inconnue', async () => {

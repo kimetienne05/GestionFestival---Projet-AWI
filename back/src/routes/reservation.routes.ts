@@ -19,6 +19,7 @@ export function creerReservationRoutes(
   routeur.put('/:id', authentifier, exigerNiveau(4), controleur.modifier);
   routeur.patch('/:id/statut', authentifier, exigerNiveau(4), controleur.changerStatut);
   routeur.patch('/:id/validation', authentifier, exigerNiveau(4), controleur.valider);
+  routeur.patch('/:id/annulation', authentifier, exigerNiveau(4), controleur.annuler);
 
   return routeur;
 }

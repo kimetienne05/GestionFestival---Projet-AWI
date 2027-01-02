@@ -26,5 +26,15 @@ export function creerFactureControleur(service: FactureService) {
       );
       res.status(201).json(facture);
     },
+
+    async annuler(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id'], 'Facture introuvable');
+      res.status(200).json(await service.annuler(id, req.utilisateur!.id));
+    },
+
+    async rembourser(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id'], 'Facture introuvable');
+      res.status(200).json(await service.rembourser(id));
+    },
   };
 }
