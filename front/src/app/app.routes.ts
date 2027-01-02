@@ -7,7 +7,7 @@ const enConstruction = () =>
   import('./shared/page-en-construction/page-en-construction').then((m) => m.PageEnConstruction);
 
 /** Rubriques déjà développées : elles ont leurs propres routes ci-dessous. */
-const RUBRIQUES_FAITES = ['/festivals', '/structures', '/comptes'];
+const RUBRIQUES_FAITES = ['/festivals', '/reservations', '/structures', '/comptes'];
 
 /** Entrée de la navigation, pour appliquer la même règle d'accès que le bandeau. */
 const rubrique = (chemin: string) => NAVIGATION.find((e) => e.chemin === chemin)!;
@@ -35,6 +35,12 @@ export const routes: Routes = [
     path: 'festivals',
     loadChildren: () =>
       import('./features/festivals/festivals.routes').then((m) => m.FESTIVALS_ROUTES),
+  },
+  {
+    path: 'reservations',
+    canMatch: [accesGuard(rubrique('/reservations'))],
+    loadChildren: () =>
+      import('./features/reservations/reservations.routes').then((m) => m.RESERVATIONS_ROUTES),
   },
   {
     path: 'structures',

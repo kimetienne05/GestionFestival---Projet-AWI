@@ -64,14 +64,30 @@ function versFacture(p: LignePiece, lignes: LigneDePiece[]): Facture {
   };
 }
 
+async function trouver(id: number, source: FactureDepot): Promise<Facture> {
+  const piece = await source.trouverParId(id);
+  if (!piece) throw new ErreurIntrouvable('Facture introuvable');
+  return versFacture(piece, await source.listerLignes([id]));
+}
+
+/**
+ * Annule une facture émise par un avoir total (ADR-014). À appeler dans une transaction, une fois le
+ * festival et la facture verrouillés et son statut vérifié.
+ */
+export async function annulerParAvoir(
+  ecriture: FactureDepot,
+  id: number,
+  creeePar: number,
+): Promise<Annulation> {
+  const numero = formaterNumero('avoir', await ecriture.prendreNumero());
+  const avoirId = await ecriture.insererAvoir(id, numero, creeePar);
+  const payee = await ecriture.aUnPaiementEncaisse(id);
+  await ecriture.marquerAnnulee(id, payee ? 'a_rembourser' : 'annulee');
+  return { facture: await trouver(id, ecriture), avoir: await trouver(avoirId, ecriture) };
+}
+
 /** Règles de facturation (ADR-003, ADR-007, ADR-014) ; ne connaît rien de HTTP (ADR-005). */
 export function creerFactureService(depot: FactureDepot, transaction: Transactionneur) {
-  async function trouver(id: number, source: FactureDepot): Promise<Facture> {
-    const piece = await source.trouverParId(id);
-    if (!piece) throw new ErreurIntrouvable('Facture introuvable');
-    return versFacture(piece, await source.listerLignes([id]));
-  }
-
   return {
     async lister(reservationId: number): Promise<FacturesReservation> {
       if (!(await depot.reservationExiste(reservationId))) {
@@ -173,11 +189,7 @@ export function creerFactureService(depot: FactureDepot, transaction: Transactio
           );
         }
 
-        const numero = formaterNumero('avoir', await ecriture.prendreNumero());
-        const avoirId = await ecriture.insererAvoir(id, numero, creeePar);
-        const payee = await ecriture.aUnPaiementEncaisse(id);
-        await ecriture.marquerAnnulee(id, payee ? 'a_rembourser' : 'annulee');
-        return { facture: await trouver(id, ecriture), avoir: await trouver(avoirId, ecriture) };
+        return annulerParAvoir(ecriture, id, creeePar);
       });
     },
 

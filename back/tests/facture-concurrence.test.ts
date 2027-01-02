@@ -10,6 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { creerPool } from '../src/db/pool.js';
 import { avecTransaction } from '../src/db/transaction.js';
 import { creerFactureDepot } from '../src/depots/facture.depot.js';
+import { creerAnnulationReservationService } from '../src/services/annulation-reservation.service.js';
 import { creerFactureService, type FactureService } from '../src/services/facture.service.js';
 
 const MIGRATIONS = new URL('../../db/migrations/', import.meta.url);
@@ -107,5 +108,22 @@ describe.skipIf(!urlBase)('pièces créées en même temps', () => {
       if (r.status === 'rejected') expect(r.reason).toMatchObject({ statut: 409 });
     }
     expect(await suite()).toEqual([1, 2]);
+  });
+
+  it('annule une réservation une seule fois, même en même temps que sa facture', async () => {
+    await service.creer(1, 1);
+    const reservations = creerAnnulationReservationService((travail) =>
+      avecTransaction(pool, travail),
+    );
+    const resultats = await Promise.allSettled([
+      ...ids.slice(1).map(() => reservations.annuler(1, 1)),
+      service.annuler(1, 1),
+    ]);
+    const deReservation = resultats.slice(0, -1);
+    expect(deReservation.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    for (const r of resultats) {
+      if (r.status === 'rejected') expect(r.reason).toMatchObject({ statut: 409 });
+    }
+    expect(await suite()).toEqual([1, 2]); // une facture, un seul avoir
   });
 });

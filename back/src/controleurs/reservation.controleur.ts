@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { ErreurIntrouvable, ErreurMetier } from '../erreurs.js';
+import type { AnnulationReservationService } from '../services/annulation-reservation.service.js';
 import type { ReservationService } from '../services/reservation.service.js';
 import type {
   FiltreReservations,
@@ -190,7 +191,10 @@ export function lireFiltreReservations(query: Request['query']): FiltreReservati
 }
 
 /** Lit la requête, appelle le service, choisit le code HTTP (ADR-005). */
-export function creerReservationControleur(service: ReservationService) {
+export function creerReservationControleur(
+  service: ReservationService,
+  annulation: AnnulationReservationService,
+) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
       res
@@ -222,6 +226,11 @@ export function creerReservationControleur(service: ReservationService) {
 
     async valider(req: Request, res: Response): Promise<void> {
       res.status(200).json(await service.valider(lireId(req.params['id'])));
+    },
+
+    async annuler(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id']);
+      res.status(200).json(await annulation.annuler(id, req.utilisateur!.id));
     },
   };
 }

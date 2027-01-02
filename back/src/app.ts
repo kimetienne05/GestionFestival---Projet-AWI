@@ -27,6 +27,7 @@ import { creerFactureService } from './services/facture.service.js';
 import { creerReservationControleur } from './controleurs/reservation.controleur.js';
 import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
+import { creerAnnulationReservationService } from './services/annulation-reservation.service.js';
 import { creerReservationService } from './services/reservation.service.js';
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
@@ -153,6 +154,7 @@ export function creerApp({
     creerReservationRoutes(
       creerReservationControleur(
         creerReservationService(creerReservationDepot(db), transactionParDefaut),
+        creerAnnulationReservationService(transactionParDefaut),
       ),
       authentifier,
     ),

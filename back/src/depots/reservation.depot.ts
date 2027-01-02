@@ -27,6 +27,7 @@ export interface LigneReservation {
   exposant_nom: string;
   statut_effectif: string;
   statut_modifie_le: Date | null;
+  a_rembourser: boolean;
   facturable: boolean;
   reservee_le: string | null;
   exposant_se_deplace: boolean;
@@ -54,9 +55,13 @@ export interface LigneZoneReservee {
   date_limite_remise: string | null;
 }
 
+/** Vrai si une facture annulée de la réservation attend son remboursement : déduit des factures. */
+const A_REMBOURSER =
+  "EXISTS (SELECT 1 FROM facture f WHERE f.reservation_id = v.id AND f.statut = 'a_rembourser')";
+
 /** Le statut est lu dans la vue v_reservation_statut (ADR-009). */
 const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom AS exposant_nom,
-       v.statut_effectif, v.statut_modifie_le, v.facturable,
+       v.statut_effectif, v.statut_modifie_le, v.facturable, ${A_REMBOURSER} AS a_rembourser,
        to_char(v.reservee_le, 'YYYY-MM-DD') AS reservee_le,
        v.exposant_se_deplace, v.animation_par_association, v.notes,
        to_char(v.liste_jeux_demandee_le, 'YYYY-MM-DD') AS liste_jeux_demandee_le,
@@ -67,19 +72,19 @@ const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom 
   FROM v_reservation_statut v
   JOIN structure s ON s.id = v.exposant_id`;
 
-/** Clauses ORDER BY autorisées : des textes fixes, jamais le texte reçu. v.id rend l'ordre stable. */
+/** Critères ORDER BY autorisés : des textes fixes, jamais le texte reçu. v.id rend l'ordre stable. */
 const TRIS: Record<TriReservation, Record<'asc' | 'desc', string>> = {
   exposant: {
-    asc: 'ORDER BY lower(s.nom) ASC, v.id',
-    desc: 'ORDER BY lower(s.nom) DESC, v.id',
+    asc: 'lower(s.nom) ASC, v.id',
+    desc: 'lower(s.nom) DESC, v.id',
   },
   statut: {
-    asc: 'ORDER BY v.statut_effectif ASC, lower(s.nom), v.id',
-    desc: 'ORDER BY v.statut_effectif DESC, lower(s.nom), v.id',
+    asc: 'v.statut_effectif ASC, lower(s.nom), v.id',
+    desc: 'v.statut_effectif DESC, lower(s.nom), v.id',
   },
   creeLe: {
-    asc: 'ORDER BY v.cree_le ASC, v.id',
-    desc: 'ORDER BY v.cree_le DESC, v.id',
+    asc: 'v.cree_le ASC, v.id',
+    desc: 'v.cree_le DESC, v.id',
   },
 };
 
@@ -102,11 +107,15 @@ export function creerReservationDepot(db: Executeur) {
       return res.rows[0]?.total ?? 0;
     },
 
+    /**
+     * Les dossiers à rembourser d'abord, puis le tri demandé. Pas dans la liste publique : leur place
+     * révélerait une information commerciale (ADR-002).
+     */
     async lister(f: FiltreReservations, seulementPubliques: boolean): Promise<LigneReservation[]> {
       const res = await db.query<LigneReservation>(
         `${SELECTION_RESERVATION}
           WHERE v.festival_id = $1 AND ${SEULEMENT_PUBLIQUES}
-          ${TRIS[f.tri][f.ordre]}
+          ORDER BY (NOT $2::boolean AND ${A_REMBOURSER}) DESC, ${TRIS[f.tri][f.ordre]}
           LIMIT $4 OFFSET $5`,
         [
           f.festivalId,
@@ -219,7 +228,7 @@ export function creerReservationDepot(db: Executeur) {
     },
 
     /** Change le statut et le date. Redonner le statut déjà enregistré ne change pas sa date. */
-    async changerStatut(id: number, statut: StatutSaisi): Promise<void> {
+    async changerStatut(id: number, statut: StatutSaisi | 'annulee'): Promise<void> {
       await db.query(
         `UPDATE reservation
             SET statut = $1, statut_modifie_le = now(), modifiee_le = now()
