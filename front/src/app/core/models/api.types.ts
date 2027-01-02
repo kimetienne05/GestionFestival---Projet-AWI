@@ -197,3 +197,53 @@ export interface Contact {
 /** Contact à créer ou à modifier (POST, PUT /structures/:id/contacts…, commercial). */
 
 export type ContactSaisi = Omit<Contact, 'id' | 'structureId'>;
+
+/** Étapes du workflow d'une réservation (ADR-009). */
+
+export type StatutReservation =
+  | 'pas_contacte'
+  | 'contacte'
+  | 'discussion'
+  | 'sera_absent'
+  | 'considere_absent'
+  | 'present'
+  | 'annulee';
+
+/** Réservation validée, sans information commerciale : ce que reçoivent les rôles inférieurs (ADR-002). */
+
+export interface ReservationPublique {
+  id: number;
+  festivalId: number;
+  exposant: { id: number; nom: string };
+  zones: { zoneId: number; nom: string; nbTables: number }[];
+}
+
+/** Forme complète (commercial, administrateur, trésorier) ; seulement les champs utilisés ici. */
+
+export interface ReservationComplete extends ReservationPublique {
+  statut: StatutReservation;
+  aRembourser: boolean; // une facture payée puis annulée attend son remboursement
+  prix: { total: string };
+}
+
+/** Réponse de PATCH /reservations/:id/annulation : chaque facture annulée avec son avoir. */
+
+export interface AnnulationReservation {
+  reservation: ReservationComplete;
+  annulations: { facture: { numero: string }; avoir: { numero: string } }[];
+}
+
+/** Facture ou avoir (GET /reservations/:id/factures, ADR-014) ; seulement les champs utilisés ici. */
+
+export interface Facture {
+  id: number;
+  type: 'facture' | 'avoir';
+  numero: string;
+  statut: 'emise' | 'annulee' | 'a_rembourser' | 'remboursee';
+}
+
+/** Pièces d'une réservation ; un reste à payer négatif est une somme à rendre à l'exposant. */
+
+export interface FacturesReservation extends Liste<Facture> {
+  resteAPayer: string;
+}

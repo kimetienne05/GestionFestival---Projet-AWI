@@ -124,7 +124,7 @@
 {Option B. \texttt{niveau} est \texttt{NOT NULL} avec \texttt{CHECK (niveau BETWEEN 1 AND 5)} ; les noms des rôles ne figurent que dans le code. Un trésorier a donc toujours au moins le niveau 1 (membre), ce qui règle le blocage de la lecture.}
 {\textit{Positives} : une seule lecture à la connexion ; un compte a toujours un niveau valide ; \texttt{exigerNiveau(n)} compare un entier, \texttt{exigerRole('tresorier')} lit un booléen. \textit{Négatives} : ajouter un rôle intermédiaire oblige à renuméroter les niveaux existants par une migration ; un futur rôle parallèle autre que trésorier demanderait une nouvelle colonne.}
 
-\adr{ADR-014}{Numérotation continue des factures et annulation par avoir}{Proposée}{10/11/2026}
+\adr{ADR-014}{Numérotation continue des factures et annulation par avoir}{Acceptée}{02/01/2027 (proposée le 10/11/2026)}
 {L'enseignant demande une numérotation des factures continue et chronologique (Q30), et une définition claire des avoirs. Une facture émise ne se modifie pas (ADR-003, ADR-007). Il faut préciser ce qui se passe quand la création d'une facture échoue, et comment une annulation apparaît dans la numérotation.}
 {(1) Pas de trou ni de doublon dans les numéros, même en cas d'échec ou de création simultanée ; (2) ordre des numéros = ordre de création ; (3) une annulation laisse une trace comptable ; (4) simplicité.}
 {\textbf{A. Séquence PostgreSQL} (\texttt{SERIAL}) : simple, mais un numéro pris par une transaction annulée est perdu : trou (1 violé).

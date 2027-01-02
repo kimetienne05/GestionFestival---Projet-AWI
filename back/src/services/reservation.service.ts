@@ -9,6 +9,7 @@ import {
   type ReservationDepot,
 } from '../depots/reservation.depot.js';
 import { ErreurConflit, ErreurIntrouvable, ErreurMetier } from '../erreurs.js';
+import type { UtilisateurConnecte } from '../types/auth.types.js';
 import type { Liste } from '../types/festival.types.js';
 import type {
   DemandeZone,
@@ -16,12 +17,13 @@ import type {
   FiltreReservations,
   NouvelleReservation,
   ReservationComplete,
+  ReservationPublique,
   ReservationSaisie,
   StatutSaisi,
   ZoneSaisie,
 } from '../types/reservation.types.js';
 import { tablesPourSurface } from './festival.service.js';
-import { calculerPrix } from './prix-reservation.service.js';
+import { calculerPrix, enCentimes, enMontant } from './prix-reservation.service.js';
 
 const SANS_TABLES: readonly string[] = STATUTS_SANS_TABLES;
 
@@ -133,6 +135,7 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     exposant: { id: r.exposant_id, nom: r.exposant_nom },
     statut: r.statut_effectif,
     statutModifieLe: r.statut_modifie_le,
+    aRembourser: r.a_rembourser,
     facturable: r.facturable,
     zones: zones.map((z) => ({
       zoneId: z.zone_id,
@@ -147,6 +150,8 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     listeJeuxDemandeeLe: r.liste_jeux_demandee_le,
     listeJeuxObtenueLe: r.liste_jeux_obtenue_le,
     jeuxRecusLe: r.jeux_recus_le,
+    tablesOffertes: r.tables_offertes,
+    remiseMontant: r.remise_montant,
     valideeLe: r.validee_le,
     creeLe: r.cree_le,
     modifieeLe: r.modifiee_le,
@@ -161,8 +166,46 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
       })),
       r.reservee_le,
       r.facturable,
+      { tablesOffertes: r.tables_offertes, remiseMontant: r.remise_montant },
     ),
   };
+}
+
+/** Informations commerciales : commercial, administrateur et trésorier seulement (ADR-002, annexe C). */
+export function voitFormeComplete(
+  u: Pick<UtilisateurConnecte, 'niveau' | 'estTresorier'>,
+): boolean {
+  return u.niveau >= 4 || u.estTresorier;
+}
+
+/** Construit la forme publique en recopiant seulement les champs autorisés (liste blanche, ADR-002). */
+function versPublique(r: LigneReservation, zones: LigneZoneReservee[]): ReservationPublique {
+  return {
+    id: r.id,
+    festivalId: r.festival_id,
+    exposant: { id: r.exposant_id, nom: r.exposant_nom },
+    zones: zones.map((z) => ({ zoneId: z.zone_id, nom: z.nom, nbTables: z.nb_tables })),
+  };
+}
+
+/** Refuse (400) une remise plus grande que ce qui est réservé : sans doute une faute de frappe. */
+function verifierRemises(r: ReservationComplete): ReservationComplete {
+  const nbTables = somme(r.zones, (z) => z.nbTables);
+  if (r.tablesOffertes > nbTables) {
+    throw invalide(`Tables offertes : ${r.tablesOffertes}, mais ${nbTables} réservée(s)`);
+  }
+  const prix = enCentimes(r.prix.tables) + enCentimes(r.prix.repas);
+  if (enCentimes(r.remiseMontant) > prix) {
+    throw invalide(`La remise (${r.remiseMontant} €) dépasse le prix (${enMontant(prix)} €)`);
+  }
+  return r;
+}
+
+/** Vrai si ni la remise ni les tables n'ont changé. */
+function memeRemise(avant: ReservationComplete, apres: ReservationComplete): boolean {
+  const cle = (r: ReservationComplete) =>
+    JSON.stringify([r.tablesOffertes, r.remiseMontant, r.zones.map((z) => [z.zoneId, z.nbTables])]);
+  return cle(avant) === cle(apres);
 }
 
 /** Règles métier des réservations ; ne connaît rien de HTTP (ADR-005). */
@@ -207,15 +250,40 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
   return {
     trouver: (id: number) => trouver(id),
 
-    async lister(filtre: FiltreReservations): Promise<Liste<ReservationComplete>> {
+    /**
+     * Détail, sous la forme que le compte a le droit de voir. Une réservation pas encore validée,
+     * annulée ou absente répond 404 aux autres rôles : son existence n'est pas révélée (ADR-002).
+     */
+    async consulter(
+      id: number,
+      utilisateur: UtilisateurConnecte,
+    ): Promise<ReservationComplete | ReservationPublique> {
+      if (voitFormeComplete(utilisateur)) return trouver(id);
+      const ligne = await depot.trouverParId(id);
+      if (!ligne || ligne.validee_le === null || SANS_TABLES.includes(ligne.statut_effectif)) {
+        throw new ErreurIntrouvable('Réservation introuvable');
+      }
+      return versPublique(ligne, await depot.listerZonesReservees([id]));
+    },
+
+    /** Réservations d'un festival, avec les mêmes formes et la même visibilité que le détail. */
+    async lister(
+      filtre: FiltreReservations,
+      utilisateur: UtilisateurConnecte,
+    ): Promise<Liste<ReservationComplete | ReservationPublique>> {
+      const complete = voitFormeComplete(utilisateur);
+      // Trier par statut ou par date d'ouverture révélerait ces informations par l'ordre.
+      if (!complete && filtre.tri !== 'exposant') throw invalide('« tri » doit valoir exposant');
+
       const [lignes, total] = await Promise.all([
-        depot.lister(filtre),
-        depot.compter(filtre.festivalId),
+        depot.lister(filtre, !complete),
+        depot.compter(filtre.festivalId, !complete),
       ]);
+      const versForme = complete ? versComplete : versPublique;
       const zones = await depot.listerZonesReservees(lignes.map((r) => r.id));
       return {
         elements: lignes.map((r) =>
-          versComplete(
+          versForme(
             r,
             zones.filter((z) => z.reservation_id === r.id),
           ),
@@ -249,7 +317,7 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         // L'association se réserve des espaces sans les payer (BF7).
         const id = await ecriture.inserer(r, createurId, !exposant.est_association);
         await enregistrerZones(client, r.festivalId, id, r.zones);
-        return trouver(id, ecriture);
+        return verifierRemises(await trouver(id, ecriture));
       });
     },
 
@@ -260,9 +328,12 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         const festivalId = await ecriture.trouverFestivalId(id);
         if (festivalId === null) throw new ErreurIntrouvable('Réservation introuvable');
 
+        const avant = await trouver(id, ecriture);
         await enregistrerZones(client, festivalId, id, r.zones);
         await ecriture.modifier(id, r);
-        return trouver(id, ecriture);
+        const apres = await trouver(id, ecriture);
+        // Remise et tables inchangées : on ne bloque pas une note si le prix d'une zone a baissé.
+        return memeRemise(avant, apres) ? apres : verifierRemises(apres);
       });
     },
 
@@ -283,6 +354,36 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
           await verifierCapacite(client, festivalId, id, actuelle.zones);
         }
         await ecriture.changerStatut(id, statut);
+        return trouver(id, ecriture);
+      });
+    },
+
+    /**
+     * Valide la réservation : les autres rôles la voient, sous sa forme publique (BF16, ADR-002).
+     * La valider de nouveau ne change rien.
+     */
+    async valider(id: number): Promise<ReservationComplete> {
+      return transaction(async (client) => {
+        const ecriture = creerReservationDepot(client);
+        const festivalId = await ecriture.trouverFestivalId(id);
+        if (festivalId === null) throw new ErreurIntrouvable('Réservation introuvable');
+
+        // Même verrou que pour modifier les tables ou le statut : ils ne changent pas entre-temps.
+        await creerFestivalDepot(client).verrouillerFestival(festivalId);
+        const actuelle = await trouver(id, ecriture);
+        if (SANS_TABLES.includes(actuelle.statut)) {
+          throw new ErreurConflit(
+            'RESERVATION_INACTIVE',
+            "Cette réservation est annulée ou l'exposant est absent : elle ne se valide pas",
+          );
+        }
+        if (actuelle.zones.length === 0) {
+          throw new ErreurConflit(
+            'RESERVATION_SANS_TABLE',
+            'Cette réservation ne contient aucune table : ajoutez-en avant de la valider',
+          );
+        }
+        await ecriture.valider(id);
         return trouver(id, ecriture);
       });
     },

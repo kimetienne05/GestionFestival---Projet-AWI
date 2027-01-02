@@ -24,11 +24,12 @@ import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
 import helmet from 'helmet';
 import { creerFactureControleur } from './controleurs/facture.controleur.js';
 import { creerFactureDepot } from './depots/facture.depot.js';
-import { creerFactureReservationRoutes } from './routes/facture.routes.js';
+import { creerFactureReservationRoutes, creerFactureRoutes } from './routes/facture.routes.js';
 import { creerFactureService } from './services/facture.service.js';
 import { creerReservationControleur } from './controleurs/reservation.controleur.js';
 import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
+import { creerAnnulationReservationService } from './services/annulation-reservation.service.js';
 import { creerReservationService } from './services/reservation.service.js';
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
@@ -163,20 +164,22 @@ export function creerApp({
     creerReservationRoutes(
       creerReservationControleur(
         creerReservationService(creerReservationDepot(db), transactionParDefaut),
+        creerAnnulationReservationService(transactionParDefaut),
       ),
       authentifier,
     ),
   );
 
-  // Factures d'une réservation (BF10, BF11) : création par le trésorier, lecture aussi au commercial.
+  // Factures et avoirs (BF10, BF11) : écriture par le trésorier, lecture aussi au commercial.
 
+  const factures = creerFactureControleur(
+    creerFactureService(creerFactureDepot(db), transactionParDefaut),
+  );
   app.use(
     '/api/v1/reservations/:id/factures',
-    creerFactureReservationRoutes(
-      creerFactureControleur(creerFactureService(creerFactureDepot(db), transactionParDefaut)),
-      authentifier,
-    ),
+    creerFactureReservationRoutes(factures, authentifier),
   );
+  app.use('/api/v1/factures', creerFactureRoutes(factures, authentifier));
 
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

@@ -126,6 +126,8 @@ describe('POST /reservations/:id/factures', () => {
       type: 'facture',
       numero: 'F-000001',
       reservationId: lune,
+      avoirDeId: null,
+      remplaceId: null,
       exposant: { nom: 'Éditions Lune Bleue', adresse: '3 rue des Dés, Lyon, France' },
       lignes: [
         {
@@ -159,7 +161,7 @@ describe('POST /reservations/:id/factures', () => {
     `);
     const apres = await lire(lune);
     await base.exec('ROLLBACK');
-    expect(apres.body).toEqual([facture]);
+    expect(apres.body.elements).toEqual([facture]);
   });
 
   it('numérote à la suite, toutes réservations confondues', async () => {
@@ -189,7 +191,7 @@ describe('POST /reservations/:id/factures', () => {
     const res = await facturer(id);
     expect(res.status).toBe(409);
     expect(res.body.code).toBe(code);
-    expect((await lire(id)).body).toEqual([]);
+    expect((await lire(id)).body).toEqual({ elements: [], total: 0, resteAPayer: '0.00' });
     expect(await dernierNumero()).toBe(0);
   });
 

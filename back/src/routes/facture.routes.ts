@@ -20,3 +20,19 @@ export function creerFactureReservationRoutes(
 
   return routeur;
 }
+
+/**
+ * Actions sur une facture (annexe G), montées sur /factures : trésorier seul.
+ * À ajouter dès que !29 est fusionnée : exigerAuthentificationRecente (ADR-006).
+ */
+export function creerFactureRoutes(
+  controleur: ReturnType<typeof creerFactureControleur>,
+  authentifier: RequestHandler,
+): Router {
+  const routeur = Router();
+
+  routeur.patch('/:id/annulation', authentifier, exigerRole('tresorier'), controleur.annuler);
+  routeur.patch('/:id/remboursement', authentifier, exigerRole('tresorier'), controleur.rembourser);
+
+  return routeur;
+}
