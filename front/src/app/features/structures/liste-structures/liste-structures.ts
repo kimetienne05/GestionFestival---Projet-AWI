@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { RouterLink } from '@angular/router';
 import { Structure } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
+import { LogoStructure } from '../../../shared/logo-structure/logo-structure';
 import {
   ColonneTri,
   CriteresStructures,
@@ -25,7 +26,7 @@ const DELAI_RECHERCHE_MS = 300;
  * Lecture pour tout compte ; le bouton « Nouvelle structure » n'apparaît qu'au commercial.
  */
 @Component({
-  imports: [RouterLink],
+  imports: [LogoStructure, RouterLink],
   templateUrl: './liste-structures.html',
 })
 export class ListeStructures {
