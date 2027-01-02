@@ -98,11 +98,9 @@ describe('droits', () => {
   });
 
   it.each(['membre', 'jeux', 'plan'] as const)(
-    'ne montre rien et refuse l’écriture : %s (403)',
+    'refuse l’écriture : %s (403) ; lecture : voir reservation-publique.test.ts',
     async (compte) => {
       for (const reponse of [
-        await lire(`?festival=${festival}`, compte),
-        await lire('/1', compte),
         await creer({ festivalId: festival, exposantId: phare }, compte),
         await modifier(1, CONTENU, compte),
       ]) {
