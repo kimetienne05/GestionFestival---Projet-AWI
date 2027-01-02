@@ -1,0 +1,41 @@
+<dialog
+  #dialogue
+  aria-labelledby="titre-reauthentification"
+  (cancel)="$event.preventDefault(); annuler()"
+  class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-trait bg-white p-6 text-nuit-900 backdrop:bg-nuit-900/60"
+>
+  <h2 id="titre-reauthentification" class="font-titre text-2xl font-bold">
+    Confirmez votre mot de passe
+  </h2>
+  <p class="mt-2 text-nuit-600">
+    Cette opération est sensible. Pour votre sécurité, saisissez à nouveau votre mot de passe.
+  </p>
+  <form
+    [formGroup]="formulaire"
+    (ngSubmit)="confirmer()"
+    novalidate
+    class="mt-5 flex flex-col gap-5"
+  >
+    <div class="flex flex-col gap-2">
+      <label for="reauth-mot-de-passe" class="etiquette">Mot de passe</label>
+      <input
+        id="reauth-mot-de-passe"
+        type="password"
+        formControlName="motDePasse"
+        autocomplete="current-password"
+        class="champ-saisie"
+        [attr.aria-invalid]="erreur() !== null"
+        [attr.aria-describedby]="erreur() ? 'reauth-erreur' : null"
+      />
+      @if (erreur(); as message) {
+        <p id="reauth-erreur" role="alert" class="message-champ">{{ message }}</p>
+      }
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="bouton" [disabled]="envoi()">
+        {{ envoi() ? 'Vérification…' : 'Confirmer' }}
+      </button>
+      <button type="button" class="bouton-annuler" (click)="annuler()">Annuler</button>
+    </div>
+  </form>
+</dialog>

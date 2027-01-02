@@ -77,17 +77,27 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['put', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
   ['delete', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
 
+  // Structures : lecture par tout compte, écriture par le commercial.
+  ['get', '/api/v1/structures', TOUT_COMPTE],
+  ['post', '/api/v1/structures', COMMERCIAL],
+  ['get', '/api/v1/structures/:id', TOUT_COMPTE],
+  ['put', '/api/v1/structures/:id', COMMERCIAL],
+  ['delete', '/api/v1/structures/:id', COMMERCIAL],
+
   // Contacts d'une structure : lecture par le commercial et le trésorier, écriture par le commercial.
   ['get', '/api/v1/structures/:id/contacts', COMMERCIAL_OU_TRESORIER],
   ['post', '/api/v1/structures/:id/contacts', COMMERCIAL],
   ['put', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
   ['delete', '/api/v1/structures/:id/contacts/:contactId', COMMERCIAL],
 
-  // Réservations : lecture par le commercial et le trésorier, écriture par le commercial.
-  ['get', '/api/v1/reservations', COMMERCIAL_OU_TRESORIER],
+  // Réservations : lecture par tout compte, sous une forme publique sans information commerciale pour
+  // les rôles inférieurs (ADR-002, reservation-publique.test.ts) ; écriture par le commercial.
+  ['get', '/api/v1/reservations', TOUT_COMPTE],
   ['post', '/api/v1/reservations', COMMERCIAL],
-  ['get', '/api/v1/reservations/:id', COMMERCIAL_OU_TRESORIER],
+  ['get', '/api/v1/reservations/:id', TOUT_COMPTE],
   ['put', '/api/v1/reservations/:id', COMMERCIAL],
+  ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
+  ['patch', '/api/v1/reservations/:id/validation', COMMERCIAL],
 
   // Factures : lecture par le commercial et le trésorier, écriture par le trésorier seul (ADR-003).
   ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],

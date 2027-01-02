@@ -40,6 +40,8 @@ const creer = (corps: object, compte: Compte = 'commercial') =>
   request(app).post(URL_API).set('Cookie', cookies[compte]).send(corps);
 const modifier = (id: number, corps: object, compte: Compte = 'commercial') =>
   request(app).put(`${URL_API}/${id}`).set('Cookie', cookies[compte]).send(corps);
+const changerStatut = (id: number, statut: unknown, compte: Compte = 'commercial') =>
+  request(app).patch(`${URL_API}/${id}/statut`).set('Cookie', cookies[compte]).send({ statut });
 const lire = (chemin: string, compte: Compte = 'commercial') =>
   request(app).get(`${URL_API}${chemin}`).set('Cookie', cookies[compte]);
 
@@ -49,6 +51,9 @@ const CONTENU = {
   exposantSeDeplace: false,
   animationParAssociation: false,
   notes: null as string | null,
+  listeJeuxDemandeeLe: null as string | null,
+  listeJeuxObtenueLe: null as string | null,
+  jeuxRecusLe: null as string | null,
 };
 
 beforeAll(async () => {
@@ -93,11 +98,9 @@ describe('droits', () => {
   });
 
   it.each(['membre', 'jeux', 'plan'] as const)(
-    'ne montre rien et refuse l’écriture : %s (403)',
+    'refuse l’écriture : %s (403) ; lecture : voir reservation-publique.test.ts',
     async (compte) => {
       for (const reponse of [
-        await lire(`?festival=${festival}`, compte),
-        await lire('/1', compte),
         await creer({ festivalId: festival, exposantId: phare }, compte),
         await modifier(1, CONTENU, compte),
       ]) {
@@ -322,6 +325,106 @@ describe('PUT /reservations/:id', () => {
     expect(res.body.facturable).toBe(false);
     const autre = await creer({ festivalId: vide, exposantId: phare, facturable: false });
     expect(autre.body.facturable).toBe(true);
+  });
+});
+
+describe('suivi de la liste des jeux (BF18)', () => {
+  it('enregistre, relit et efface les trois dates', async () => {
+    const { body } = await creer({ festivalId: festival, exposantId: phare });
+    const vides = { listeJeuxDemandeeLe: null, listeJeuxObtenueLe: null, jeuxRecusLe: null };
+    expect(body).toMatchObject(vides);
+
+    const dates = {
+      listeJeuxDemandeeLe: '2027-01-05',
+      listeJeuxObtenueLe: '2027-01-20',
+      jeuxRecusLe: '2027-03-01',
+    };
+    expect((await modifier(body.id, { ...CONTENU, ...dates })).body).toMatchObject(dates);
+    expect((await lire(`/${body.id}`)).body).toMatchObject(dates);
+    expect((await modifier(body.id, CONTENU)).body).toMatchObject(vides);
+  });
+
+  it('accepte une date dès la création et refuse (400) une date impossible', async () => {
+    const corps = { festivalId: festival, exposantId: phare };
+    expect((await creer({ ...corps, jeuxRecusLe: '2027-02-30' })).status).toBe(400);
+    const res = await creer({ ...corps, listeJeuxDemandeeLe: '2027-01-05' });
+    expect(res.body.listeJeuxDemandeeLe).toBe('2027-01-05');
+  });
+});
+
+describe('PATCH /reservations/:id/statut', () => {
+  const ouvrir = async (zones: object[] = []): Promise<number> =>
+    (await creer({ festivalId: festival, exposantId: phare, zones })).body.id;
+
+  it.each(['contacte', 'discussion', 'sera_absent', 'considere_absent', 'present'])(
+    'passe à « %s » et date le changement',
+    async (statut) => {
+      const id = await ouvrir();
+      expect((await lire(`/${id}`)).body.statutModifieLe).toBeNull();
+      const res = await changerStatut(id, statut);
+      expect(res.status).toBe(200);
+      expect(res.body.statut).toBe(statut);
+      expect(Date.parse(res.body.statutModifieLe)).not.toBeNaN();
+      expect((await lire(`/${id}`)).body).toEqual(res.body);
+    },
+  );
+
+  it('garde la date si le statut est le même ou si le dossier est modifié', async () => {
+    const id = await ouvrir();
+    const { statutModifieLe } = (await changerStatut(id, 'contacte')).body;
+    expect((await changerStatut(id, 'contacte')).body.statutModifieLe).toBe(statutModifieLe);
+    const modifiee = await modifier(id, { ...CONTENU, notes: 'rappeler' });
+    expect(modifiee.body).toMatchObject({ statut: 'contacte', statutModifieLe });
+    const suivant = (await changerStatut(id, 'discussion')).body.statutModifieLe;
+    expect(Date.parse(suivant)).toBeGreaterThan(Date.parse(statutModifieLe));
+  });
+
+  it.each([undefined, null, '', 'facture', 'paye', 'PRESENT', 3, ['present'], 'annulee'])(
+    'refuse (400) le statut %j',
+    async (statut) => {
+      const id = await ouvrir();
+      const res = await changerStatut(id, statut);
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('DONNEES_INVALIDES');
+      expect((await lire(`/${id}`)).body.statut).toBe('pas_contacte');
+    },
+  );
+
+  it('réservé au commercial et à l’administrateur ; 404 si la réservation est inconnue', async () => {
+    const id = await ouvrir();
+    for (const compte of ['membre', 'jeux', 'plan', 'tresorier'] as const) {
+      expect((await changerStatut(id, 'present', compte)).status).toBe(403);
+    }
+    expect((await changerStatut(id, 'present', 'admin')).status).toBe(200);
+    expect((await changerStatut(99999, 'present')).status).toBe(404);
+  });
+
+  it('un absent libère ses tables ; il ne revient (409) que si elles sont encore libres', async () => {
+    const zones = [{ zoneId: mezzanine, nbTables: 3 }]; // les 3 dernières
+    const id = await ouvrir(zones);
+    const absent = (await changerStatut(id, 'sera_absent')).body;
+
+    const repreneur = await idDe(
+      'INSERT INTO structure (nom, est_exposant) VALUES ($1, TRUE) RETURNING id',
+      'Repreneur statut',
+    );
+    const reprise = await creer({ festivalId: festival, exposantId: repreneur, zones });
+    expect(reprise.status).toBe(201);
+
+    const refus = await changerStatut(id, 'present');
+    expect(refus.status).toBe(409);
+    expect(refus.body).toMatchObject({
+      code: 'CAPACITE_DEPASSEE',
+      details: { zones: [{ id: mezzanine, tablesDemandees: 3, tablesRestantes: 0 }] },
+    });
+    expect((await lire(`/${id}`)).body).toEqual(absent);
+    // D'une absence à l'autre, aucune table n'est reprise : pas de contrôle.
+    expect((await changerStatut(id, 'considere_absent')).status).toBe(200);
+
+    await base.query('DELETE FROM reservation WHERE id = $1', [reprise.body.id]);
+    const retour = await changerStatut(id, 'present');
+    expect(retour.status).toBe(200);
+    expect(retour.body).toMatchObject({ statut: 'present', zones });
   });
 });
 

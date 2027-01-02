@@ -5,12 +5,21 @@ import type {
   FiltreReservations,
   NouvelleReservation,
   ReservationSaisie,
+  StatutSaisi,
   TriReservation,
   ZoneSaisie,
 } from '../types/reservation.types.js';
 import { lireDate, lirePagination } from './festival.controleur.js';
 
 const TRIS: readonly TriReservation[] = ['exposant', 'statut', 'creeLe'];
+const STATUTS: readonly StatutSaisi[] = [
+  'pas_contacte',
+  'contacte',
+  'discussion',
+  'sera_absent',
+  'considere_absent',
+  'present',
+];
 const ENTIER_MAX = 2_147_483_647; // type INT de PostgreSQL
 const TABLES_MAX = 10_000; // comme la capacité d'une zone
 const NOTES_MAX = 5_000;
@@ -36,6 +45,10 @@ function lireEntier(valeur: unknown, nom: string, max: number): number {
 function lireBooleen(valeur: unknown, nom: string): boolean {
   if (typeof valeur !== 'boolean') throw invalide(`« ${nom} » doit valoir true ou false`);
   return valeur;
+}
+
+function lireDateOuNull(valeur: unknown, nom: string): string | null {
+  return valeur === null ? null : lireDate(valeur, nom);
 }
 
 /** Notes : texte ou null ; un texte vide donne null. PostgreSQL refuse le caractère nul. */
@@ -87,10 +100,13 @@ export function lireReservation(corps: unknown): ReservationSaisie {
   const c = (corps ?? {}) as Record<string, unknown>;
   return {
     zones: lireZones(c['zones']),
-    reserveeLe: c['reserveeLe'] === null ? null : lireDate(c['reserveeLe'], 'reserveeLe'),
+    reserveeLe: lireDateOuNull(c['reserveeLe'], 'reserveeLe'),
     exposantSeDeplace: lireBooleen(c['exposantSeDeplace'], 'exposantSeDeplace'),
     animationParAssociation: lireBooleen(c['animationParAssociation'], 'animationParAssociation'),
     notes: lireNotes(c['notes']),
+    listeJeuxDemandeeLe: lireDateOuNull(c['listeJeuxDemandeeLe'], 'listeJeuxDemandeeLe'),
+    listeJeuxObtenueLe: lireDateOuNull(c['listeJeuxObtenueLe'], 'listeJeuxObtenueLe'),
+    jeuxRecusLe: lireDateOuNull(c['jeuxRecusLe'], 'jeuxRecusLe'),
   };
 }
 
@@ -106,9 +122,24 @@ export function lireNouvelleReservation(corps: unknown): NouvelleReservation {
       exposantSeDeplace: false,
       animationParAssociation: false,
       notes: null,
+      listeJeuxDemandeeLe: null,
+      listeJeuxObtenueLe: null,
+      jeuxRecusLe: null,
       ...c,
     }),
   };
+}
+
+/** Vérifie le corps de PATCH /reservations/:id/statut : { statut }. */
+export function lireStatut(corps: unknown): StatutSaisi {
+  const statut = ((corps ?? {}) as Record<string, unknown>)['statut'];
+  if (statut === 'annulee') {
+    throw invalide("Une réservation s'annule avec l'action d'annulation, pas par son statut");
+  }
+  if (!STATUTS.includes(statut as StatutSaisi)) {
+    throw invalide(`« statut » doit valoir ${STATUTS.join(', ')}`);
+  }
+  return statut as StatutSaisi;
 }
 
 /** Valide ?festival (obligatoire), ?page, ?taille, ?tri et ?ordre. */
@@ -135,11 +166,13 @@ export function lireFiltreReservations(query: Request['query']): FiltreReservati
 export function creerReservationControleur(service: ReservationService) {
   return {
     async lister(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.lister(lireFiltreReservations(req.query)));
+      res
+        .status(200)
+        .json(await service.lister(lireFiltreReservations(req.query), req.utilisateur!));
     },
 
     async trouver(req: Request, res: Response): Promise<void> {
-      res.status(200).json(await service.trouver(lireId(req.params['id'])));
+      res.status(200).json(await service.consulter(lireId(req.params['id']), req.utilisateur!));
     },
 
     async creer(req: Request, res: Response): Promise<void> {
@@ -153,6 +186,15 @@ export function creerReservationControleur(service: ReservationService) {
     async modifier(req: Request, res: Response): Promise<void> {
       const id = lireId(req.params['id']);
       res.status(200).json(await service.modifier(id, lireReservation(req.body)));
+    },
+
+    async changerStatut(req: Request, res: Response): Promise<void> {
+      const id = lireId(req.params['id']);
+      res.status(200).json(await service.changerStatut(id, lireStatut(req.body)));
+    },
+
+    async valider(req: Request, res: Response): Promise<void> {
+      res.status(200).json(await service.valider(lireId(req.params['id'])));
     },
   };
 }
