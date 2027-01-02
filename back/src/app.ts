@@ -22,12 +22,10 @@ import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur
 import { creerUtilisateurService } from './services/utilisateur.service.js';
 import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
 import helmet from 'helmet';
-<<<<<<< HEAD
 import { creerJeuControleur } from './controleurs/jeu.controleur.js';
 import { creerJeuDepot } from './depots/jeu.depot.js';
 import { creerJeuRoutes, creerTypeJeuRoutes } from './routes/jeu.routes.js';
 import { creerJeuService } from './services/jeu.service.js';
-=======
 import { creerFactureControleur } from './controleurs/facture.controleur.js';
 import { creerFactureDepot } from './depots/facture.depot.js';
 import { creerFactureReservationRoutes, creerFactureRoutes } from './routes/facture.routes.js';
@@ -37,7 +35,6 @@ import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
 import { creerAnnulationReservationService } from './services/annulation-reservation.service.js';
 import { creerReservationService } from './services/reservation.service.js';
->>>>>>> b00a1d65ad97fc45b39d1a2e8d5f2ee2239f960e
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
  * Ces en-têtes ne bloquent rien eux-mêmes : ce sont des consignes données au navigateur, qui les applique pour se protéger
