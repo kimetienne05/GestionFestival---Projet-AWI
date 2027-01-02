@@ -322,6 +322,17 @@ describe('PUT /reservations/:id', () => {
     expect((await modifier(body.id, contenu)).body.prix.total).toBe('324.00');
   });
 
+  it('accepte de changer les notes même si le prix de la zone a baissé sous la remise', async () => {
+    const { body } = await creer({ festivalId: festival, exposantId: phare });
+    const contenu = { ...CONTENU, zones: [{ zoneId: hall, nbTables: 1 }], remiseMontant: '100' };
+    await modifier(body.id, contenu);
+    await base.query('UPDATE zone_tarifaire SET prix_table = 50 WHERE id = $1', [hall]);
+    const res = await modifier(body.id, { ...contenu, notes: 'appel' });
+    await base.query('UPDATE zone_tarifaire SET prix_table = 120 WHERE id = $1', [hall]);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ notes: 'appel', prix: { total: '0.00' } });
+  });
+
   it.each([
     ['cumul', { tablesOffertes: 1, remiseMontant: '10' }],
     ['plus de tables offertes que réservées', { tablesOffertes: 4 }],

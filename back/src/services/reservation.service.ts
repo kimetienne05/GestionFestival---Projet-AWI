@@ -176,6 +176,13 @@ function verifierRemises(r: ReservationComplete): ReservationComplete {
   return r;
 }
 
+/** Vrai si ni la remise ni les tables n'ont changé. */
+function memeRemise(avant: ReservationComplete, apres: ReservationComplete): boolean {
+  const cle = (r: ReservationComplete) =>
+    JSON.stringify([r.tablesOffertes, r.remiseMontant, r.zones.map((z) => [z.zoneId, z.nbTables])]);
+  return cle(avant) === cle(apres);
+}
+
 /** Règles métier des réservations ; ne connaît rien de HTTP (ADR-005). */
 export function creerReservationService(depot: ReservationDepot, transaction: Transactionneur) {
   async function trouver(id: number, source = depot): Promise<ReservationComplete> {
@@ -271,9 +278,12 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         const festivalId = await ecriture.trouverFestivalId(id);
         if (festivalId === null) throw new ErreurIntrouvable('Réservation introuvable');
 
+        const avant = await trouver(id, ecriture);
         await enregistrerZones(client, festivalId, id, r.zones);
         await ecriture.modifier(id, r);
-        return verifierRemises(await trouver(id, ecriture));
+        const apres = await trouver(id, ecriture);
+        // Remise et tables inchangées : on ne bloque pas une note si le prix d'une zone a baissé.
+        return memeRemise(avant, apres) ? apres : verifierRemises(apres);
       });
     },
   };
