@@ -20,6 +20,14 @@ import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
 import helmet from 'helmet';
+import { creerFactureControleur } from './controleurs/facture.controleur.js';
+import { creerFactureDepot } from './depots/facture.depot.js';
+import { creerFactureReservationRoutes } from './routes/facture.routes.js';
+import { creerFactureService } from './services/facture.service.js';
+import { creerReservationControleur } from './controleurs/reservation.controleur.js';
+import { creerReservationDepot } from './depots/reservation.depot.js';
+import { creerReservationRoutes } from './routes/reservation.routes.js';
+import { creerReservationService } from './services/reservation.service.js';
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
  * Ces en-têtes ne bloquent rien eux-mêmes : ce sont des consignes données au navigateur, qui les applique pour se protéger
@@ -134,6 +142,28 @@ export function creerApp({
     '/api/v1/structures/:id/contacts',
     creerContactRoutes(
       creerContactControleur(creerContactService(creerContactDepot(db))),
+      authentifier,
+    ),
+  );
+
+  // Réservations (BF7) : commercial, et trésorier en lecture (annexe C).
+
+  app.use(
+    '/api/v1/reservations',
+    creerReservationRoutes(
+      creerReservationControleur(
+        creerReservationService(creerReservationDepot(db), transactionParDefaut),
+      ),
+      authentifier,
+    ),
+  );
+
+  // Factures d'une réservation (BF10, BF11) : création par le trésorier, lecture aussi au commercial.
+
+  app.use(
+    '/api/v1/reservations/:id/factures',
+    creerFactureReservationRoutes(
+      creerFactureControleur(creerFactureService(creerFactureDepot(db), transactionParDefaut)),
       authentifier,
     ),
   );

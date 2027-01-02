@@ -890,6 +890,8 @@ Ce script est la migration \texttt{001}. Deux migrations additives le complèten
 \texttt{dat-v1.8} & 30/12/2026 & Certificat HTTPS auto-signé : l'hypothèse de la section 6 est levée & Let's Encrypt est impossible, la VM n'étant joignable que depuis Polytech ou par VPN (issue \#74) & décidée \\
 \addlinespace
 \texttt{dat-v1.8} & 30/12/2026 & Statut « Acceptée » rétabli pour les ADR-006, 007, 008 et 012 dans leurs fiches et dans le tableau des décisions, comme dans le registre & Relecture : ces ADR étaient déjà acceptés (issue \#76) & -- \\
+\addlinespace
+\texttt{dat-v1.8} & 30/12/2026 & Une réservation déjà validée reste validée quand le commercial la modifie (ADR-002) \hypo{avec le client} & Choix de l'équipe pour écrire l'API des réservations (issue \#28) & décidée \\
 \end{xltabular}}
 Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}, \texttt{dat-v1.8}). Des écarts subis sont notés en \texttt{dat-v1.6} (lanceur de migrations) et en \texttt{dat-v1.8} (durée du jeton, import des données fournies) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan. Un tiret signale une simple mise à jour du document, sans changement de décision. La synthèse est en section~\ref{sec:evolutions}.
 

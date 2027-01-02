@@ -1,5 +1,11 @@
 import type { Executeur } from '../db/pool.js';
-import type { DemandeZone } from '../types/reservation.types.js';
+import type {
+  DemandeZone,
+  FiltreReservations,
+  NouvelleReservation,
+  ReservationSaisie,
+  TriReservation,
+} from '../types/reservation.types.js';
 import { STATUTS_SANS_TABLES } from './festival.depot.js';
 
 /** Occupation d'une zone, vue depuis une réservation. */
@@ -13,9 +19,160 @@ export interface LigneOccupation {
   tables_actuelles: number;
 }
 
+export interface LigneReservation {
+  id: number;
+  festival_id: number;
+  exposant_id: number;
+  exposant_nom: string;
+  statut_effectif: string;
+  facturable: boolean;
+  reservee_le: string | null;
+  exposant_se_deplace: boolean;
+  animation_par_association: boolean;
+  notes: string | null;
+  validee_le: Date | null;
+  cree_le: Date;
+  modifiee_le: Date;
+}
+
+/** Tables d'une réservation dans une zone, avec les prix de cette zone. */
+export interface LigneZoneReservee {
+  reservation_id: number;
+  zone_id: number;
+  nom: string;
+  nb_tables: number;
+  surface_m2: string | null;
+  prix_table: string;
+  remise_precommande_pct: string;
+  date_limite_remise: string | null;
+}
+
+/** Le statut est lu dans la vue v_reservation_statut (ADR-009). */
+const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom AS exposant_nom,
+       v.statut_effectif, v.facturable, to_char(v.reservee_le, 'YYYY-MM-DD') AS reservee_le,
+       v.exposant_se_deplace, v.animation_par_association, v.notes,
+       v.validee_le, v.cree_le, v.modifiee_le
+  FROM v_reservation_statut v
+  JOIN structure s ON s.id = v.exposant_id`;
+
+/** Clauses ORDER BY autorisées : des textes fixes, jamais le texte reçu. v.id rend l'ordre stable. */
+const TRIS: Record<TriReservation, Record<'asc' | 'desc', string>> = {
+  exposant: {
+    asc: 'ORDER BY lower(s.nom) ASC, v.id',
+    desc: 'ORDER BY lower(s.nom) DESC, v.id',
+  },
+  statut: {
+    asc: 'ORDER BY v.statut_effectif ASC, lower(s.nom), v.id',
+    desc: 'ORDER BY v.statut_effectif DESC, lower(s.nom), v.id',
+  },
+  creeLe: {
+    asc: 'ORDER BY v.cree_le ASC, v.id',
+    desc: 'ORDER BY v.cree_le DESC, v.id',
+  },
+};
+
 /** Seule couche qui contient du SQL (ADR-005). Requêtes paramétrées uniquement. */
 export function creerReservationDepot(db: Executeur) {
   return {
+    async compter(festivalId: number): Promise<number> {
+      const res = await db.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM reservation WHERE festival_id = $1',
+        [festivalId],
+      );
+      return res.rows[0]?.total ?? 0;
+    },
+
+    async lister(f: FiltreReservations): Promise<LigneReservation[]> {
+      const res = await db.query<LigneReservation>(
+        `${SELECTION_RESERVATION}
+          WHERE v.festival_id = $1
+          ${TRIS[f.tri][f.ordre]}
+          LIMIT $2 OFFSET $3`,
+        [f.festivalId, f.taille, (f.page - 1) * f.taille],
+      );
+      return res.rows;
+    },
+
+    async trouverParId(id: number): Promise<LigneReservation | null> {
+      const res = await db.query<LigneReservation>(`${SELECTION_RESERVATION} WHERE v.id = $1`, [
+        id,
+      ]);
+      return res.rows[0] ?? null;
+    },
+
+    /** Zones réservées de plusieurs réservations, en une seule requête. */
+    async listerZonesReservees(reservationIds: number[]): Promise<LigneZoneReservee[]> {
+      if (reservationIds.length === 0) return [];
+      const res = await db.query<LigneZoneReservee>(
+        `SELECT rz.reservation_id, z.id AS zone_id, z.nom, rz.nb_tables,
+                rz.surface_m2::text AS surface_m2, z.prix_table::text AS prix_table,
+                z.remise_precommande_pct::text AS remise_precommande_pct,
+                to_char(z.date_limite_remise, 'YYYY-MM-DD') AS date_limite_remise
+           FROM reservation_zone rz
+           JOIN zone_tarifaire z ON z.id = rz.zone_tarifaire_id
+          WHERE rz.reservation_id = ANY ($1::int[])
+          ORDER BY rz.reservation_id, z.id`,
+        [reservationIds],
+      );
+      return res.rows;
+    },
+
+    /** Dossier d'un exposant pour un festival, ou null s'il n'est pas encore ouvert. */
+    async trouverIdParExposant(festivalId: number, exposantId: number): Promise<number | null> {
+      const res = await db.query<{ id: number }>(
+        'SELECT id FROM reservation WHERE festival_id = $1 AND exposant_id = $2',
+        [festivalId, exposantId],
+      );
+      return res.rows[0]?.id ?? null;
+    },
+
+    /** Rôles d'une structure (ADR-011), ou null si elle n'existe pas. */
+    async trouverRolesExposant(
+      structureId: number,
+    ): Promise<{ est_exposant: boolean; est_association: boolean } | null> {
+      const res = await db.query<{ est_exposant: boolean; est_association: boolean }>(
+        'SELECT est_exposant, est_association FROM structure WHERE id = $1',
+        [structureId],
+      );
+      return res.rows[0] ?? null;
+    },
+
+    /** Ouvre un dossier, sans ses tables ; renvoie son identifiant. */
+    async inserer(
+      r: NouvelleReservation,
+      createurId: number,
+      facturable: boolean,
+    ): Promise<number> {
+      const res = await db.query<{ id: number }>(
+        `INSERT INTO reservation (festival_id, exposant_id, createur_id, facturable, reservee_le,
+                                  exposant_se_deplace, animation_par_association, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          r.festivalId,
+          r.exposantId,
+          createurId,
+          facturable,
+          r.reserveeLe,
+          r.exposantSeDeplace,
+          r.animationParAssociation,
+          r.notes,
+        ],
+      );
+      return res.rows[0]!.id;
+    },
+
+    /** Modifie un dossier, sans ses tables. Validation, statut et remises ne sont pas touchés. */
+    async modifier(id: number, r: ReservationSaisie): Promise<void> {
+      await db.query(
+        `UPDATE reservation
+            SET reservee_le = $1, exposant_se_deplace = $2, animation_par_association = $3,
+                notes = $4, modifiee_le = now()
+          WHERE id = $5`,
+        [r.reserveeLe, r.exposantSeDeplace, r.animationParAssociation, r.notes, id],
+      );
+    },
+
     /** Festival d'une réservation, ou null si elle n'existe pas. */
     async trouverFestivalId(reservationId: number): Promise<number | null> {
       const res = await db.query<{ festival_id: number }>(
