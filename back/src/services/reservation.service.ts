@@ -135,6 +135,7 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     exposant: { id: r.exposant_id, nom: r.exposant_nom },
     statut: r.statut_effectif,
     statutModifieLe: r.statut_modifie_le,
+    aRembourser: r.a_rembourser,
     facturable: r.facturable,
     zones: zones.map((z) => ({
       zoneId: z.zone_id,

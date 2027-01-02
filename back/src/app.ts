@@ -35,6 +35,7 @@ import { creerFactureService } from './services/facture.service.js';
 import { creerReservationControleur } from './controleurs/reservation.controleur.js';
 import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
+import { creerAnnulationReservationService } from './services/annulation-reservation.service.js';
 import { creerReservationService } from './services/reservation.service.js';
 >>>>>>> b00a1d65ad97fc45b39d1a2e8d5f2ee2239f960e
 
@@ -176,6 +177,7 @@ export function creerApp({
     creerReservationRoutes(
       creerReservationControleur(
         creerReservationService(creerReservationDepot(db), transactionParDefaut),
+        creerAnnulationReservationService(transactionParDefaut),
       ),
       authentifier,
     ),

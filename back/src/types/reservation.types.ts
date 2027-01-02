@@ -1,3 +1,5 @@
+import type { Annulation } from './facture.types.js';
+
 /** Tables demandées dans une zone tarifaire. Une zone apparaît au plus une fois par réservation. */
 export interface DemandeZone {
   zoneId: number;
@@ -88,6 +90,8 @@ export interface ReservationComplete extends SuiviJeux, Remises {
   statut: string;
   /** Dernier changement de statut ; null s'il n'a jamais changé. */
   statutModifieLe: Date | null;
+  /** Étiquette « à rembourser » : une facture payée puis annulée attend le remboursement du trésorier. */
+  aRembourser: boolean;
   facturable: boolean;
   zones: { zoneId: number; nom: string; nbTables: number; surfaceM2: string | null }[];
   reserveeLe: string | null;
@@ -98,6 +102,12 @@ export interface ReservationComplete extends SuiviJeux, Remises {
   creeLe: Date;
   modifieeLe: Date;
   prix: PrixReservation;
+}
+
+/** Résultat d'une annulation : la réservation, et chaque facture annulée avec son avoir. */
+export interface AnnulationReservation {
+  reservation: ReservationComplete;
+  annulations: Annulation[];
 }
 
 /**
