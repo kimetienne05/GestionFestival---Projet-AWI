@@ -248,7 +248,6 @@ export interface FacturesReservation extends Liste<Facture> {
   resteAPayer: string;
 }
 
-
 /** Jeu présenté sur un festival (GET /festivals/:id/jeux, BF20). */
 export interface JeuFestival {
   id: number; // ligne de réservation : un même jeu peut être présenté par deux exposants
