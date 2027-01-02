@@ -521,7 +521,7 @@ ADR-010 & Images versionnées, Docker rootless sur la VM & Acceptée & 24/10/202
 ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
 ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
 ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
-ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
+ADR-014 & Numérotation continue des factures, annulation par avoir & Acceptée & 02/01/2027 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
 ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
 ADR-017 & Archivage d'un festival par une simple étiquette & Proposée & 28/12/2026 \\
@@ -897,7 +897,8 @@ Ce script est la migration \texttt{001}. Trois migrations additives le complète
 \texttt{dat-v1.8} & 30/12/2026 & Une réservation déjà validée reste validée quand le commercial la modifie (ADR-002) \hypo{avec le client} & Choix de l'équipe pour écrire l'API des réservations (issue \#28) & décidée \\
 \addlinespace
 \texttt{dat-v1.8} & 01/01/2027 & Workflow des réservations : chaque changement de statut est daté (colonne \texttt{statut\_modifie\_le}, migration 005) ; 409 ajouté à \texttt{PATCH /reservations/:id/statut} ; « annulée » réservé à la route d'annulation ; dates de la liste de jeux modifiées avec la réservation. Une réservation annulée peut redevenir active si ses tables sont libres \hypo{avec le client} & Développement de l'API du workflow (issue \#31) ; \texttt{modifiee\_le} change à chaque modification et ne date pas le statut & décidée \\
-
+\addlinespace
+\texttt{dat-v1.9} & 02/01/2027 & ADR-014 accepté : numérotation continue des factures et annulation par un avoir & Accord de l'équipe avant de fusionner l'API des avoirs (issue \#87) & décidée \\
 \end{xltabular}}
 Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}, \texttt{dat-v1.8}). Des écarts subis sont notés en \texttt{dat-v1.6} (lanceur de migrations) et en \texttt{dat-v1.8} (durée du jeton, import des données fournies) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan. Un tiret signale une simple mise à jour du document, sans changement de décision. La synthèse est en section~\ref{sec:evolutions}.
 
