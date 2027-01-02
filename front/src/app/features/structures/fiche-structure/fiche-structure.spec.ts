@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Contact, Niveau, Structure } from '../../../core/models/api.types';
 import { SessionService } from '../../../core/services/session.service';
 import { FicheStructure } from './fiche-structure';
@@ -63,6 +64,67 @@ describe('FicheStructure', () => {
     expect(element.textContent).toContain('Saisissez le nom de la structure');
     // Pas de contacts tant que la structure n'existe pas.
     expect(element.textContent).not.toContain('Contacts');
+  });
+
+  it('confirme la création sur la fiche, puis l’ajout d’un contact', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter(
+          [
+            { path: 'structures/nouvelle', component: FicheStructure },
+            { path: 'structures/:id', component: FicheStructure },
+          ],
+          withComponentInputBinding(),
+        ),
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionService).restaurer().subscribe();
+    http.expectOne('/api/v1/auth/moi').flush({ id: 1, login: 'x', niveau: 4, tresorier: false });
+    const harnais = await RouterTestingHarness.create();
+    const creation = await harnais.navigateByUrl('/structures/nouvelle', FicheStructure);
+    creation['formulaire'].patchValue({ nom: 'Asmodee' });
+    creation.enregistrer();
+    http.expectOne({ method: 'POST', url: '/api/v1/structures' }).flush(ASMODEE);
+    http
+      .expectOne((r) => r.method === 'GET' && r.url === '/api/v1/structures')
+      .flush({
+        elements: [ASMODEE],
+        total: 1,
+      });
+    await harnais.fixture.whenStable();
+    http.expectOne('/api/v1/structures/1').flush(ASMODEE);
+    http.expectOne('/api/v1/structures/1/contacts').flush([]);
+    await harnais.fixture.whenStable();
+    const element = harnais.routeNativeElement!;
+    expect(element.textContent).toContain('La structure « Asmodee » est enregistrée.');
+
+    const fiche = harnais.routeDebugElement!.componentInstance as FicheStructure;
+    fiche['formulaireContact'].patchValue({ prenom: 'Paul', nom: 'Martin' });
+    fiche.enregistrerContact();
+    http.expectOne({ method: 'POST', url: '/api/v1/structures/1/contacts' }).flush(PAUL);
+    await harnais.fixture.whenStable();
+    expect(element.textContent).toContain('Le contact Paul Martin est enregistré.');
+    expect(element.textContent).not.toContain('Étape 2 sur 2');
+  });
+
+  it('refuse un logo dont l’adresse n’est pas en https', async () => {
+    const { page } = await creerPage(4);
+    const logo = page['formulaire'].controls.logoUrl;
+    logo.setValue('http://exemple.test/logo.png');
+    expect(logo.valid).toBe(false);
+    logo.setValue('https://exemple.test/logo.png');
+    expect(logo.valid).toBe(true);
+    logo.setValue('');
+    expect(logo.valid).toBe(true);
+  });
+
+  it('n’annonce pas de création quand on ouvre une fiche existante', async () => {
+    const { http, element } = await creerPage(4, '1');
+    http.expectOne('/api/v1/structures/1/contacts').flush([]);
+    expect(element.textContent).not.toContain('est enregistrée');
   });
 
   it('affiche les contacts avec des liens cliquables au commercial', async () => {

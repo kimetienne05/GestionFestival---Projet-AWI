@@ -43,6 +43,14 @@ export class SessionService {
       .pipe(tap((profil) => this._profil.set(profil)));
   }
 
+  /** Ressaisie du mot de passe avant une opération sensible (ADR-006) : l'API renouvelle le cookie. */
+
+  confirmer(motDePasse: string): Observable<Profil> {
+    return this.http
+      .post<Profil>('/api/v1/auth/confirmation', { motDePasse })
+      .pipe(tap((profil) => this._profil.set(profil)));
+  }
+
   /** L'API efface le cookie ; on oublie le profil même si l'appel échoue. */
 
   deconnecter(): Observable<void> {

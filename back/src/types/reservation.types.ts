@@ -19,3 +19,96 @@ export interface DetailsCapacite {
   /** Renseigné si c'est l'espace total du festival qui manque. */
   festival: PlaceInsuffisante | null;
 }
+
+/** Une zone demandée par l'utilisateur : en tables, ou en m² (convertis en tables par le service). */
+export type ZoneSaisie =
+  { zoneId: number; nbTables: number } | { zoneId: number; surfaceM2: string };
+
+/**
+ * Étapes que le commercial choisit lui-même. « annulee » n'y est pas : l'annulation touche aussi
+ * les factures et a sa propre route (#83). « Facturé » et « payé » se déduisent des factures.
+ */
+export type StatutSaisi =
+  'pas_contacte' | 'contacte' | 'discussion' | 'sera_absent' | 'considere_absent' | 'present';
+
+/** Suivi de la liste des jeux de l'exposant (BF18) : dates AAAA-MM-JJ, null tant que ce n'est pas fait. */
+export interface SuiviJeux {
+  listeJeuxDemandeeLe: string | null;
+  listeJeuxObtenueLe: string | null;
+  jeuxRecusLe: string | null;
+}
+
+/** Ce que le commercial peut modifier (PUT). Statut, remises et repas ont leurs propres routes. */
+export interface ReservationSaisie extends SuiviJeux {
+  zones: ZoneSaisie[];
+  /** Date de réservation, AAAA-MM-JJ : elle donne droit au prix de précommande. */
+  reserveeLe: string | null;
+  exposantSeDeplace: boolean;
+  animationParAssociation: boolean;
+  notes: string | null;
+}
+
+/** Ouverture d'un dossier (POST) : le festival et l'exposant ne changent plus ensuite. */
+export interface NouvelleReservation extends ReservationSaisie {
+  festivalId: number;
+  exposantId: number;
+}
+
+/** Une ligne du prix. Montants en chaîne décimale (DAT, tableau 3). */
+export interface LignePrix {
+  zoneId: number;
+  nom: string;
+  nbTables: number;
+  /** Prix d'une table, remise de précommande déduite. */
+  prixUnitaire: string;
+  montant: string;
+}
+
+export interface PrixReservation {
+  lignes: LignePrix[];
+  tables: string;
+  repas: string;
+  remise: string;
+  total: string;
+}
+
+/** Forme complète : commercial, administrateur et trésorier seulement (ADR-002). */
+export interface ReservationComplete extends SuiviJeux {
+  id: number;
+  festivalId: number;
+  exposant: { id: number; nom: string };
+  statut: string;
+  /** Dernier changement de statut ; null s'il n'a jamais changé. */
+  statutModifieLe: Date | null;
+  facturable: boolean;
+  zones: { zoneId: number; nom: string; nbTables: number; surfaceM2: string | null }[];
+  reserveeLe: string | null;
+  exposantSeDeplace: boolean;
+  animationParAssociation: boolean;
+  notes: string | null;
+  valideeLe: Date | null;
+  creeLe: Date;
+  modifieeLe: Date;
+  prix: PrixReservation;
+}
+
+/**
+ * Forme publique d'une réservation validée, pour les autres rôles (ADR-002). Liste blanche : ni prix,
+ * ni remise, ni note, ni statut, ni date commerciale. Les jeux se lisent par /reservations/:id/jeux.
+ */
+export interface ReservationPublique {
+  id: number;
+  festivalId: number;
+  exposant: { id: number; nom: string };
+  zones: { zoneId: number; nom: string; nbTables: number }[];
+}
+
+export type TriReservation = 'exposant' | 'statut' | 'creeLe';
+
+export interface FiltreReservations {
+  festivalId: number;
+  page: number;
+  taille: number;
+  tri: TriReservation;
+  ordre: 'asc' | 'desc';
+}
