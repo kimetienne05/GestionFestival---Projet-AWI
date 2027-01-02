@@ -94,7 +94,7 @@
             @if (voitTout()) {
               <th scope="col" class="px-4 py-3 text-right font-bold">Prix</th>
             }
-            @if (peutAnnuler()) {
+            @if (peutAnnuler() || peutRembourser()) {
               <th scope="col" class="px-4 py-3"><span class="sr-only">Action</span></th>
             }
           </tr>
@@ -133,17 +133,28 @@
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                   {{ euros(reservation.prix.total) }}
                 </td>
-                @if (peutAnnuler()) {
+                @if (peutAnnuler() || peutRembourser()) {
                   <td class="px-4 py-3 text-right">
-                    @if (reservation.statut !== 'annulee') {
+                    @if (peutRembourser() && reservation.aRembourser) {
+                      <button
+                        type="button"
+                        class="bouton disabled:cursor-progress"
+                        [attr.aria-label]="'Noter le remboursement de ' + ligne.exposant"
+                        [disabled]="enCours() !== null"
+                        (click)="rembourser(reservation)"
+                      >
+                        Noter le remboursement
+                      </button>
+                    }
+                    @if (peutAnnuler() && reservation.statut !== 'annulee') {
                       <button
                         type="button"
                         class="bouton-annuler disabled:cursor-progress disabled:opacity-65"
                         [attr.aria-label]="'Annuler la réservation de ' + ligne.exposant"
-                        [disabled]="annulation() !== null"
+                        [disabled]="enCours() !== null"
                         (click)="annuler(reservation)"
                       >
-                        {{ annulation() === ligne.id ? 'Annulation…' : 'Annuler' }}
+                        Annuler
                       </button>
                     }
                   </td>
