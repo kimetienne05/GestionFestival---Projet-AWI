@@ -155,7 +155,8 @@ export interface Structure {
   estDistributeur: boolean;
   estExposant: boolean;
   estAssociation: boolean; // une seule structure : l'association elle-même
-  clientDouteux: boolean; // posé quand un chèque est refusé (Q9) ; non modifiable ici
+  /** Posé quand un chèque est refusé (Q9) ; envoyé au commercial, à l'administrateur et au trésorier. */
+  clientDouteux?: boolean;
 }
 
 /** Structure à créer ou à modifier (POST /structures, PUT /structures/:id, commercial). */

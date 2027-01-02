@@ -76,6 +76,13 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['put', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
   ['delete', '/api/v1/festivals/:id/zones-plan/:zoneId', ADMIN],
 
+  // Structures : lecture par tout compte, écriture par le commercial.
+  ['get', '/api/v1/structures', TOUT_COMPTE],
+  ['post', '/api/v1/structures', COMMERCIAL],
+  ['get', '/api/v1/structures/:id', TOUT_COMPTE],
+  ['put', '/api/v1/structures/:id', COMMERCIAL],
+  ['delete', '/api/v1/structures/:id', COMMERCIAL],
+
   // Contacts d'une structure : lecture par le commercial et le trésorier, écriture par le commercial.
   ['get', '/api/v1/structures/:id/contacts', COMMERCIAL_OU_TRESORIER],
   ['post', '/api/v1/structures/:id/contacts', COMMERCIAL],

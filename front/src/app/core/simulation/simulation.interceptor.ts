@@ -264,6 +264,13 @@ function entierEntre(valeur: string | null, defaut: number, max: number): number
   return Number.isInteger(n) && n >= 1 && n <= max ? n : null;
 }
 
+/** Comme l'API : « client douteux » n'est envoyé qu'au commercial, à l'administrateur et au trésorier. */
+function pourLecteur(structure: Structure): Structure {
+  if (connecte && (connecte.niveau >= 4 || connecte.tresorier)) return structure;
+  const { clientDouteux: _masque, ...visible } = structure;
+  return visible;
+}
+
 /**
  * GET /api/v1/structures : pagine, trie et filtre comme l'API (DAT, section 4.3),
  * avec les mêmes refus (taille au-delà de 100 : 400).
@@ -302,7 +309,10 @@ function listeStructures(params: HttpParams): Observable<HttpResponse<Liste<Stru
     return sens * va.localeCompare(vb, 'fr', { sensitivity: 'base' });
   });
   const debut = (page - 1) * taille;
-  return ok({ elements: retenues.slice(debut, debut + taille), total: retenues.length });
+  return ok({
+    elements: retenues.slice(debut, debut + taille).map(pourLecteur),
+    total: retenues.length,
+  });
 }
 
 export const simulationInterceptor: HttpInterceptorFn = (requete) => {
@@ -641,7 +651,7 @@ export const simulationInterceptor: HttpInterceptorFn = (requete) => {
     if (!cible) return erreur(404, 'INTROUVABLE', 'Structure introuvable');
 
     if (!routeContacts) {
-      if (method === 'GET') return ok(cible);
+      if (method === 'GET') return ok(pourLecteur(cible));
       if (method === 'PUT') {
         if (!commercial) return erreur(403, 'DROITS_INSUFFISANTS', 'Droits insuffisants');
         const saisie = saisieStructure(corps);
