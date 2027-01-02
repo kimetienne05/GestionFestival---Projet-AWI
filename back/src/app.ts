@@ -2,6 +2,9 @@ import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import { creerContactControleur } from './controleurs/contact.controleur.js';
 import { creerFestivalControleur } from './controleurs/festival.controleur.js';
+import { creerReservationJeuControleur } from './controleurs/reservation-jeu.controleur.js';
+import { creerReservationJeuRoutes } from './routes/reservation-jeu.routes.js';
+import { creerReservationJeuService } from './services/reservation-jeu.service.js';
 import { creerContactDepot } from './depots/contact.depot.js';
 import { creerFestivalDepot } from './depots/festival.depot.js';
 import { creerContactRoutes } from './routes/contact.routes.js';
@@ -167,7 +170,15 @@ export function creerApp({
       authentifier,
     ),
   );
-
+  
+  // Jeux d'une réservation et placement sur le plan (annexe G).
+  app.use(
+    '/api/v1/reservations',
+    creerReservationJeuRoutes(
+      creerReservationJeuControleur(creerReservationJeuService(db, transactionParDefaut)),
+      authentifier,
+    ),
+  );
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 
   app.use((_req, res) => {
