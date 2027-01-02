@@ -16,6 +16,10 @@ import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
 import helmet from 'helmet';
+import { creerFactureControleur } from './controleurs/facture.controleur.js';
+import { creerFactureDepot } from './depots/facture.depot.js';
+import { creerFactureReservationRoutes } from './routes/facture.routes.js';
+import { creerFactureService } from './services/facture.service.js';
 import { creerReservationControleur } from './controleurs/reservation.controleur.js';
 import { creerReservationDepot } from './depots/reservation.depot.js';
 import { creerReservationRoutes } from './routes/reservation.routes.js';
@@ -136,6 +140,16 @@ export function creerApp({
       creerReservationControleur(
         creerReservationService(creerReservationDepot(db), transactionParDefaut),
       ),
+      authentifier,
+    ),
+  );
+
+  // Factures d'une réservation (BF10, BF11) : création par le trésorier, lecture aussi au commercial.
+
+  app.use(
+    '/api/v1/reservations/:id/factures',
+    creerFactureReservationRoutes(
+      creerFactureControleur(creerFactureService(creerFactureDepot(db), transactionParDefaut)),
       authentifier,
     ),
   );
