@@ -9,10 +9,12 @@
   @if (estCreation()) {
     <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Nouvelle structure</h1>
     <p class="mt-3 text-lg text-nuit-600">
-      Les contacts de la structure pourront être ajoutés une fois celle-ci créée.
+      Étape 1 sur 2 : créez la structure. Vous pourrez ensuite ajouter ses contacts, tout de suite
+      ou plus tard.
     </p>
   } @else if (structure(); as s) {
     <div class="mt-3 flex flex-wrap items-center gap-3">
+      <app-logo-structure [nom]="s.nom" [url]="s.logoUrl" />
       <h1 class="font-titre text-5xl font-extrabold tracking-tight">{{ s.nom }}</h1>
       @if (s.clientDouteux) {
         <span class="rounded-md bg-tomate-700 px-3 py-1 font-bold text-white">Client douteux</span>
@@ -23,6 +25,23 @@
     </div>
     @if (!peutModifier()) {
       <p class="mt-3 text-lg text-nuit-600">Fiche en lecture seule.</p>
+    }
+    @if (vientDEtreCreee()) {
+      <div class="mt-6 rounded-2xl bg-menthe-100 p-5">
+        <p role="status" class="text-lg font-bold text-menthe-800">
+          La structure « {{ s.nom }} » est enregistrée.
+        </p>
+        <p class="mt-1">
+          Étape 2 sur 2, facultative : ajoutez ses contacts. Vous pourrez aussi le faire plus tard,
+          depuis cette fiche.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button type="button" class="bouton" (click)="allerAuFormulaireContact()">
+            Ajouter un contact
+          </button>
+          <a routerLink="/structures" class="bouton-secondaire">Terminer</a>
+        </div>
+      </div>
     }
   } @else {
     <h1 class="mt-3 font-titre text-5xl font-extrabold tracking-tight">Structure</h1>
@@ -128,7 +147,25 @@
           </div>
           <div class="flex flex-col gap-2 sm:col-span-2">
             <label for="logo" class="etiquette">Adresse du logo (URL)</label>
-            <input id="logo" type="url" formControlName="logoUrl" class="champ-saisie" />
+            <input
+              id="logo"
+              type="url"
+              formControlName="logoUrl"
+              placeholder="https://…"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('logoUrl')"
+              [attr.aria-describedby]="invalide('logoUrl') ? 'logo-erreur' : 'logo-aide'"
+            />
+            @if (invalide('logoUrl')) {
+              <p id="logo-erreur" class="message-champ">
+                Saisissez une adresse qui commence par https:// (255 caractères au plus), ou laissez
+                vide.
+              </p>
+            } @else {
+              <p id="logo-aide" class="text-[15px] text-nuit-600">
+                Lien direct vers l’image. Sans logo, les initiales de la structure sont affichées.
+              </p>
+            }
           </div>
         </div>
       </fieldset>
@@ -181,7 +218,7 @@
             @if (estCreation()) {
               {{ envoi() ? 'Création…' : 'Créer la structure' }}
             } @else {
-              {{ envoi() ? 'Enregistrement…' : 'Enregistrer' }}
+              {{ envoi() ? 'Enregistrement…' : 'Enregistrer la structure' }}
             }
           </button>
         </div>
@@ -192,6 +229,19 @@
     @if (structure() && voitContacts()) {
       <section aria-labelledby="titre-contacts" class="mt-12">
         <h2 id="titre-contacts" class="font-titre text-3xl font-bold">Contacts</h2>
+        @if (peutModifier()) {
+          <p class="mt-2 text-nuit-600">
+            Chaque contact est enregistré à part, dès que vous cliquez sur « Ajouter le contact ».
+          </p>
+        }
+        @if (succesContact(); as message) {
+          <p
+            role="status"
+            class="mt-4 rounded-xl bg-menthe-100 px-4 py-3 font-semibold text-menthe-800"
+          >
+            {{ message }}
+          </p>
+        }
 
         @if (erreurContacts(); as message) {
           <p

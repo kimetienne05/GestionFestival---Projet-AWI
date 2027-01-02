@@ -7,6 +7,9 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'dist/**'],
     hookTimeout: 60_000,
     testTimeout: 30_000,
+    // En CI, un fichier à la fois : chaque PostgreSQL en mémoire prend environ 1,2 Go,
+    // et plusieurs ensemble dépassent la mémoire des runners.
+    fileParallelism: !process.env.CI,
     // Rapport JUnit pour GitLab (onglet « Tests » de la merge request), en plus de l'affichage habituel.
     reporters: process.env.CI ? ['default', 'junit'] : ['default'],
     outputFile: { junit: 'rapports/junit.xml' },
