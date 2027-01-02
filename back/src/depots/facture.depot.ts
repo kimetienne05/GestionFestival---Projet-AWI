@@ -89,13 +89,17 @@ export function creerFactureDepot(db: Executeur) {
       return res.rows[0]?.id ?? null;
     },
 
-    /** Reste à payer : factures + avoirs (négatifs) - paiements encaissés. Un chèque refusé ne compte pas. */
+    /**
+     * Reste à payer : factures + avoirs (négatifs) - paiements encaissés. Un chèque refusé ne compte
+     * pas, ni les paiements d'une facture remboursée : cet argent a été rendu.
+     */
     async calculerResteAPayer(reservationId: number): Promise<string> {
       const res = await db.query<{ reste: string }>(
         `SELECT (COALESCE((SELECT SUM(montant_total) FROM facture WHERE reservation_id = $1), 0)
                - COALESCE((SELECT SUM(p.montant) FROM paiement p
                              JOIN facture f ON f.id = p.facture_id
-                            WHERE f.reservation_id = $1 AND p.statut = 'encaisse'), 0)
+                            WHERE f.reservation_id = $1 AND p.statut = 'encaisse'
+                              AND f.statut <> 'remboursee'), 0)
                 )::numeric(12,2)::text AS reste`,
         [reservationId],
       );
@@ -144,6 +148,13 @@ export function creerFactureDepot(db: Executeur) {
         id,
         statut,
       ]);
+    },
+
+    async marquerRemboursee(id: number): Promise<void> {
+      await db.query(
+        `UPDATE facture SET statut = 'remboursee', remboursee_le = now() WHERE id = $1`,
+        [id],
+      );
     },
 
     /**

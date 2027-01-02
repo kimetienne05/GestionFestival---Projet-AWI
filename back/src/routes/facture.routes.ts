@@ -32,6 +32,7 @@ export function creerFactureRoutes(
   const routeur = Router();
 
   routeur.patch('/:id/annulation', authentifier, exigerRole('tresorier'), controleur.annuler);
+  routeur.patch('/:id/remboursement', authentifier, exigerRole('tresorier'), controleur.rembourser);
 
   return routeur;
 }

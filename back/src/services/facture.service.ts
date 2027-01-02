@@ -180,6 +180,27 @@ export function creerFactureService(depot: FactureDepot, transaction: Transactio
         return { facture: await trouver(id, ecriture), avoir: await trouver(avoirId, ecriture) };
       });
     },
+
+    /**
+     * Note qu'une facture annulée a été remboursée : « à rembourser » passe à « remboursée », avec sa
+     * date. Aucune nouvelle pièce : l'avoir existe depuis l'annulation (ADR-003, ADR-014).
+     */
+    async rembourser(id: number): Promise<Facture> {
+      return transaction(async (client) => {
+        const ecriture = creerFactureDepot(client);
+        // Verrouillée avant la lecture : deux demandes simultanées ne la remboursent pas deux fois.
+        if (!(await ecriture.verrouiller(id))) throw new ErreurIntrouvable('Facture introuvable');
+        const { numero, statut } = await trouver(id, ecriture);
+        if (statut !== 'a_rembourser') {
+          throw new ErreurConflit(
+            'RIEN_A_REMBOURSER',
+            `La pièce ${numero} n'est pas à rembourser : seule une facture payée puis annulée l'est`,
+          );
+        }
+        await ecriture.marquerRemboursee(id);
+        return trouver(id, ecriture);
+      });
+    },
   };
 }
 
