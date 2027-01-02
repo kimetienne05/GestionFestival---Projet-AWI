@@ -144,12 +144,13 @@ deploy:
     url: https://162.38.111.31:8443
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-      when: manual # bouton tant que le HTTPS n'est pas prêt (#69, #74)
+      when: manual # on choisit quand mettre en ligne
+      allow_failure: true # sans clic, le pipeline de main reste vert au lieu d'être « bloqué »
   variables:
     GIT_DEPTH: '1'
     VM: mathieu.marty@162.38.111.31
     COMPOSE: docker compose -f docker-compose.prod.yml
-    URL_SANTE: http://localhost:8443/api/v1/sante # à passer en https avec le HTTPS (curl -k : certificat auto-signé)
+    URL_SANTE: https://localhost:8443/api/v1/sante # curl -k : certificat auto-signé
   before_script:
     - ': "${SSH_KEY:?}" "${SSH_KNOWN_HOSTS:?}" "${POSTGRES_PASSWORD:?}" "${JWT_SECRET:?}" "${CI_DEPLOY_PASSWORD:?}"'
     - apk add --no-cache --quiet openssh-client
@@ -160,7 +161,8 @@ deploy:
     # Le compose et le .env sont remplacés à chaque déploiement ; .env lisible par notre compte seulement.
     - ssh "$VM" 'mkdir -p festival'
     - scp -q docker-compose.prod.yml "$VM:festival/"
-    - printf 'TAG=%s\nPOSTGRES_PASSWORD=%s\nJWT_SECRET=%s\n' "$CI_COMMIT_SHORT_SHA" "$POSTGRES_PASSWORD" "$JWT_SECRET"
+    # Apostrophes : sans elles, Docker Compose interpréterait un « $ » dans un secret.
+    - printf "TAG=%s\nPOSTGRES_PASSWORD='%s'\nJWT_SECRET='%s'\n" "$CI_COMMIT_SHORT_SHA" "$POSTGRES_PASSWORD" "$JWT_SECRET"
       | ssh "$VM" 'umask 077 && cat > festival/.env.nouveau && mv festival/.env.nouveau festival/.env'
     - echo "$CI_DEPLOY_PASSWORD" | ssh "$VM" "docker login -u '$CI_DEPLOY_USER' --password-stdin '$CI_REGISTRY'"
     - ssh "$VM" "cd festival && $COMPOSE pull --quiet; code=\$?; docker logout '$CI_REGISTRY'; exit \$code"
