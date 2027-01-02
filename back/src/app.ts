@@ -12,16 +12,31 @@ import { creerZonePlanControleur } from './controleurs/zone-plan.controleur.js';
 import { creerZonePlanDepot } from './depots/zone-plan.depot.js';
 import { creerZonePlanRoutes } from './routes/zone-plan.routes.js';
 import { creerZonePlanService } from './services/zone-plan.service.js';
+import { creerStructureControleur } from './controleurs/structure.controleur.js';
+import { creerStructureDepot } from './depots/structure.depot.js';
+import { creerStructureRoutes } from './routes/structure.routes.js';
+import { creerStructureService } from './services/structure.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 import { creerUtilisateurControleur } from './controleurs/utilisateur.controleur.js';
 import { creerUtilisateurService } from './services/utilisateur.service.js';
 import { creerUtilisateurRoutes } from './routes/utilisateur.routes.js';
 import helmet from 'helmet';
+<<<<<<< HEAD
 import { creerJeuControleur } from './controleurs/jeu.controleur.js';
 import { creerJeuDepot } from './depots/jeu.depot.js';
 import { creerJeuRoutes, creerTypeJeuRoutes } from './routes/jeu.routes.js';
 import { creerJeuService } from './services/jeu.service.js';
+=======
+import { creerFactureControleur } from './controleurs/facture.controleur.js';
+import { creerFactureDepot } from './depots/facture.depot.js';
+import { creerFactureReservationRoutes, creerFactureRoutes } from './routes/facture.routes.js';
+import { creerFactureService } from './services/facture.service.js';
+import { creerReservationControleur } from './controleurs/reservation.controleur.js';
+import { creerReservationDepot } from './depots/reservation.depot.js';
+import { creerReservationRoutes } from './routes/reservation.routes.js';
+import { creerReservationService } from './services/reservation.service.js';
+>>>>>>> b00a1d65ad97fc45b39d1a2e8d5f2ee2239f960e
 
 /** Le helmet ajoute automatiquement des en-têtes HTTP de sécurité à chaque réponse de l’API.
  * Ces en-têtes ne bloquent rien eux-mêmes : ce sont des consignes données au navigateur, qui les applique pour se protéger
@@ -134,6 +149,16 @@ export function creerApp({
 
   app.use('/api/v1/jeux', creerJeuRoutes(jeuControleur, authentifier));
   app.use('/api/v1/types-jeu', creerTypeJeuRoutes(jeuControleur, authentifier));
+  // Structures (annexe G) : lecture membre, écriture commercial.
+
+  app.use(
+    '/api/v1/structures',
+    creerStructureRoutes(
+      creerStructureControleur(creerStructureService(creerStructureDepot(db))),
+      authentifier,
+    ),
+  );
+
   // Contacts d'une structure (BF5) : commercial, et trésorier en lecture (annexe C).
 
   app.use(
@@ -143,6 +168,29 @@ export function creerApp({
       authentifier,
     ),
   );
+
+  // Réservations (BF7) : commercial, et trésorier en lecture (annexe C).
+
+  app.use(
+    '/api/v1/reservations',
+    creerReservationRoutes(
+      creerReservationControleur(
+        creerReservationService(creerReservationDepot(db), transactionParDefaut),
+      ),
+      authentifier,
+    ),
+  );
+
+  // Factures et avoirs (BF10, BF11) : écriture par le trésorier, lecture aussi au commercial.
+
+  const factures = creerFactureControleur(
+    creerFactureService(creerFactureDepot(db), transactionParDefaut),
+  );
+  app.use(
+    '/api/v1/reservations/:id/factures',
+    creerFactureReservationRoutes(factures, authentifier),
+  );
+  app.use('/api/v1/factures', creerFactureRoutes(factures, authentifier));
 
   // Aucune route n'a répondu : 404 au format JSON de l'API.
 

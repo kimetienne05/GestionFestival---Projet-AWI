@@ -40,7 +40,7 @@
 \vfill
 \begin{tabular}{rl}
   \textbf{Version :} & initiale (cible), \texttt{dat-v1.8}\\
-  \textbf{Date :} & 30/12/2026\\
+  \textbf{Date :} & 01/01/2027\\
   \textbf{Dépôt Git :} &
   {\footnotesize\url{https://gitlab.polytech.umontpellier.fr/mathieu.marty/awi_kim_mathieu_ines}}\\
   \textbf{Statut :} &
@@ -275,7 +275,7 @@ Le modèle relationnel est présenté seul, en format paysage, sur sa propre pag
 \entite{zp}{(11.7,0)}{\textbf{zone\_plan}\\ PK id\\ FK festival\_id, zone\_tarifaire\_id\\ nom, nb\_tables}
 \entite{util}{(0,-9.8)}{\textbf{utilisateur}\\ PK id\\ login (unique), hash\\ niveau (1 à 5), est\_tresorier\\ actif}
 \entite{fac}{(0,-3.4)}{\textbf{facture}\\ PK id\\ FK reservation\_id, creee\_par\\ FK remplace\_id, avoir\_de\_id\\ type (facture, avoir)\\ numero (unique), montant\_total\\ statut + dates}
-\entite{res}{(3.9,-3.4)}{\textbf{reservation}\\ PK id\\ FK festival\_id, exposant\_id\\ FK createur\_id\\ statut, facturable, validee\_le\\ remises, repas, notes\\ dates de la liste de jeux}
+\entite{res}{(3.9,-3.4)}{\textbf{reservation}\\ PK id\\ FK festival\_id, exposant\_id\\ FK createur\_id\\ statut, facturable\\ statut\_modifie\_le\\ validee\_le\\ remises, repas, notes\\ dates de la liste de jeux}
 \entite{rz}{(7.8,-3.4)}{\textbf{reservation\_zone}\\ PK (reservation\_id, zone\_tarifaire\_id)\\ nb\_tables, surface\_m2}
 \entite{rj}{(11.7,-3.4)}{\textbf{reservation\_jeu}\\ PK id\\ FK reservation\_id, jeu\_id\\ FK zone\_plan\_id\\ nb\_exemplaires, part\_table}
 \entite{fl}{(0,-6.8)}{\textbf{facture\_ligne}\\ PK id\\ FK facture\_id\\ libelle, quantite\\ prix\_unitaire, montant}
@@ -491,7 +491,7 @@ La \figref{fig:deploiement} place chaque brique de la \figref{fig:briques} sur l
   \item \textbf{Déclencheurs} : toute branche et merge request (lint, test) ; \texttt{main}, protégée (build, deploy) ; tags \texttt{dat-v*} sans job applicatif.
   \item \textbf{Étapes} : \emph{lint} (ESLint, typage) ; \emph{test} (unitaires et API : droits, non-fuite, capacité concurrente, immuabilité, sur un PostgreSQL du pipeline ; couverture minimale 70~\% \hypo{seuil}) ; \emph{build} (images) ; \emph{deploy}, qui échoue si \texttt{GET /api/v1/sante} ne répond pas 200\notecodes{200} en 60~s. Tout échec arrête le pipeline.
   \item \textbf{Artefacts et registre} : images \texttt{api} et \texttt{front} étiquetées par le SHA\footnote{SHA : empreinte qui identifie un commit Git.} court ; rapports de tests gardés 7 jours.
-  \item \textbf{Accès à la VM} : compte \texttt{mathieu.marty} (pas de \texttt{sudo}, donc pas d'utilisateur dédié) ; une clé SSH\footnote{SSH : protocole de connexion à distance chiffrée.} réservée à la CI, ajoutée à son \texttt{authorized\_keys} et stockée dans une variable GitLab de type fichier ; empreinte de la VM dans \texttt{known\_hosts}, pour vérifier que c'est bien elle qui répond. Le runner doit pouvoir joindre la VM \hypo{runner sur le réseau de Polytech}.
+  \item \textbf{Accès à la VM} : compte \texttt{mathieu.marty} (pas de \texttt{sudo}, donc pas d'utilisateur dédié) ; une clé SSH\footnote{SSH : protocole de connexion à distance chiffrée.} réservée à la CI, ajoutée à son \texttt{authorized\_keys} et stockée dans une variable GitLab de type fichier ; empreinte de la VM dans \texttt{known\_hosts}, pour vérifier que c'est bien elle qui répond. Le réseau de Polytech bloque les runners partagés vers la VM (testé le 31/12/2026) : le job \emph{deploy} tourne donc sur un runner du projet, un conteneur installé sur la VM, qui va chercher ses jobs chez GitLab ; il est réservé aux branches protégées.
   \item \textbf{Secrets et configuration} : variables protégées et masquées (\texttt{SSH\_KEY}, \texttt{JWT\_SECRET}, \texttt{POSTGRES\_PASSWORD}, jeton du registre), écrites dans le \texttt{.env} de la VM par \emph{deploy} ; \texttt{.env.example} versionné, \texttt{.env} local en développement.
   \item \textbf{Retour arrière} : job manuel \emph{rollback} avec \texttt{TAG=<sha précédent>} (\texttt{pull} puis \texttt{up -d}) ; les migrations étant additives, l'ancienne version fonctionne sur le nouveau schéma ; sinon, on restaure la sauvegarde.
 \end{itemize}
@@ -521,7 +521,7 @@ ADR-010 & Images versionnées, Docker rootless sur la VM & Acceptée & 24/10/202
 ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
 ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
 ADR-013 & Niveau et indicateur trésorier stockés dans le compte & Acceptée & 24/10/2026 \\
-ADR-014 & Numérotation continue des factures, annulation par avoir & Proposée & 10/11/2026 \\
+ADR-014 & Numérotation continue des factures, annulation par avoir & Acceptée & 02/01/2027 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte & Acceptée & 19/11/2026 \\
 ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
 ADR-017 & Archivage d'un festival par une simple étiquette & Proposée & 28/12/2026 \\
@@ -759,8 +759,8 @@ GET & /types-jeu & Types de jeu (membre) & 200, 401 \\
 \addlinespace
 \multicolumn{4}{@{}l}{\textbf{Réservations}} \\*
 GET, POST & /reservations & Liste filtrée par festival : forme complète au niveau 4 ou pour le trésorier, forme publique des seules réservations validées sinon (ADR-002) ; création (commercial) & 200, 201, 400, 401, 403, 409 \\
-GET, PUT & /reservations/\allowbreak :id & Détail (mêmes formes) ; modification des tables, remises et notes (commercial) & 200, 400, 401, 403, 404, 409 \\
-PATCH & /reservations/\allowbreak :id/\allowbreak statut & Changement de statut du workflow (commercial) & 200, 400, 401, 403, 404 \\
+GET, PUT & /reservations/\allowbreak :id & Détail (mêmes formes) ; modification des tables, remises, notes et dates de la liste de jeux (commercial) & 200, 400, 401, 403, 404, 409 \\
+PATCH & /reservations/\allowbreak :id/\allowbreak statut & Changement de statut du workflow, daté ; « annulée » est refusé (route d'annulation) ; 409 si un exposant absent redevient actif alors que ses tables sont prises (commercial) & 200, 400, 401, 403, 404, 409 \\
 PATCH & /reservations/\allowbreak :id/\allowbreak validation & Validation (commercial) & 200, 401, 403, 404, 409 \\
 PATCH & /reservations/\allowbreak :id/\allowbreak annulation & Annulation, sans suppression ; les factures émises sont annulées ou passent « à rembourser » (commercial) & 200, 401, 403, 404, 409 \\
 GET, POST & /reservations/\allowbreak :id/\allowbreak contacts-suivi & Historique des contacts de suivi (commercial, trésorier) ; ajout d'un contact daté (commercial) & 200, 201, 400, 401, 403, 404 \\
@@ -803,7 +803,7 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \addlinespace
 \texttt{contact\_suivi} & Un \emph{événement} : une prise de contact datée avec un exposant, pour un festival donné, avec ses notes et le compte qui l'a faite. C'est l'historique CRM, qui fournit la date du dernier contact. \\
 \addlinespace
-\texttt{reservation} & Le \emph{dossier} d'un exposant pour un festival, créé dès le premier contact, même s'il ne réserve jamais rien. Il porte le statut du workflow, les remises, les repas, les notes et la validation. Une seule réservation par exposant et par festival. \\
+\texttt{reservation} & Le \emph{dossier} d'un exposant pour un festival, créé dès le premier contact, même s'il ne réserve jamais rien. Il porte le statut du workflow et la date de son dernier changement, les dates de la liste de jeux, les remises, les repas, les notes et la validation. Une seule réservation par exposant et par festival. \\
 \addlinespace
 \texttt{reservation\_zone} & Les tables réservées par zone tarifaire : une ligne par couple (réservation, zone), d'où sa clé primaire composée. C'est elle qui sert au calcul du prix et des tables restantes. \\
 \addlinespace
@@ -819,7 +819,7 @@ Le \tabref{tab:tables} explique les tables dont le nom ou le rôle peut prêter 
 \end{xltabular}}
 
 \subsection{Script SQL initial}\label{sec:sql}
-Ce script est la migration \texttt{001}. Deux migrations additives le complètent dans \texttt{db/migrations/} : \texttt{002\_prix\_m2\_repas\_facultatif.sql} (prix au m\textsuperscript{2} des zones et repas facultatif, ADR-016) et \texttt{003\_festival\_archive.sql} (colonne \texttt{festival.est\_archive}, booléen, faux par défaut, ADR-017).
+Ce script est la migration \texttt{001}. Trois migrations additives le complètent dans \texttt{db/migrations/} : \texttt{002\_prix\_m2\_repas\_facultatif.sql} (prix au m\textsuperscript{2} des zones et repas facultatif, ADR-016), \texttt{003\_festival\_archive.sql} (colonne \texttt{festival.est\_archive}, booléen, faux par défaut, ADR-017) et \texttt{005\_date\_changement\_statut.sql} (colonne \texttt{reservation.statut\_modifie\_le}, vide tant que le statut n'a pas changé). Le numéro 004 est réservé à l'issue \#51 (lignes de facture figées).
 \lstinputlisting{001_initial.sql}
 
 \subsection{Journal des évolutions}\label{sec:journal}
@@ -890,6 +890,15 @@ Ce script est la migration \texttt{001}. Deux migrations additives le complèten
 \texttt{dat-v1.8} & 30/12/2026 & Certificat HTTPS auto-signé : l'hypothèse de la section 6 est levée & Let's Encrypt est impossible, la VM n'étant joignable que depuis Polytech ou par VPN (issue \#74) & décidée \\
 \addlinespace
 \texttt{dat-v1.8} & 30/12/2026 & Statut « Acceptée » rétabli pour les ADR-006, 007, 008 et 012 dans leurs fiches et dans le tableau des décisions, comme dans le registre & Relecture : ces ADR étaient déjà acceptés (issue \#76) & -- \\
+\addlinespace
+
+\texttt{dat-v1.8} & 31/12/2026 & Runner du projet installé sur la VM pour le job \emph{deploy} ; les autres jobs restent sur les runners partagés. L'hypothèse « le runner joint la VM » de la section 8 est levée & Le réseau de Polytech bloque les runners partagés vers la VM (issue \#71) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 30/12/2026 & Une réservation déjà validée reste validée quand le commercial la modifie (ADR-002) \hypo{avec le client} & Choix de l'équipe pour écrire l'API des réservations (issue \#28) & décidée \\
+\addlinespace
+\texttt{dat-v1.8} & 01/01/2027 & Workflow des réservations : chaque changement de statut est daté (colonne \texttt{statut\_modifie\_le}, migration 005) ; 409 ajouté à \texttt{PATCH /reservations/:id/statut} ; « annulée » réservé à la route d'annulation ; dates de la liste de jeux modifiées avec la réservation. Une réservation annulée peut redevenir active si ses tables sont libres \hypo{avec le client} & Développement de l'API du workflow (issue \#31) ; \texttt{modifiee\_le} change à chaque modification et ne date pas le statut & décidée \\
+\addlinespace
+\texttt{dat-v1.9} & 02/01/2027 & ADR-014 accepté : numérotation continue des factures et annulation par un avoir & Accord de l'équipe avant de fusionner l'API des avoirs (issue \#87) & décidée \\
 \end{xltabular}}
 Chaque version du journal correspond à un tag Git du même nom (\texttt{dat-v1}, \texttt{dat-v1.1}, \texttt{dat-v1.2}, \texttt{dat-v1.3}, \texttt{dat-v1.4}, \texttt{dat-v1.5}, \texttt{dat-v1.6}, \texttt{dat-v1.7}, \texttt{dat-v1.8}). Des écarts subis sont notés en \texttt{dat-v1.6} (lanceur de migrations) et en \texttt{dat-v1.8} (durée du jeton, import des données fournies) ; chaque écart est décrit ainsi : écart constaté, cause, conséquence, ce qu'il faudrait faire pour revenir au plan. Un tiret signale une simple mise à jour du document, sans changement de décision. La synthèse est en section~\ref{sec:evolutions}.
 

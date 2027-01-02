@@ -98,7 +98,7 @@ ADR-010 & Déploiement par images versionnées, Docker rootless sur la VM & Acce
 ADR-011 & Table unique \texttt{structure} ; la réservation porte l'exposant & Acceptée & 24/10/2026 \\
 ADR-012 & Stockage des PDF : règles en fichiers, factures regénérées & Acceptée & 24/10/2026 \\
 ADR-013 & Niveau hiérarchique stocké dans le compte (\texttt{niveau}, \texttt{est\_tresorier}) & Acceptée & 24/10/2026 \\
-ADR-014 & Numérotation continue des factures et annulation par avoir & Proposée & 10/11/2026 \\
+ADR-014 & Numérotation continue des factures et annulation par avoir & Acceptée & 02/01/2027 \\
 ADR-015 & Styles du front : Tailwind CSS et jetons de la charte « Plateau » & Acceptée & 19/11/2026 \\
 ADR-016 & Prix au m\textsuperscript{2} stocké par zone tarifaire & Proposée & 26/11/2026 \\
 ADR-017 & Archivage d'un festival par une simple étiquette & Proposée & 28/12/2026 \\
@@ -118,7 +118,7 @@ Les décisions les plus coûteuses à défaire sont l'ADR-005 (organisation de t
 
 \subsection*{Auprès du client}
 \begin{itemize}[nosep]
-  \item \textbf{ADR-002} : que se passe-t-il si une réservation validée est modifiée ? Faut-il la dé-valider, et que deviennent les jeux déjà placés ?
+  \item \textbf{ADR-002} : une réservation validée reste validée quand elle est modifiée (choix de l'équipe). Est-ce bien ce que veut le client, et que deviennent les jeux déjà placés ?
   \item \textbf{ADR-003} : un paiement partiel sur une facture annulée est-il reporté sur la nouvelle facture ?
   \item \textbf{ADR-009} : quels statuts passent automatiquement à « considéré absent » ?
   \item \textbf{ADR-012} : faut-il conserver le fichier PDF exact de chaque facture envoyée ?

@@ -9,6 +9,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { creerPool } from '../src/db/pool.js';
 import { avecTransaction } from '../src/db/transaction.js';
+import { creerReservationDepot } from '../src/depots/reservation.depot.js';
 import { ErreurConflit } from '../src/erreurs.js';
 import { creerReservationService } from '../src/services/reservation.service.js';
 
@@ -59,13 +60,23 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
 
   /** Une demande par commercial, toutes lancées en même temps. */
   async function reserverEnsemble(demandes: (n: number) => { zoneId: number; nbTables: number }[]) {
-    const service = creerReservationService((travail) => avecTransaction(pool, travail));
+    const service = creerReservationService(creerReservationDepot(pool), (travail) =>
+      avecTransaction(pool, travail),
+    );
     const resultats = await Promise.allSettled(
       Array.from({ length: NB_COMMERCIAUX }, (_, i) =>
-        service.modifierZones(
-          i + 1,
-          demandes(i).map((d) => ({ ...d, surfaceM2: null })),
-        ),
+        service.modifier(i + 1, {
+          zones: demandes(i),
+          reserveeLe: null,
+          exposantSeDeplace: false,
+          tablesOffertes: 0,
+          remiseMontant: '0',
+          animationParAssociation: false,
+          notes: null,
+          listeJeuxDemandeeLe: null,
+          listeJeuxObtenueLe: null,
+          jeuxRecusLe: null,
+        }),
       ),
     );
     const prises = await pool.query<{ total: number }>(
@@ -98,5 +109,59 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
     });
     expect(r).toMatchObject({ acceptees: 4, tables: 12 });
     expect(refusPropres(r.refus)).toBe(true);
+  });
+
+  it('n’ouvre qu’un dossier quand deux commerciaux créent le même en même temps', async () => {
+    await pool.query('DELETE FROM reservation');
+    const service = creerReservationService(creerReservationDepot(pool), (travail) =>
+      avecTransaction(pool, travail),
+    );
+    const resultats = await Promise.allSettled(
+      Array.from({ length: NB_COMMERCIAUX }, () =>
+        service.creer(
+          {
+            festivalId: 1,
+            exposantId: 1,
+            zones: [{ zoneId: 1, nbTables: 1 }],
+            reserveeLe: null,
+            exposantSeDeplace: false,
+            tablesOffertes: 0,
+            remiseMontant: '0',
+            animationParAssociation: false,
+            notes: null,
+            listeJeuxDemandeeLe: null,
+            listeJeuxObtenueLe: null,
+            jeuxRecusLe: null,
+          },
+          1,
+        ),
+      ),
+    );
+    const refus = resultats.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
+    expect(refus).toHaveLength(NB_COMMERCIAUX - 1);
+    expect(
+      refus.every((e) => e instanceof ErreurConflit && e.code === 'RESERVATION_EXISTANTE'),
+    ).toBe(true);
+  });
+
+  it('absents qui reviennent ensemble : pas plus de tables que la zone n’en a', async () => {
+    await pool.query(`
+      UPDATE reservation SET statut = 'sera_absent';
+      INSERT INTO reservation_zone (reservation_id, zone_tarifaire_id, nb_tables)
+      SELECT id, 1, 1 FROM reservation;
+    `);
+    const service = creerReservationService(creerReservationDepot(pool), (travail) =>
+      avecTransaction(pool, travail),
+    );
+    const resultats = await Promise.allSettled(
+      Array.from({ length: NB_COMMERCIAUX }, (_, i) => service.changerStatut(i + 1, 'present')),
+    );
+    const refus = resultats.filter((r) => r.status === 'rejected');
+    expect(refus).toHaveLength(NB_COMMERCIAUX - 6); // Hall : 6 tables
+    for (const r of refus) expect(r.reason).toBeInstanceOf(ErreurConflit);
+    const presents = await pool.query(
+      "SELECT count(*)::int AS n FROM reservation WHERE statut = 'present'",
+    );
+    expect(presents.rows[0].n).toBe(6);
   });
 });

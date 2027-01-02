@@ -92,7 +92,7 @@ docker compose run --rm api npm test
 
 L'application est déployée sur la VM du groupe (`162.38.111.31`), joignable depuis le réseau de Polytech ou par le VPN de l'école.
 
-- Le pipeline GitLab construit les images, les pousse dans le registre du projet (étiquetées par le SHA du commit), puis le job `deploy` se connecte à la VM en SSH et relance les conteneurs.
+- Le pipeline GitLab construit les images, les pousse dans le registre du projet (étiquetées par le SHA du commit), puis le job `deploy` (bouton manuel, sur `main`) se connecte à la VM en SSH et relance les conteneurs. Il tourne sur notre propre runner, installé sur la VM, car le réseau de l'école bloque les runners partagés.
 - Sur la VM, Docker fonctionne en mode rootless, sous le compte `mathieu.marty`.
 - Retour arrière : relancer le job manuel `rollback` avec l'étiquette d'une version précédente (`TAG=<sha>`).
 - Sauvegarde : un `pg_dump` quotidien de la base et une archive des PDF de règles, conservés 14 jours.
@@ -103,6 +103,14 @@ L'application est déployée sur la VM du groupe (`162.38.111.31`), joignable de
   ```
 
   Cet administrateur crée ensuite les autres comptes depuis l'application.
+
+- Certificat HTTPS : nginx lit `certificat.pem` et `cle.pem` dans le volume `certs`, et ne démarre pas sans eux. Pour en créer un auto-signé, valable un an :
+
+  ```bash
+  docker run --rm -v festival-prod_certs:/certs alpine/openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+    -subj "/CN=162.38.111.31" -addext "subjectAltName=IP:162.38.111.31" \
+    -keyout /certs/cle.pem -out /certs/certificat.pem
+  ```
 
 Le détail est dans les sections 7 et 8 du DAT.
 

@@ -1,0 +1,96 @@
+<section class="mx-auto max-w-5xl px-4 pt-12 pb-20 sm:px-8">
+  <header class="mb-8 flex flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <h1 class="font-titre text-5xl font-extrabold tracking-tight sm:text-6xl">Comptes</h1>
+      <a routerLink="/comptes/nouveau" class="bouton">Nouveau compte</a>
+    </div>
+    <p class="text-base text-nuit-600">
+      Les personnes qui peuvent se connecter, avec leur niveau. Un niveau donne aussi les droits des
+      niveaux inférieurs ; le rôle de trésorier s’ajoute à n’importe quel niveau.
+    </p>
+  </header>
+
+  @if (service.erreur(); as message) {
+    <div class="flex flex-col items-start gap-4 rounded-2xl border border-trait bg-white p-6">
+      <div
+        role="alert"
+        class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+      >
+        <span
+          aria-hidden="true"
+          class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+          >!</span
+        >
+        <p>{{ message }}</p>
+      </div>
+      <button type="button" class="bouton" (click)="service.charger(page())">Réessayer</button>
+    </div>
+  } @else if (service.chargement() && service.comptes().length === 0) {
+    <p role="status" class="rounded-2xl border border-trait bg-white p-6">
+      Chargement des comptes…
+    </p>
+  } @else {
+    <p role="status" class="mb-4 px-1 text-[15px] text-nuit-600">
+      <strong class="text-nuit-900">{{ service.total() }}</strong>
+      {{ service.total() > 1 ? 'comptes' : 'compte' }}
+    </p>
+    <!-- Sur téléphone, le tableau défile de côté plutôt que de se tasser -->
+    <div class="overflow-x-auto rounded-2xl border border-trait bg-white">
+      <table class="w-full min-w-[560px] border-collapse text-left">
+        <caption class="sr-only">
+          Liste des comptes
+        </caption>
+        <thead class="border-b-2 border-nuit-900 text-[15px]">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-bold">Login</th>
+            <th scope="col" class="px-4 py-3 font-bold">Niveau</th>
+            <th scope="col" class="px-4 py-3 font-bold">Trésorier</th>
+            <th scope="col" class="px-4 py-3 font-bold">État</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (compte of service.comptes(); track compte.id) {
+            <tr class="border-b border-trait last:border-b-0 hover:bg-papier-50">
+              <th scope="row" class="px-4 py-3 font-bold">
+                <a [routerLink]="['/comptes', compte.id]" class="text-nuit-900">{{
+                  compte.login
+                }}</a>
+                @if (compte.id === session.profil()?.id) {
+                  <span class="ml-2 text-sm font-normal text-nuit-600">(vous)</span>
+                }
+              </th>
+              <td class="px-4 py-3">{{ compte.niveau }} · {{ nomsNiveaux[compte.niveau] }}</td>
+              <td class="px-4 py-3">{{ compte.estTresorier ? 'Oui' : 'Non' }}</td>
+              <td class="px-4 py-3">
+                @if (compte.actif) {
+                  Actif
+                } @else {
+                  <span class="rounded-md bg-trait px-2 py-0.5 text-sm font-bold">Désactivé</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (nombrePages() > 1) {
+      <nav aria-label="Pages de la liste" class="mt-6 flex items-center justify-center gap-4">
+        <button type="button" class="bouton" [disabled]="page() <= 1" (click)="allerA(page() - 1)">
+          Précédente
+        </button>
+        <p aria-live="polite" class="text-[15px] text-nuit-600">
+          Page <strong class="text-nuit-900">{{ page() }}</strong> sur {{ nombrePages() }}
+        </p>
+        <button
+          type="button"
+          class="bouton"
+          [disabled]="page() >= nombrePages()"
+          (click)="allerA(page() + 1)"
+        >
+          Suivante
+        </button>
+      </nav>
+    }
+  }
+</section>

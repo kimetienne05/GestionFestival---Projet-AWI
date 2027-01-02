@@ -48,7 +48,7 @@ export function lireTexte(valeur: unknown, nom: string, max: number): string {
 }
 
 /** Date calendaire AAAA-MM-JJ qui existe vraiment (pas de 31 février). */
-function lireDate(valeur: unknown, nom: string): string {
+export function lireDate(valeur: unknown, nom: string): string {
   if (typeof valeur !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valeur)) {
     throw invalide(`« ${nom} » doit être une date au format AAAA-MM-JJ`);
   }
