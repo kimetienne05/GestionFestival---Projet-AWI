@@ -23,7 +23,7 @@ import type {
   ZoneSaisie,
 } from '../types/reservation.types.js';
 import { tablesPourSurface } from './festival.service.js';
-import { calculerPrix } from './prix-reservation.service.js';
+import { calculerPrix, enCentimes, enMontant } from './prix-reservation.service.js';
 
 const SANS_TABLES: readonly string[] = STATUTS_SANS_TABLES;
 
@@ -149,6 +149,8 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     listeJeuxDemandeeLe: r.liste_jeux_demandee_le,
     listeJeuxObtenueLe: r.liste_jeux_obtenue_le,
     jeuxRecusLe: r.jeux_recus_le,
+    tablesOffertes: r.tables_offertes,
+    remiseMontant: r.remise_montant,
     valideeLe: r.validee_le,
     creeLe: r.cree_le,
     modifieeLe: r.modifiee_le,
@@ -163,6 +165,7 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
       })),
       r.reservee_le,
       r.facturable,
+      { tablesOffertes: r.tables_offertes, remiseMontant: r.remise_montant },
     ),
   };
 }
@@ -182,6 +185,26 @@ function versPublique(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     exposant: { id: r.exposant_id, nom: r.exposant_nom },
     zones: zones.map((z) => ({ zoneId: z.zone_id, nom: z.nom, nbTables: z.nb_tables })),
   };
+}
+
+/** Refuse (400) une remise plus grande que ce qui est réservé : sans doute une faute de frappe. */
+function verifierRemises(r: ReservationComplete): ReservationComplete {
+  const nbTables = somme(r.zones, (z) => z.nbTables);
+  if (r.tablesOffertes > nbTables) {
+    throw invalide(`Tables offertes : ${r.tablesOffertes}, mais ${nbTables} réservée(s)`);
+  }
+  const prix = enCentimes(r.prix.tables) + enCentimes(r.prix.repas);
+  if (enCentimes(r.remiseMontant) > prix) {
+    throw invalide(`La remise (${r.remiseMontant} €) dépasse le prix (${enMontant(prix)} €)`);
+  }
+  return r;
+}
+
+/** Vrai si ni la remise ni les tables n'ont changé. */
+function memeRemise(avant: ReservationComplete, apres: ReservationComplete): boolean {
+  const cle = (r: ReservationComplete) =>
+    JSON.stringify([r.tablesOffertes, r.remiseMontant, r.zones.map((z) => [z.zoneId, z.nbTables])]);
+  return cle(avant) === cle(apres);
 }
 
 /** Règles métier des réservations ; ne connaît rien de HTTP (ADR-005). */
@@ -293,7 +316,7 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         // L'association se réserve des espaces sans les payer (BF7).
         const id = await ecriture.inserer(r, createurId, !exposant.est_association);
         await enregistrerZones(client, r.festivalId, id, r.zones);
-        return trouver(id, ecriture);
+        return verifierRemises(await trouver(id, ecriture));
       });
     },
 
@@ -304,9 +327,12 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         const festivalId = await ecriture.trouverFestivalId(id);
         if (festivalId === null) throw new ErreurIntrouvable('Réservation introuvable');
 
+        const avant = await trouver(id, ecriture);
         await enregistrerZones(client, festivalId, id, r.zones);
         await ecriture.modifier(id, r);
-        return trouver(id, ecriture);
+        const apres = await trouver(id, ecriture);
+        // Remise et tables inchangées : on ne bloque pas une note si le prix d'une zone a baissé.
+        return memeRemise(avant, apres) ? apres : verifierRemises(apres);
       });
     },
 
