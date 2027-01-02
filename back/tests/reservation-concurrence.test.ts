@@ -73,6 +73,9 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
           remiseMontant: '0',
           animationParAssociation: false,
           notes: null,
+          listeJeuxDemandeeLe: null,
+          listeJeuxObtenueLe: null,
+          jeuxRecusLe: null,
         }),
       ),
     );
@@ -126,6 +129,9 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
             remiseMontant: '0',
             animationParAssociation: false,
             notes: null,
+            listeJeuxDemandeeLe: null,
+            listeJeuxObtenueLe: null,
+            jeuxRecusLe: null,
           },
           1,
         ),
@@ -136,5 +142,26 @@ describe.skipIf(!urlBase)('réservations simultanées', () => {
     expect(
       refus.every((e) => e instanceof ErreurConflit && e.code === 'RESERVATION_EXISTANTE'),
     ).toBe(true);
+  });
+
+  it('absents qui reviennent ensemble : pas plus de tables que la zone n’en a', async () => {
+    await pool.query(`
+      UPDATE reservation SET statut = 'sera_absent';
+      INSERT INTO reservation_zone (reservation_id, zone_tarifaire_id, nb_tables)
+      SELECT id, 1, 1 FROM reservation;
+    `);
+    const service = creerReservationService(creerReservationDepot(pool), (travail) =>
+      avecTransaction(pool, travail),
+    );
+    const resultats = await Promise.allSettled(
+      Array.from({ length: NB_COMMERCIAUX }, (_, i) => service.changerStatut(i + 1, 'present')),
+    );
+    const refus = resultats.filter((r) => r.status === 'rejected');
+    expect(refus).toHaveLength(NB_COMMERCIAUX - 6); // Hall : 6 tables
+    for (const r of refus) expect(r.reason).toBeInstanceOf(ErreurConflit);
+    const presents = await pool.query(
+      "SELECT count(*)::int AS n FROM reservation WHERE statut = 'present'",
+    );
+    expect(presents.rows[0].n).toBe(6);
   });
 });

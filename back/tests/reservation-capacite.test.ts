@@ -29,6 +29,9 @@ const modifierZones = (id: number, zones: ZoneSaisie[]) =>
     exposantSeDeplace: false,
     animationParAssociation: false,
     notes: null,
+    listeJeuxDemandeeLe: null,
+    listeJeuxObtenueLe: null,
+    jeuxRecusLe: null,
     tablesOffertes: 0,
     remiseMontant: '0',
   });

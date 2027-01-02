@@ -24,6 +24,20 @@ export interface DetailsCapacite {
 export type ZoneSaisie =
   { zoneId: number; nbTables: number } | { zoneId: number; surfaceM2: string };
 
+/**
+ * Étapes que le commercial choisit lui-même. « annulee » n'y est pas : l'annulation touche aussi
+ * les factures et a sa propre route (#83). « Facturé » et « payé » se déduisent des factures.
+ */
+export type StatutSaisi =
+  'pas_contacte' | 'contacte' | 'discussion' | 'sera_absent' | 'considere_absent' | 'present';
+
+/** Suivi de la liste des jeux de l'exposant (BF18) : dates AAAA-MM-JJ, null tant que ce n'est pas fait. */
+export interface SuiviJeux {
+  listeJeuxDemandeeLe: string | null;
+  listeJeuxObtenueLe: string | null;
+  jeuxRecusLe: string | null;
+}
+
 /** Remises accordées par le commercial : l'une ou l'autre, jamais les deux (pas de cumul, Q19). */
 export interface Remises {
   tablesOffertes: number;
@@ -32,7 +46,7 @@ export interface Remises {
 }
 
 /** Ce que le commercial peut modifier (PUT). Statut et repas ont leurs propres routes. */
-export interface ReservationSaisie extends Remises {
+export interface ReservationSaisie extends SuiviJeux, Remises {
   zones: ZoneSaisie[];
   /** Date de réservation, AAAA-MM-JJ : elle donne droit au prix de précommande. */
   reserveeLe: string | null;
@@ -67,11 +81,13 @@ export interface PrixReservation {
 }
 
 /** Forme complète : commercial, administrateur et trésorier seulement (ADR-002). */
-export interface ReservationComplete extends Remises {
+export interface ReservationComplete extends SuiviJeux, Remises {
   id: number;
   festivalId: number;
   exposant: { id: number; nom: string };
   statut: string;
+  /** Dernier changement de statut ; null s'il n'a jamais changé. */
+  statutModifieLe: Date | null;
   facturable: boolean;
   zones: { zoneId: number; nom: string; nbTables: number; surfaceM2: string | null }[];
   reserveeLe: string | null;
@@ -82,6 +98,17 @@ export interface ReservationComplete extends Remises {
   creeLe: Date;
   modifieeLe: Date;
   prix: PrixReservation;
+}
+
+/**
+ * Forme publique d'une réservation validée, pour les autres rôles (ADR-002). Liste blanche : ni prix,
+ * ni remise, ni note, ni statut, ni date commerciale. Les jeux se lisent par /reservations/:id/jeux.
+ */
+export interface ReservationPublique {
+  id: number;
+  festivalId: number;
+  exposant: { id: number; nom: string };
+  zones: { zoneId: number; nom: string; nbTables: number }[];
 }
 
 export type TriReservation = 'exposant' | 'statut' | 'creeLe';

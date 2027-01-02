@@ -1,0 +1,187 @@
+<section class="mx-auto max-w-2xl px-4 pt-12 pb-20 sm:px-8">
+  <a routerLink="/comptes" class="lien-retour">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M13 8H3M7 4 3 8l4 4" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    Retour aux comptes
+  </a>
+
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <h1 class="font-titre text-4xl font-extrabold tracking-tight sm:text-5xl">
+      {{ estCreation() ? 'Nouveau compte' : (compte()?.login ?? 'Compte') }}
+    </h1>
+    @if (compte()?.actif === false) {
+      <span class="rounded-md bg-trait px-3 py-1 font-bold">Désactivé</span>
+    }
+  </div>
+
+  @if (chargement()) {
+    <p role="status" class="mt-10 rounded-2xl border border-trait bg-white p-6">
+      Chargement du compte…
+    </p>
+  } @else if (erreurChargement(); as message) {
+    <div class="mt-10">
+      <div
+        role="alert"
+        class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+      >
+        <span
+          aria-hidden="true"
+          class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+          >!</span
+        >
+        <p>{{ message }}</p>
+      </div>
+    </div>
+  } @else {
+    <form
+      [formGroup]="formulaire"
+      (ngSubmit)="enregistrer()"
+      novalidate
+      class="mt-8 flex flex-col gap-6"
+    >
+      <div class="flex flex-col gap-6 rounded-2xl border border-trait bg-white p-6">
+        <div class="flex flex-col gap-2">
+          <label for="login" class="etiquette">Login</label>
+          <input
+            id="login"
+            formControlName="login"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            class="champ-saisie"
+            [attr.aria-invalid]="invalide('login')"
+            [attr.aria-describedby]="invalide('login') ? 'login-erreur' : null"
+          />
+          @if (invalide('login')) {
+            <p id="login-erreur" class="message-champ">
+              Saisissez un login (60 caractères au plus).
+            </p>
+          }
+        </div>
+
+        @if (estCreation()) {
+          <div class="flex flex-col gap-2">
+            <label for="mot-de-passe" class="etiquette">Mot de passe</label>
+            <input
+              id="mot-de-passe"
+              [type]="motDePasseVisible() ? 'text' : 'password'"
+              formControlName="motDePasse"
+              autocomplete="new-password"
+              class="champ-saisie"
+              [attr.aria-invalid]="invalide('motDePasse')"
+              [attr.aria-describedby]="
+                invalide('motDePasse') ? 'mot-de-passe-erreur' : 'mot-de-passe-aide'
+              "
+            />
+            @if (invalide('motDePasse')) {
+              <p id="mot-de-passe-erreur" class="message-champ">
+                Saisissez un mot de passe de 12 caractères au moins (72 au plus, moins avec des
+                accents).
+              </p>
+            } @else {
+              <p id="mot-de-passe-aide" class="text-sm text-nuit-600">12 caractères au moins.</p>
+            }
+            <label class="flex items-center gap-2 text-[15px]">
+              <input
+                type="checkbox"
+                class="size-4"
+                [checked]="motDePasseVisible()"
+                (change)="motDePasseVisible.set(!motDePasseVisible())"
+              />
+              Afficher le mot de passe
+            </label>
+          </div>
+        }
+
+        <div class="flex flex-col gap-2">
+          <label for="niveau" class="etiquette">Niveau</label>
+          <select
+            id="niveau"
+            formControlName="niveau"
+            class="champ-saisie"
+            aria-describedby="niveau-aide"
+          >
+            @for (n of niveaux; track n.valeur) {
+              <option [ngValue]="n.valeur">{{ n.valeur }} · {{ n.nom }}</option>
+            }
+          </select>
+          <p id="niveau-aide" class="text-sm text-nuit-600">
+            Un niveau donne aussi les droits des niveaux inférieurs.
+          </p>
+        </div>
+
+        <label class="flex items-start gap-3">
+          <input type="checkbox" formControlName="estTresorier" class="mt-1.5 size-4 flex-none" />
+          <span>
+            <span class="etiquette">Trésorier</span>
+            <span class="block text-sm text-nuit-600">
+              Donne accès à la facturation et aux paiements, quel que soit le niveau.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      @if (estMonCompte()) {
+        <p class="rounded-xl bg-moutarde-100 px-4 py-3">
+          C’est votre propre compte : après l’enregistrement, vous devrez vous reconnecter.
+        </p>
+      }
+      @if (succes(); as message) {
+        <p role="status" class="rounded-xl bg-menthe-100 px-4 py-3 font-semibold">{{ message }}</p>
+      }
+      @if (erreur(); as message) {
+        <div
+          role="alert"
+          class="flex items-start gap-3 rounded-xl bg-tomate-100 px-4 py-3 font-semibold text-tomate-700"
+        >
+          <span
+            aria-hidden="true"
+            class="grid size-6 flex-none place-items-center rounded-md bg-tomate-700 text-sm text-white"
+            >!</span
+          >
+          <p>{{ message }}</p>
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="submit" class="bouton" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : estCreation() ? 'Créer le compte' : 'Enregistrer' }}
+        </button>
+        <a routerLink="/comptes" class="bouton-annuler">Annuler</a>
+      </div>
+    </form>
+
+    @if (compte()?.actif && !estMonCompte()) {
+      <section class="mt-10 rounded-2xl border border-trait bg-white p-6">
+        <h2 class="font-titre text-xl font-bold">Désactiver le compte</h2>
+        <p class="mt-2 text-nuit-600">
+          La personne ne pourra plus se connecter. L’historique de ses actions est gardé.
+        </p>
+        <button
+          type="button"
+          class="bouton-annuler mt-4"
+          [disabled]="envoi()"
+          (click)="desactiver()"
+        >
+          Désactiver
+        </button>
+      </section>
+    } @else if (compte()?.actif === false) {
+      <section class="mt-10 rounded-2xl border border-trait bg-white p-6">
+        <h2 class="font-titre text-xl font-bold">Réactiver le compte</h2>
+        <p class="mt-2 text-nuit-600">
+          La personne pourra de nouveau se connecter, avec le même mot de passe et le même niveau.
+        </p>
+        <button
+          type="button"
+          class="bouton-annuler mt-4"
+          [disabled]="envoi()"
+          (click)="reactiver()"
+        >
+          Réactiver
+        </button>
+      </section>
+    }
+  }
+</section>

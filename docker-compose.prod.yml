@@ -56,11 +56,11 @@ services:
     <<: *commun
     image: gitlab.polytech.umontpellier.fr:5050/mathieu.marty/awi_kim_mathieu_ines/front:${TAG:?Variable TAG manquante dans le .env}
     volumes:
+      # certificat.pem et cle.pem, à installer avant le premier démarrage (README, #74)
       - certs:/etc/nginx/certs:ro
     # Seul port ouvert vers l'extérieur ; les ports sous 1024 sont interdits en Docker rootless.
-    # Provisoire : nginx n'écoute qu'en HTTP. Passer à "8443:8443" avec le HTTPS (#69, #74).
     ports:
-      - "8443:80"
+      - "8443:8443"
     depends_on:
       api:
         condition: service_healthy
