@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, Subscription, finalize, tap } from 'rxjs';
 import {
   AnnulationReservation,
+  Facture,
+  FacturesReservation,
   Liste,
   ReservationComplete,
   ReservationPublique,
@@ -80,6 +82,16 @@ export class ReservationService {
     return this.http
       .patch<AnnulationReservation>(`/api/v1/reservations/${id}/annulation`, {})
       .pipe(tap(() => this.charger()));
+  }
+
+  /** Factures et avoirs d'une réservation (commercial, trésorier). */
+  factures(id: number): Observable<FacturesReservation> {
+    return this.http.get<FacturesReservation>(`/api/v1/reservations/${id}/factures`);
+  }
+
+  /** Note qu'une facture « à rembourser » a été remboursée (trésorier). */
+  rembourser(factureId: number): Observable<Facture> {
+    return this.http.patch<Facture>(`/api/v1/factures/${factureId}/remboursement`, {});
   }
 
   private vider(): void {

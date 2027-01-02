@@ -65,8 +65,20 @@ async function creerPage(niveau: Niveau, tresorier = false, elements: object[] =
   };
   const params = await repondre();
   const boutons = () => [...element.querySelectorAll<HTMLButtonElement>('.bouton-annuler')];
+  const boutonRembourser = () =>
+    element.querySelector<HTMLButtonElement>('[aria-label^="Noter le remboursement"]');
   const texte = () => (element.textContent ?? '').replace(/\s+/g, ' ');
-  return { fixture, element, http, params, repondre, boutons, texte, festivalCourant };
+  return {
+    fixture,
+    element,
+    http,
+    params,
+    repondre,
+    boutons,
+    boutonRembourser,
+    texte,
+    festivalCourant,
+  };
 }
 
 describe('ListeReservations', () => {
@@ -155,5 +167,73 @@ describe('ListeReservations', () => {
       );
     await repondre([]);
     expect(texte()).toContain('Cette réservation est déjà annulée');
+  });
+
+  describe('remboursement', () => {
+    const facture = (id: number, statut: string, type = 'facture') => ({
+      id,
+      type,
+      numero: `${type === 'avoir' ? 'A' : 'F'}-00000${id}`,
+      statut,
+    });
+    const A_RENDRE = {
+      elements: [facture(1, 'a_rembourser'), facture(2, 'emise', 'avoir')],
+      total: 2,
+      resteAPayer: '-100.00',
+    };
+
+    it('le bouton est réservé au trésorier, sur les réservations à rembourser', async () => {
+      const { boutonRembourser, element } = await creerPage(1, true);
+      expect(boutonRembourser()?.getAttribute('aria-label')).toBe(
+        'Noter le remboursement de Zoé Jeux',
+      );
+      expect(element.querySelectorAll('tbody button')).toHaveLength(1);
+    });
+
+    it.each([4, 5] as const)('niveau %i sans l’indicateur trésorier : pas de bouton', async (n) => {
+      expect((await creerPage(n)).boutonRembourser()).toBeNull();
+    });
+
+    it('confirme le montant à rendre, note le remboursement et recharge la liste', async () => {
+      const question = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { boutonRembourser, http, repondre, texte } = await creerPage(1, true);
+      boutonRembourser()!.click();
+      http.expectOne(`${URL}/8/factures`).flush(A_RENDRE);
+      expect(question.mock.calls[0]![0]).toMatch(/Zoé Jeux[^]*100,00\s€[^]*F-000001/);
+      http
+        .expectOne({ method: 'PATCH', url: '/api/v1/factures/1/remboursement' })
+        .flush(facture(1, 'remboursee'));
+      await repondre([reservation(8, 'Zoé Jeux', { statut: 'annulee' })]);
+      expect(texte()).toContain('Remboursement de « Zoé Jeux » noté (F-000001).');
+      expect(boutonRembourser()).toBeNull();
+    });
+
+    it('n’annonce pas de montant si une autre facture est en cours, et n’envoie rien si refusé', async () => {
+      const question = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const { boutonRembourser, http, fixture } = await creerPage(1, true);
+      boutonRembourser()!.click();
+      http
+        .expectOne(`${URL}/8/factures`)
+        .flush({ ...A_RENDRE, elements: [...A_RENDRE.elements, facture(3, 'emise')] });
+      expect(question.mock.calls[0]![0]).not.toContain('Montant');
+      http.expectNone((r) => r.method === 'PATCH');
+      fixture.detectChanges();
+      expect(boutonRembourser()!.disabled).toBe(false);
+    });
+
+    it('signale une facture déjà remboursée (409) et recharge la liste', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const { boutonRembourser, http, repondre, texte } = await creerPage(1, true);
+      boutonRembourser()!.click();
+      http.expectOne(`${URL}/8/factures`).flush(A_RENDRE);
+      http
+        .expectOne('/api/v1/factures/1/remboursement')
+        .flush(
+          { code: 'RIEN_A_REMBOURSER', message: 'La pièce F-000001 n’est pas à rembourser' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await repondre([]);
+      expect(texte()).toContain('La pièce F-000001 n’est pas à rembourser');
+    });
   });
 });
