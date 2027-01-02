@@ -6,6 +6,7 @@ import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appliquerMigrations } from '../src/db/migrations.js';
 import type { Executeur } from '../src/db/pool.js';
@@ -42,7 +43,7 @@ afterEach(async () => {
 
 describe('appliquerMigrations', () => {
   it('applique les migrations du dépôt sur une base vide, puis plus rien au démarrage suivant', async () => {
-    const duDepot = new URL('../../db/migrations/', import.meta.url).pathname;
+    const duDepot = fileURLToPath(new URL('../../db/migrations/', import.meta.url));
     const attendues = (await readdir(duDepot)).filter((f) => f.endsWith('.sql')).sort();
 
     expect(await appliquerMigrations(transaction, duDepot)).toEqual(attendues);

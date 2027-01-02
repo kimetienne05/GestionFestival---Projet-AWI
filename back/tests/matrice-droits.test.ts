@@ -17,7 +17,15 @@ import { creerApp } from '../src/app.js';
 import type { Executeur } from '../src/db/pool.js';
 import { creerUtilisateurDepot } from '../src/depots/utilisateur.depot.js';
 import { creerAuthService } from '../src/services/auth.service.js';
-
+// Neutralise la limitation des tentatives uniquement pour la matrice
+// des droits, afin de tester indépendamment les autorisations.
+vi.mock('../src/middlewares/limite-connexion.js', () => ({
+  limiteConnexion: (
+    _req: express.Request,
+    _res: express.Response,
+    next: express.NextFunction,
+  ) => next(),
+}));
 // Rôles
 
 /** Comptes de test ; le visiteur n'en a pas. Le trésorier est un indicateur, porté ici par un membre. */
@@ -59,6 +67,17 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/auth/moi', TOUT_COMPTE],
   ['patch', '/api/v1/auth/moi/mot-de-passe', TOUT_COMPTE],
 
+  ['post', '/api/v1/auth/confirmation', TOUT_COMPTE],
+
+  // Gestion des comptes utilisateurs : administrateur uniquement.
+  ['get', '/api/v1/utilisateurs', ADMIN],
+  ['get', '/api/v1/utilisateurs/:id', ADMIN],
+  ['post', '/api/v1/utilisateurs', ADMIN],
+  ['put', '/api/v1/utilisateurs/:id', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/desactivation', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/activation', ADMIN],
+  ['patch', '/api/v1/utilisateurs/:id/mot-de-passe', ADMIN],
+  ['delete', '/api/v1/utilisateurs/:id', ADMIN],
   // Festivals et zones tarifaires : lecture publique (annexe G), écriture par l'administrateur.
   ['get', '/api/v1/festivals', PUBLIC],
   ['post', '/api/v1/festivals', ADMIN],
