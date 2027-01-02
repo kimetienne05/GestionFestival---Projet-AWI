@@ -20,6 +20,7 @@ const app = creerApp({
 
 let planificateur = '';
 let membre = '';
+let commercial = '';
 let url = '';
 let hall = 0;
 let ailleurs = 0;
@@ -53,11 +54,12 @@ beforeAll(async () => {
   }
   await base.query(
     `INSERT INTO utilisateur (login, mot_de_passe_hash, niveau)
-     VALUES ('paul', $1, 3), ('marie', $1, 1)`,
+     VALUES ('paul', $1, 3), ('marie', $1, 1), ('claire', $1, 4)`,
     [bcrypt.hashSync(MOT_DE_PASSE, 4)],
   );
   planificateur = await cookiePour('paul');
   membre = await cookiePour('marie');
+  commercial = await cookiePour('claire');
 
   const festival = await id(
     `INSERT INTO festival (nom, lieu, date_debut, date_fin, surface_totale_m2)
@@ -138,6 +140,22 @@ describe('jeux d’une réservation', () => {
     expect((await request(app).get(url)).status).toBe(401);
   });
 
+  it('refuse de retirer des tables occupées par des jeux', async () => {
+    const res = await request(app).put(url.replace('/jeux', '')).set('Cookie', commercial).send({
+      zones: [],
+      reserveeLe: null,
+      exposantSeDeplace: false,
+      animationParAssociation: false,
+      notes: null,
+      listeJeuxDemandeeLe: null,
+      listeJeuxObtenueLe: null,
+      jeuxRecusLe: null,
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('TABLES_RESERVEES_DEPASSEES');
+    expect((await envoyer([ligne(0, 1, hall)])).status).toBe(200);
+  });
+  
   it('refuse une réservation non validée', async () => {
     await base.query('UPDATE reservation SET validee_le = NULL');
     const res = await envoyer([]);

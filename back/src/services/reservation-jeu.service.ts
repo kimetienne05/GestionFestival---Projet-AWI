@@ -71,6 +71,25 @@ function verifierPlacement(
   }
 }
 
+/**
+ * Refuse (409) une modification de réservation que ses jeux déjà enregistrés ne respectent plus.
+ * À appeler dans la même transaction, APRÈS l'écriture : l'erreur annule celle-ci.
+ */
+export async function verifierJeuxPlaces(
+  client: Executeur,
+  festivalId: number,
+  reservationId: number,
+): Promise<void> {
+  const depot = creerReservationJeuDepot(client);
+  const jeux = await depot.listerParReservation(reservationId);
+  if (jeux.length === 0) return;
+  verifierPlacement(
+    jeux,
+    await depot.listerTablesReservees(reservationId),
+    await depot.listerZonesPlan(festivalId, reservationId),
+  );
+}
+
 /** Jeux d'une réservation et leur place sur le plan ; ne connaît rien de HTTP (ADR-005). */
 export function creerReservationJeuService(db: Executeur, transaction: Transactionneur) {
   /** 404 si la réservation n'existe pas, 409 si elle ne peut pas recevoir de jeux. */

@@ -1,5 +1,6 @@
 import type { Executeur } from '../db/pool.js';
 import type { Transactionneur } from '../db/transaction.js';
+import { verifierJeuxPlaces } from './reservation-jeu.service.js';
 import { creerFestivalDepot, STATUTS_SANS_TABLES } from '../depots/festival.depot.js';
 import {
   creerReservationDepot,
@@ -196,6 +197,15 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
     const reservation = await ecriture.trouverParId(reservationId);
     if (!reservation) throw new ErreurIntrouvable('Réservation introuvable');
 
+    const active = !SANS_TABLES.includes(reservation.statut_effectif);
+    if (active) {
+      await verifierCapacite(client, festivalId, reservationId, demandes);
+    } else {
+      await verrouillerZonesDemandees(client, festivalId, demandes);
+    }
+    await ecriture.remplacerZones(reservationId, demandes);
+    if (active) await verifierJeuxPlaces(client, festivalId, reservationId);
+
     if (SANS_TABLES.includes(reservation.statut_effectif)) {
       await verrouillerZonesDemandees(client, festivalId, demandes);
     } else {
@@ -281,6 +291,7 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
         const actuelle = await trouver(id, ecriture);
         if (SANS_TABLES.includes(actuelle.statut) && !SANS_TABLES.includes(statut)) {
           await verifierCapacite(client, festivalId, id, actuelle.zones);
+          await verifierJeuxPlaces(client, festivalId, id);
         }
         await ecriture.changerStatut(id, statut);
         return trouver(id, ecriture);
