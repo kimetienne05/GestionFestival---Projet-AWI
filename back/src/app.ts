@@ -12,6 +12,10 @@ import { creerZonePlanControleur } from './controleurs/zone-plan.controleur.js';
 import { creerZonePlanDepot } from './depots/zone-plan.depot.js';
 import { creerZonePlanRoutes } from './routes/zone-plan.routes.js';
 import { creerZonePlanService } from './services/zone-plan.service.js';
+import { creerStructureControleur } from './controleurs/structure.controleur.js';
+import { creerStructureDepot } from './depots/structure.depot.js';
+import { creerStructureRoutes } from './routes/structure.routes.js';
+import { creerStructureService } from './services/structure.service.js';
 import type pg from 'pg';
 import { avecTransaction, type Transactionneur } from './db/transaction.js';
 
@@ -120,6 +124,16 @@ export function creerApp({
       ),
       authentifier,
       creerAuthentifierSiPossible(service),
+    ),
+  );
+
+  // Structures (annexe G) : lecture membre, écriture commercial.
+
+  app.use(
+    '/api/v1/structures',
+    creerStructureRoutes(
+      creerStructureControleur(creerStructureService(creerStructureDepot(db))),
+      authentifier,
     ),
   );
 

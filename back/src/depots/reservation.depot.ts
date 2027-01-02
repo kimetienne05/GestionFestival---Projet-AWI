@@ -36,6 +36,8 @@ export interface LigneReservation {
   liste_jeux_demandee_le: string | null;
   liste_jeux_obtenue_le: string | null;
   jeux_recus_le: string | null;
+  tables_offertes: number;
+  remise_montant: string;
   validee_le: Date | null;
   cree_le: Date;
   modifiee_le: Date;
@@ -65,6 +67,7 @@ const SELECTION_RESERVATION = `SELECT v.id, v.festival_id, v.exposant_id, s.nom 
        to_char(v.liste_jeux_demandee_le, 'YYYY-MM-DD') AS liste_jeux_demandee_le,
        to_char(v.liste_jeux_obtenue_le, 'YYYY-MM-DD') AS liste_jeux_obtenue_le,
        to_char(v.jeux_recus_le, 'YYYY-MM-DD') AS jeux_recus_le,
+       v.tables_offertes, v.remise_montant::text AS remise_montant,
        v.validee_le, v.cree_le, v.modifiee_le
   FROM v_reservation_statut v
   JOIN structure s ON s.id = v.exposant_id`;
@@ -178,8 +181,9 @@ export function creerReservationDepot(db: Executeur) {
       const res = await db.query<{ id: number }>(
         `INSERT INTO reservation (festival_id, exposant_id, createur_id, facturable, reservee_le,
                                   exposant_se_deplace, animation_par_association, notes,
-                                  liste_jeux_demandee_le, liste_jeux_obtenue_le, jeux_recus_le)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                                  liste_jeux_demandee_le, liste_jeux_obtenue_le, jeux_recus_le,
+                                  tables_offertes, remise_montant)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id`,
         [
           r.festivalId,
@@ -193,19 +197,21 @@ export function creerReservationDepot(db: Executeur) {
           r.listeJeuxDemandeeLe,
           r.listeJeuxObtenueLe,
           r.jeuxRecusLe,
+          r.tablesOffertes,
+          r.remiseMontant,
         ],
       );
       return res.rows[0]!.id;
     },
 
-    /** Modifie un dossier, sans ses tables. Validation, statut et remises ne sont pas touchés. */
+    /** Modifie un dossier, sans ses tables. Validation et statut ne sont pas touchés. */
     async modifier(id: number, r: ReservationSaisie): Promise<void> {
       await db.query(
         `UPDATE reservation
             SET reservee_le = $1, exposant_se_deplace = $2, animation_par_association = $3,
                 notes = $4, liste_jeux_demandee_le = $5, liste_jeux_obtenue_le = $6,
-                jeux_recus_le = $7, modifiee_le = now()
-          WHERE id = $8`,
+                jeux_recus_le = $7, tables_offertes = $8, remise_montant = $9, modifiee_le = now()
+          WHERE id = $10`,
         [
           r.reserveeLe,
           r.exposantSeDeplace,
@@ -214,6 +220,8 @@ export function creerReservationDepot(db: Executeur) {
           r.listeJeuxDemandeeLe,
           r.listeJeuxObtenueLe,
           r.jeuxRecusLe,
+          r.tablesOffertes,
+          r.remiseMontant,
           id,
         ],
       );
