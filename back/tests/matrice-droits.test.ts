@@ -97,7 +97,7 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['get', '/api/v1/reservations/:id', TOUT_COMPTE],
   ['put', '/api/v1/reservations/:id', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
-  
+
   // Jeux d'une réservation : lecture par tout compte, écriture à partir du gestionnaire de plan.
   ['get', '/api/v1/reservations/:id/jeux', TOUT_COMPTE],
   ['put', '/api/v1/reservations/:id/jeux', PLAN],

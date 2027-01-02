@@ -155,7 +155,7 @@ describe('jeux d’une réservation', () => {
     expect(res.body.code).toBe('TABLES_RESERVEES_DEPASSEES');
     expect((await envoyer([ligne(0, 1, hall)])).status).toBe(200);
   });
-  
+
   it('refuse une réservation non validée', async () => {
     await base.query('UPDATE reservation SET validee_le = NULL');
     const res = await envoyer([]);

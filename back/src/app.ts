@@ -170,7 +170,7 @@ export function creerApp({
       authentifier,
     ),
   );
-  
+
   // Jeux d'une réservation et placement sur le plan (annexe G).
   app.use(
     '/api/v1/reservations',
