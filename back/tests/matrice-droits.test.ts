@@ -20,11 +20,8 @@ import { creerAuthService } from '../src/services/auth.service.js';
 // Neutralise la limitation des tentatives uniquement pour la matrice
 // des droits, afin de tester indépendamment les autorisations.
 vi.mock('../src/middlewares/limite-connexion.js', () => ({
-  limiteConnexion: (
-    _req: express.Request,
-    _res: express.Response,
-    next: express.NextFunction,
-  ) => next(),
+  limiteConnexion: (_req: express.Request, _res: express.Response, next: express.NextFunction) =>
+    next(),
 }));
 // Rôles
 
