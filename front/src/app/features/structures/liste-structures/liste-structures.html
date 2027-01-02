@@ -196,15 +196,18 @@
             @for (structure of service.structures(); track structure.id) {
               <tr class="border-b border-trait last:border-b-0 hover:bg-papier-50">
                 <th scope="row" class="px-4 py-3 font-bold">
-                  <a [routerLink]="['/structures', structure.id]" class="text-nuit-900">{{
-                    structure.nom
-                  }}</a>
-                  @if (structure.clientDouteux) {
-                    <span
-                      class="ml-2 inline-block rounded-md bg-tomate-700 px-2 py-0.5 text-sm font-bold whitespace-nowrap text-white"
-                      >Client douteux</span
-                    >
-                  }
+                  <div class="flex items-center gap-3">
+                    <app-logo-structure [nom]="structure.nom" [url]="structure.logoUrl" />
+                    <a [routerLink]="['/structures', structure.id]" class="text-nuit-900">{{
+                      structure.nom
+                    }}</a>
+                    @if (structure.clientDouteux) {
+                      <span
+                        class="rounded-md bg-tomate-700 px-2 py-0.5 text-sm font-bold whitespace-nowrap text-white"
+                        >Client douteux</span
+                      >
+                    }
+                  </div>
                 </th>
                 <td class="px-4 py-3">
                   <ul class="flex list-none flex-wrap gap-1.5 p-0">
