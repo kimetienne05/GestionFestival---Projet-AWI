@@ -17,6 +17,7 @@ import type {
   NouvelleReservation,
   ReservationComplete,
   ReservationSaisie,
+  StatutSaisi,
   ZoneSaisie,
 } from '../types/reservation.types.js';
 import { tablesPourSurface } from './festival.service.js';
@@ -131,6 +132,7 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     festivalId: r.festival_id,
     exposant: { id: r.exposant_id, nom: r.exposant_nom },
     statut: r.statut_effectif,
+    statutModifieLe: r.statut_modifie_le,
     facturable: r.facturable,
     zones: zones.map((z) => ({
       zoneId: z.zone_id,
@@ -142,6 +144,9 @@ function versComplete(r: LigneReservation, zones: LigneZoneReservee[]): Reservat
     exposantSeDeplace: r.exposant_se_deplace,
     animationParAssociation: r.animation_par_association,
     notes: r.notes,
+    listeJeuxDemandeeLe: r.liste_jeux_demandee_le,
+    listeJeuxObtenueLe: r.liste_jeux_obtenue_le,
+    jeuxRecusLe: r.jeux_recus_le,
     valideeLe: r.validee_le,
     creeLe: r.cree_le,
     modifieeLe: r.modifiee_le,
@@ -257,6 +262,27 @@ export function creerReservationService(depot: ReservationDepot, transaction: Tr
 
         await enregistrerZones(client, festivalId, id, r.zones);
         await ecriture.modifier(id, r);
+        return trouver(id, ecriture);
+      });
+    },
+
+    /**
+     * Change l'étape du workflow (BF9). Un dossier absent ou annulé n'occupe plus ses tables : s'il
+     * redevient actif, il faut qu'elles soient encore libres, sinon 409 (ADR-008).
+     */
+    async changerStatut(id: number, statut: StatutSaisi): Promise<ReservationComplete> {
+      return transaction(async (client) => {
+        const ecriture = creerReservationDepot(client);
+        const festivalId = await ecriture.trouverFestivalId(id);
+        if (festivalId === null) throw new ErreurIntrouvable('Réservation introuvable');
+
+        // Festival verrouillé avant de lire le dossier : ni son statut ni ses tables ne changent ensuite.
+        await creerFestivalDepot(client).verrouillerFestival(festivalId);
+        const actuelle = await trouver(id, ecriture);
+        if (SANS_TABLES.includes(actuelle.statut) && !SANS_TABLES.includes(statut)) {
+          await verifierCapacite(client, festivalId, id, actuelle.zones);
+        }
+        await ecriture.changerStatut(id, statut);
         return trouver(id, ecriture);
       });
     },

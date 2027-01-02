@@ -29,6 +29,9 @@ const modifierZones = (id: number, zones: ZoneSaisie[]) =>
     exposantSeDeplace: false,
     animationParAssociation: false,
     notes: null,
+    listeJeuxDemandeeLe: null,
+    listeJeuxObtenueLe: null,
+    jeuxRecusLe: null,
   });
 
 // Festival 1 : 402 m² / 4 = 100 tables au plus. Hall (1) : 60 ; Mezzanine (2) : 60. Festival 2 : zone 3.
