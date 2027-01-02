@@ -99,7 +99,6 @@ const MATRICE: readonly (readonly [Methode, string, readonly Role[]])[] = [
   ['patch', '/api/v1/reservations/:id/statut', COMMERCIAL],
   ['patch', '/api/v1/reservations/:id/validation', COMMERCIAL],
 
-
   // Factures : lecture par le commercial et le trésorier, écriture par le trésorier seul (ADR-003).
   ['get', '/api/v1/reservations/:id/factures', COMMERCIAL_OU_TRESORIER],
   ['post', '/api/v1/reservations/:id/factures', TRESORIER],
