@@ -52,7 +52,8 @@ function valeurTablesOffertes(
 
 /**
  * Prix d'une réservation : somme sur les zones de (tables × prix de la table), moins la remise.
- * Pas de cumul (Q19) : une remise du commercial remplace le prix de précommande
+ * Pas de cumul (Q19) : avec une remise du commercial, on garde le moins cher entre cette remise
+ * et la précommande. Ajouter une remise ne fait donc jamais monter le prix
  * [à confirmer avec le client : la précommande est-elle aussi exclusive des deux autres ?].
  * Les repas (#60) s'ajouteront ici ; ils valent 0 en attendant.
  * Une réservation non facturable (l'association) coûte 0.
@@ -63,9 +64,22 @@ export function calculerPrix(
   facturable: boolean,
   remises: Remises = SANS_REMISE,
 ): PrixReservation {
+  const precommande = additionner(zones, reserveeLe, facturable, SANS_REMISE);
   const remiseMontant = enCentimes(remises.remiseMontant);
-  const datePrecommande = remises.tablesOffertes > 0 || remiseMontant > 0 ? null : reserveeLe;
-  const unitaires = zones.map((z) => (facturable ? prixUnitaire(z, datePrecommande) : 0));
+  if (remises.tablesOffertes === 0 && remiseMontant === 0) return precommande;
+  const avecRemise = additionner(zones, null, facturable, remises);
+  return enCentimes(avecRemise.total) <= enCentimes(precommande.total) ? avecRemise : precommande;
+}
+
+/** Calcule un prix avec une seule sorte de remise : la précommande (par la date), ou `remises`. */
+function additionner(
+  zones: ZoneAPayer[],
+  reserveeLe: string | null,
+  facturable: boolean,
+  remises: Remises,
+): PrixReservation {
+  const remiseMontant = enCentimes(remises.remiseMontant);
+  const unitaires = zones.map((z) => (facturable ? prixUnitaire(z, reserveeLe) : 0));
 
   let tables = 0;
   const lignes: LignePrix[] = zones.map((zone, rang) => {

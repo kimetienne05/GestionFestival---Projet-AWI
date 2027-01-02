@@ -54,6 +54,16 @@ describe('calculerPrix', () => {
     expect(Number(prix.total)).toBe(660 - Number(remise));
   });
 
+  it('une petite remise ne fait jamais monter le prix : la précommande est gardée', () => {
+    const remise = { tablesOffertes: 0, remiseMontant: '10' };
+    // 360 - 10 = 350 €, mais la précommande est à 324 €.
+    expect(calculerPrix([HALL], '2026-12-01', true, remise)).toMatchObject({
+      tables: '324.00',
+      remise: '0.00',
+      total: '324.00',
+    });
+  });
+
   it('arrondit au centime le prix d’une table, sans erreur de flottant', () => {
     const zone = { ...HALL, nbTables: 3, prixTable: '0.35', remisePrecommandePct: '12.50' };
     // 0,35 € - 12,5 % = 0,30625 €, arrondi à 0,31 € ; puis 3 tables.
